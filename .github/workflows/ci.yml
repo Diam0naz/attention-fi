@@ -140,6 +140,11 @@ jobs:
           fi
           echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
 
+      # anchor-cli pulls in hidapi, whose build script needs libudev's headers;
+      # without them `cargo install anchor-cli` fails before any test runs.
+      - name: install system libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
       - name: install anchor
         run: |
           set -euo pipefail
