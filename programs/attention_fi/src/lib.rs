@@ -26,7 +26,7 @@ pub use instructions::*;
 pub use metadata::TokenMetadataArgs;
 pub use state::*;
 
-declare_id!("8fQW2JbfNytdjJ7LR8dvKWMUtpeQPRqxAa3JZvBLsVVc");
+declare_id!("2trJGYM8SWKjgpLcSeybHWPALMz2eVr9FyF4nEuhfGm2");
 
 #[program]
 pub mod attention_fi {

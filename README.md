@@ -136,7 +136,7 @@ manual validator:
 
 ```bash
 solana-test-validator --reset --quiet \
-  --bpf-program 8fQW2JbfNytdjJ7LR8dvKWMUtpeQPRqxAa3JZvBLsVVc target/deploy/attention_fi.so &
+  --bpf-program 2trJGYM8SWKjgpLcSeybHWPALMz2eVr9FyF4nEuhfGm2 target/deploy/attention_fi.so &
 
 yarn install
 ANCHOR_PROVIDER_URL=http://127.0.0.1:8899 \

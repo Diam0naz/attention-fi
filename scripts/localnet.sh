@@ -38,7 +38,7 @@ FIXTURES="tests/fixtures"
 
 MPL_CORE="CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d"
 TOKEN_METADATA="metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s"
-PROGRAM_ID="8fQW2JbfNytdjJ7LR8dvKWMUtpeQPRqxAa3JZvBLsVVc"
+PROGRAM_ID="2trJGYM8SWKjgpLcSeybHWPALMz2eVr9FyF4nEuhfGm2"
 PROGRAM_SO="target/deploy/attention_fi.so"
 
 log() { printf '\033[1;34m[localnet]\033[0m %s\n' "$*"; }

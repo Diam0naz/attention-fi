@@ -5,7 +5,7 @@
  * IDL can be found at `target/idl/attention_fi.json`.
  */
 export type AttentionFi = {
-  "address": "8fQW2JbfNytdjJ7LR8dvKWMUtpeQPRqxAa3JZvBLsVVc",
+  "address": "2trJGYM8SWKjgpLcSeybHWPALMz2eVr9FyF4nEuhfGm2",
   "metadata": {
     "name": "attentionFi",
     "version": "0.1.0",

@@ -100,7 +100,7 @@ jobs:
           # missing-variable handling without putting real secrets in CI.
           NEXT_PUBLIC_SOLANA_CLUSTER: devnet
           NEXT_PUBLIC_RPC_ENDPOINT: https://api.devnet.solana.com
-          NEXT_PUBLIC_PROGRAM_ID: 8fQW2JbfNytdjJ7LR8dvKWMUtpeQPRqxAa3JZvBLsVVc
+          NEXT_PUBLIC_PROGRAM_ID: 2trJGYM8SWKjgpLcSeybHWPALMz2eVr9FyF4nEuhfGm2
 
   # Builds the program for its real target and runs the pure-logic tests.
   #
