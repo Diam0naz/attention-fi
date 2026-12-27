@@ -26,6 +26,15 @@ const TOKEN_METADATA_PROGRAM_ID = new PublicKey(
 const SEED_TOP_100 = 26_700_000_000;
 const TOKEN_TOTAL_SUPPLY = "1000000000000000"; // 1e9 * 1e6
 
+// Per-mint curve fees PDA (fee schedule + Meteora fee sharing). Buy and sell
+// always take it; it stays empty for curves that use neither.
+function curveFeesPda(mint: PublicKey, programId: PublicKey): PublicKey {
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from("curvefees"), mint.toBuffer()],
+    programId
+  )[0];
+}
+
 function ata(owner: PublicKey, mint: PublicKey): PublicKey {
   return PublicKey.findProgramAddressSync(
     [owner.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()],
@@ -249,6 +258,7 @@ describe("attention_fi bonding curve", () => {
         tokenProgram: TOKEN_PROGRAM_ID,
         associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
         genesisPool: genesisPoolPda(mintKp.publicKey, program.programId),
+        curveFees: curveFeesPda(mintKp.publicKey, program.programId),
         guardians: guardiansPda(program.programId),
         disavowal: disavowalPda(mintKp.publicKey, program.programId),
       })
@@ -291,6 +301,7 @@ describe("attention_fi bonding curve", () => {
         traderStats: null,
         tokenProgram: TOKEN_PROGRAM_ID,
         genesisPool: genesisPoolPda(mintKp.publicKey, program.programId),
+        curveFees: curveFeesPda(mintKp.publicKey, program.programId),
         guardians: guardiansPda(program.programId),
       })
       .rpc();
@@ -1360,6 +1371,7 @@ describe("attention_fi perk fee discount", () => {
         tokenProgram: TOKEN_PROGRAM_ID,
         associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
         genesisPool: genesisPoolPda(mintKp.publicKey, program.programId),
+        curveFees: curveFeesPda(mintKp.publicKey, program.programId),
         traderStats: null,
         guardians: guardiansPda(program.programId),
         disavowal: disavowalPda(mintKp.publicKey, program.programId),
@@ -1473,6 +1485,7 @@ describe("attention_fi AMM graduation", () => {
         tokenProgram: TOKEN_PROGRAM_ID,
         associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
         genesisPool: genesisPoolPda(mintKp.publicKey, program.programId),
+        curveFees: curveFeesPda(mintKp.publicKey, program.programId),
         guardians: guardiansPda(program.programId),
         disavowal: disavowalPda(mintKp.publicKey, program.programId),
       })
@@ -1681,6 +1694,7 @@ describe("attention_fi creator fees (SAS-gated claim)", () => {
         tokenProgram: TOKEN_PROGRAM_ID,
         associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
         genesisPool: genesisPoolPda(mintKp.publicKey, program.programId),
+        curveFees: curveFeesPda(mintKp.publicKey, program.programId),
         guardians: guardiansPda(program.programId),
         disavowal: disavowalPda(mintKp.publicKey, program.programId),
       })
@@ -2360,6 +2374,7 @@ describe("attention_fi protocol config", () => {
         perk: null,
         traderStats: null,
         genesisPool: genesisPoolPda(subjectMint, program.programId),
+        curveFees: curveFeesPda(subjectMint, program.programId),
         systemProgram: SystemProgram.programId,
         tokenProgram: TOKEN_PROGRAM_ID,
         associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
@@ -3142,6 +3157,7 @@ describe("attention_fi security fixes", () => {
         associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
         guardians: guardiansPda(program.programId),
         disavowal: disavowalPda(subjectMint, program.programId),
+        curveFees: curveFeesPda(subjectMint, program.programId),
       })
       .rpc();
 
@@ -3560,6 +3576,7 @@ describe("attention_fi emergency pause", () => {
         perk: null,
         traderStats: null,
         genesisPool: genesisPoolPda(mint, program.programId),
+        curveFees: curveFeesPda(mint, program.programId),
         guardians,
       });
   }
@@ -3980,6 +3997,7 @@ describe("attention_fi disavowal", () => {
         perk: null,
         traderStats: null,
         genesisPool: genesisPoolPda(mint, program.programId),
+        curveFees: curveFeesPda(mint, program.programId),
       });
 
   before(async () => {
@@ -4058,6 +4076,7 @@ describe("attention_fi disavowal", () => {
         perk: null,
         traderStats: null,
         genesisPool: genesisPoolPda(mint, program.programId),
+        curveFees: curveFeesPda(mint, program.programId),
       })
       .rpc();
 
@@ -4611,6 +4630,7 @@ describe("attention_fi feature gate", () => {
         perk: null,
         traderStats: null,
         genesisPool: genesisPoolPda(mint, program.programId),
+        curveFees: curveFeesPda(mint, program.programId),
         guardians: guardiansPda(program.programId),
         disavowal: disavowalPda(mint, program.programId),
       })
@@ -4817,6 +4837,7 @@ describe("attention_fi marketing treasury", () => {
         perk: null,
         traderStats: null,
         genesisPool: genesisPoolPda(mint, program.programId),
+        curveFees: curveFeesPda(mint, program.programId),
         guardians: guardiansPda(program.programId),
         disavowal: disavowalPda(mint, program.programId),
       })
@@ -4979,5 +5000,444 @@ describe("attention_fi marketing treasury", () => {
       .accountsPartial({ startup: wallet, treasury: treasuryPda, campaign: campaignPda(2), creator })
       .rpc(confirmed);
     assert.strictEqual((await balance(creator)) - creatorBefore, budget, "earned work still pays");
+  });
+});
+
+describe("attention_fi Meteora fee scheduler", () => {
+  anchor.setProvider(anchor.AnchorProvider.env());
+  const provider = anchor.getProvider() as anchor.AnchorProvider;
+  const program = anchor.workspace.attentionFi as Program<AttentionFi>;
+  const wallet = provider.wallet.publicKey;
+
+  const [globalPda] = PublicKey.findProgramAddressSync(
+    [Buffer.from("global")],
+    program.programId
+  );
+  let treasury: PublicKey;
+
+  // 30% at launch, minus 9 points every hour for 3 hours -> 3%. The test runs
+  // well inside the first hour, so every trade here pays the 30% cliff.
+  const ONE_PCT = 10_000_000; // fee numerator over 1e9
+  const schedule = {
+    cliffFeeNumerator: new anchor.BN(30 * ONE_PCT),
+    numberOfPeriod: 3,
+    periodFrequency: new anchor.BN(3600),
+    reductionFactor: new anchor.BN(9 * ONE_PCT),
+    feeSchedulerMode: 0,
+  };
+
+  function curveAccounts(mint: PublicKey) {
+    const [curve] = PublicKey.findProgramAddressSync(
+      [Buffer.from("curve"), mint.toBuffer()],
+      program.programId
+    );
+    return { curve, vault: ata(curve, mint), curveFees: curveFeesPda(mint, program.programId) };
+  }
+
+  async function launch(mintKp: anchor.web3.Keypair) {
+    const { curve, vault } = curveAccounts(mintKp.publicKey);
+    await program.methods
+      .launchToken({ emerging: {} }, META)
+      .accountsStrict({
+        creator: wallet,
+        global: globalPda,
+        mint: mintKp.publicKey,
+        curve,
+        vault,
+        systemProgram: SystemProgram.programId,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+        rent: SYSVAR_RENT_PUBKEY,
+        ...metadataAccounts(mintKp.publicKey),
+        launchPolicy: launchPolicyPda(program.programId),
+        launchQuota: launchQuotaPda(wallet, program.programId),
+      })
+      .signers([mintKp])
+      .rpc();
+  }
+
+  function setSchedule(mint: PublicKey, authority: PublicKey) {
+    const { curve, curveFees } = curveAccounts(mint);
+    return program.methods.setFeeSchedule(schedule).accountsStrict({
+      authority,
+      global: globalPda,
+      curve,
+      mint,
+      curveFees,
+      systemProgram: SystemProgram.programId,
+    });
+  }
+
+  async function buy(mint: PublicKey, lamports: number) {
+    const { curve, vault, curveFees } = curveAccounts(mint);
+    await program.methods
+      .buy(new anchor.BN(lamports), new anchor.BN(0))
+      .accountsStrict({
+        buyer: wallet,
+        global: globalPda,
+        treasury,
+        curve,
+        mint,
+        vault,
+        buyerTokenAccount: ata(wallet, mint),
+        perk: null,
+        traderStats: null,
+        systemProgram: SystemProgram.programId,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+        genesisPool: genesisPoolPda(mint, program.programId),
+        guardians: guardiansPda(program.programId),
+        disavowal: disavowalPda(mint, program.programId),
+        curveFees,
+      })
+      .rpc();
+  }
+
+  before(async () => {
+    let global = await program.account.global.fetchNullable(globalPda);
+    if (!global) {
+      await program.methods
+        .initialize()
+        .accountsStrict({
+          authority: wallet,
+          global: globalPda,
+          feeConfig: feeConfigPda(program.programId),
+          treasury: Keypair.generate().publicKey,
+          systemProgram: SystemProgram.programId,
+        })
+        .rpc();
+      global = await program.account.global.fetch(globalPda);
+    }
+    treasury = global.treasury;
+  });
+
+  it("charges the opening fee on a curve with a schedule", async () => {
+    const mintKp = Keypair.generate();
+    await launch(mintKp);
+    await setSchedule(mintKp.publicKey, wallet).rpc();
+
+    const cfg = await program.account.curveFees.fetch(
+      curveAccounts(mintKp.publicKey).curveFees
+    );
+    assert.isTrue(cfg.hasSchedule);
+    assert.strictEqual(cfg.schedule.cliffFeeNumerator.toString(), String(30 * ONE_PCT));
+
+    const treasuryBefore = await provider.connection.getBalance(treasury);
+    await buy(mintKp.publicKey, LAMPORTS_PER_SOL);
+
+    // 30% of 1 SOL = 0.3 SOL fee; 0.7 SOL moves the curve. Fee split 50/50.
+    const curve = await program.account.bondingCurve.fetch(
+      curveAccounts(mintKp.publicKey).curve
+    );
+    assert.strictEqual(curve.realSolReserves.toString(), "700000000");
+    assert.strictEqual(curve.creatorFees.toString(), "150000000");
+    assert.strictEqual(
+      (await provider.connection.getBalance(treasury)) - treasuryBefore,
+      150_000_000
+    );
+  });
+
+  it("refuses a schedule once the curve has traded", async () => {
+    const mintKp = Keypair.generate();
+    await launch(mintKp);
+    await buy(mintKp.publicKey, LAMPORTS_PER_SOL / 10);
+    try {
+      await setSchedule(mintKp.publicKey, wallet).rpc();
+      assert.fail("schedule set after trading started");
+    } catch (e: any) {
+      assert.include(String(e), "TradingAlreadyStarted");
+    }
+  });
+
+  it("refuses a schedule from someone who isn't the launcher or the authority", async () => {
+    const mintKp = Keypair.generate();
+    await launch(mintKp);
+    const stranger = Keypair.generate();
+    const sig = await provider.connection.requestAirdrop(stranger.publicKey, LAMPORTS_PER_SOL);
+    await provider.connection.confirmTransaction(sig, "confirmed");
+    try {
+      await setSchedule(mintKp.publicKey, stranger.publicKey).signers([stranger]).rpc();
+      assert.fail("stranger set a fee schedule");
+    } catch (e: any) {
+      assert.include(String(e), "Unauthorized");
+    }
+  });
+
+  it("refuses a schedule above the 50% cap", async () => {
+    const mintKp = Keypair.generate();
+    await launch(mintKp);
+    const { curve, curveFees } = curveAccounts(mintKp.publicKey);
+    try {
+      await program.methods
+        .setFeeSchedule({ ...schedule, cliffFeeNumerator: new anchor.BN(51 * ONE_PCT) })
+        .accountsStrict({
+          authority: wallet,
+          global: globalPda,
+          curve,
+          mint: mintKp.publicKey,
+          curveFees,
+          systemProgram: SystemProgram.programId,
+        })
+        .rpc();
+      assert.fail("51% cliff accepted");
+    } catch (e: any) {
+      assert.include(String(e), "InvalidFeeSchedule");
+    }
+  });
+});
+
+// Meteora Dynamic Fee Sharing lives at the same address on mainnet and devnet.
+// A plain localnet doesn't have it, so this suite runs only when the validator
+// was started with it, e.g.:
+//   solana-test-validator --url m \
+//     --clone-upgradeable-program dfsdo2UqvwfN8DuUVrMRNfQe11VaiNoKcMqLHVvDPzh
+describe("attention_fi Meteora Dynamic Fee Sharing", () => {
+  anchor.setProvider(anchor.AnchorProvider.env());
+  const provider = anchor.getProvider() as anchor.AnchorProvider;
+  const program = anchor.workspace.attentionFi as Program<AttentionFi>;
+  const wallet = provider.wallet.publicKey;
+
+  const DFS = new PublicKey("dfsdo2UqvwfN8DuUVrMRNfQe11VaiNoKcMqLHVvDPzh");
+  const DFS_FEE_VAULT_AUTHORITY = new PublicKey(
+    "EYqHRdtepv1KKUkPAYMBYpSfiGfNd8sa55ZtswodTfBS"
+  );
+  const NATIVE_MINT = new PublicKey("So11111111111111111111111111111111111111112");
+  const CLAIM_FEE_IX = Buffer.from([169, 32, 79, 137, 136, 232, 70, 137]);
+
+  const [globalPda] = PublicKey.findProgramAddressSync(
+    [Buffer.from("global")],
+    program.programId
+  );
+  const [eventAuthority] = PublicKey.findProgramAddressSync(
+    [Buffer.from("__event_authority")],
+    DFS
+  );
+  let treasury: PublicKey;
+
+  const mintKp = Keypair.generate();
+  const mint = mintKp.publicKey;
+  const [curvePda] = PublicKey.findProgramAddressSync(
+    [Buffer.from("curve"), mint.toBuffer()],
+    program.programId
+  );
+  const vault = ata(curvePda, mint);
+  const curveFees = curveFeesPda(mint, program.programId);
+  const curveFeesWsol = ata(curveFees, NATIVE_MINT);
+  const [feeVault] = PublicKey.findProgramAddressSync(
+    [Buffer.from("fee_vault"), curveFees.toBuffer(), NATIVE_MINT.toBuffer()],
+    DFS
+  );
+  const [tokenVault] = PublicKey.findProgramAddressSync(
+    [Buffer.from("token_vault"), feeVault.toBuffer()],
+    DFS
+  );
+
+  async function wsolBalance(account: PublicKey): Promise<bigint> {
+    const bal = await provider.connection.getTokenAccountBalance(account);
+    return BigInt(bal.value.amount);
+  }
+
+  before(async function () {
+    const dfs = await provider.connection.getAccountInfo(DFS);
+    if (!dfs?.executable) {
+      this.skip();
+    }
+    let global = await program.account.global.fetchNullable(globalPda);
+    if (!global) {
+      await program.methods
+        .initialize()
+        .accountsStrict({
+          authority: wallet,
+          global: globalPda,
+          feeConfig: feeConfigPda(program.programId),
+          treasury: Keypair.generate().publicKey,
+          systemProgram: SystemProgram.programId,
+        })
+        .rpc();
+      global = await program.account.global.fetch(globalPda);
+    }
+    treasury = global.treasury;
+
+    await program.methods
+      .launchToken({ emerging: {} }, META)
+      .accountsStrict({
+        creator: wallet,
+        global: globalPda,
+        mint,
+        curve: curvePda,
+        vault,
+        systemProgram: SystemProgram.programId,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+        rent: SYSVAR_RENT_PUBKEY,
+        ...metadataAccounts(mintKp.publicKey),
+        launchPolicy: launchPolicyPda(program.programId),
+        launchQuota: launchQuotaPda(wallet, program.programId),
+      })
+      .signers([mintKp])
+      .rpc();
+  });
+
+  it("creates a Meteora fee vault split between the X account and the launcher", async () => {
+    await program.methods
+      .enableFeeSharing("@Vitalik")
+      .accountsStrict({
+        authority: wallet,
+        global: globalPda,
+        curve: curvePda,
+        mint,
+        curveFees,
+        curveFeesWsol,
+        nativeMint: NATIVE_MINT,
+        dfsFeeVault: feeVault,
+        dfsTokenVault: tokenVault,
+        dfsFeeVaultAuthority: DFS_FEE_VAULT_AUTHORITY,
+        dfsEventAuthority: eventAuthority,
+        dfsProgram: DFS,
+        systemProgram: SystemProgram.programId,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+      })
+      .rpc();
+
+    const cfg = await program.account.curveFees.fetch(curveFees);
+    assert.isTrue(cfg.feeSharingEnabled);
+    assert.strictEqual(cfg.subjectHandle, "vitalik");
+    assert.strictEqual(cfg.feeVault.toBase58(), feeVault.toBase58());
+    assert.isNotNull(await provider.connection.getAccountInfo(feeVault));
+  });
+
+  it("sends the creator's cut to the curve fees account; treasury is paid as before", async () => {
+    const treasuryBefore = await provider.connection.getBalance(treasury);
+    await program.methods
+      .buy(new anchor.BN(2 * LAMPORTS_PER_SOL), new anchor.BN(0))
+      .accountsStrict({
+        buyer: wallet,
+        global: globalPda,
+        treasury,
+        curve: curvePda,
+        mint,
+        vault,
+        buyerTokenAccount: ata(wallet, mint),
+        perk: null,
+        traderStats: null,
+        systemProgram: SystemProgram.programId,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+        genesisPool: genesisPoolPda(mint, program.programId),
+        guardians: guardiansPda(program.programId),
+        disavowal: disavowalPda(mint, program.programId),
+        curveFees,
+      })
+      .rpc();
+
+    // 1% of 2 SOL = 0.02 SOL. The protocol's half goes to treasury as before;
+    // the creator's half waits on the curve fees account for the fee vault.
+    const cfg = await program.account.curveFees.fetch(curveFees);
+    assert.strictEqual(cfg.pendingFees.toString(), "10000000");
+    const curve = await program.account.bondingCurve.fetch(curvePda);
+    assert.strictEqual(curve.creatorFees.toString(), "0");
+    assert.strictEqual(
+      (await provider.connection.getBalance(treasury)) - treasuryBefore,
+      10_000_000
+    );
+  });
+
+  it("sweeps accrued fees into the Meteora fee vault as wSOL", async () => {
+    await program.methods
+      .sweepFees()
+      .accountsStrict({
+        cranker: wallet,
+        mint,
+        curveFees,
+        curveFeesWsol,
+        nativeMint: NATIVE_MINT,
+        dfsFeeVault: feeVault,
+        dfsTokenVault: tokenVault,
+        dfsEventAuthority: eventAuthority,
+        dfsProgram: DFS,
+        tokenProgram: TOKEN_PROGRAM_ID,
+      })
+      .rpc();
+
+    const cfg = await program.account.curveFees.fetch(curveFees);
+    assert.strictEqual(cfg.pendingFees.toString(), "0");
+    assert.strictEqual(cfg.totalSwept.toString(), "10000000");
+    assert.strictEqual(await wsolBalance(tokenVault), 10_000_000n);
+  });
+
+  it("lets the launcher claim their 20% of the creator cut straight from Meteora", async () => {
+    const walletWsol = ata(wallet, NATIVE_MINT);
+    const createAta = new anchor.web3.TransactionInstruction({
+      programId: ASSOCIATED_TOKEN_PROGRAM_ID,
+      keys: [
+        { pubkey: wallet, isSigner: true, isWritable: true },
+        { pubkey: walletWsol, isSigner: false, isWritable: true },
+        { pubkey: wallet, isSigner: false, isWritable: false },
+        { pubkey: NATIVE_MINT, isSigner: false, isWritable: false },
+        { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+        { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
+      ],
+      data: Buffer.from([1]), // CreateIdempotent
+    });
+    const claim = new anchor.web3.TransactionInstruction({
+      programId: DFS,
+      keys: [
+        { pubkey: feeVault, isSigner: false, isWritable: true },
+        { pubkey: DFS_FEE_VAULT_AUTHORITY, isSigner: false, isWritable: false },
+        { pubkey: tokenVault, isSigner: false, isWritable: true },
+        { pubkey: NATIVE_MINT, isSigner: false, isWritable: false },
+        { pubkey: walletWsol, isSigner: false, isWritable: true },
+        { pubkey: wallet, isSigner: true, isWritable: false },
+        { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
+        { pubkey: eventAuthority, isSigner: false, isWritable: false },
+        { pubkey: DFS, isSigner: false, isWritable: false },
+      ],
+      data: Buffer.concat([CLAIM_FEE_IX, Buffer.from([1])]), // launcher index
+    });
+    const before = (await provider.connection.getAccountInfo(walletWsol))
+      ? await wsolBalance(walletWsol)
+      : 0n;
+    await provider.sendAndConfirm(new anchor.web3.Transaction().add(createAta, claim));
+    const gained = (await wsolBalance(walletWsol)) - before;
+    // 2_000 / 10_000 of 0.01 SOL, give or take DFS's fixed-point rounding.
+    assert.isTrue(gained <= 2_000_000n && gained >= 1_999_990n, `launcher got ${gained}`);
+  });
+
+  it("pays the X account's 80% of the creator cut to the wallet that verified the handle", async function () {
+    const [verifyPda] = PublicKey.findProgramAddressSync(
+      [Buffer.from("verify"), wallet.toBuffer()],
+      program.programId
+    );
+    const verification = await program.account.verification.fetchNullable(verifyPda);
+    if (!verification || verification.handle.toLowerCase() !== "vitalik") {
+      this.skip(); // the SAS-gated suites above verify this wallet as @vitalik
+    }
+    const walletWsol = ata(wallet, NATIVE_MINT);
+    const before = await wsolBalance(walletWsol);
+    await program.methods
+      .claimSubjectFee()
+      .accountsStrict({
+        subject: wallet,
+        verification: verifyPda,
+        mint,
+        curveFees,
+        curveFeesWsol,
+        subjectWsol: walletWsol,
+        nativeMint: NATIVE_MINT,
+        dfsFeeVault: feeVault,
+        dfsTokenVault: tokenVault,
+        dfsFeeVaultAuthority: DFS_FEE_VAULT_AUTHORITY,
+        dfsEventAuthority: eventAuthority,
+        dfsProgram: DFS,
+        systemProgram: SystemProgram.programId,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+      })
+      .rpc();
+    const gained = (await wsolBalance(walletWsol)) - before;
+    assert.isTrue(gained <= 8_000_000n && gained >= 7_999_990n, `subject got ${gained}`);
+    const cfg = await program.account.curveFees.fetch(curveFees);
+    assert.strictEqual(cfg.subjectClaimed.toString(), gained.toString());
   });
 });

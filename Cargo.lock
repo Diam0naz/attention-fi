@@ -309,6 +309,7 @@ dependencies = [
  "anchor-lang",
  "anchor-spl",
  "mpl-core",
+ "sha2 0.10.9",
  "solana-attestation-service-client",
  "switchboard-on-demand",
 ]

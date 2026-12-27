@@ -4,14 +4,16 @@ use anchor_spl::associated_token::AssociatedToken;
 use anchor_spl::token::{self, Mint, Token, TokenAccount, Transfer};
 
 use crate::constants::{
-    CURVE_SEED, DISAVOW_SEED, GENPOOL_SEED, GLOBAL_SEED, GUARDIANS_SEED, PERK_SEED, TRADER_SEED,
+    CURVE_FEES_SEED, CURVE_SEED, DISAVOW_SEED, GENPOOL_SEED, GLOBAL_SEED, GUARDIANS_SEED,
+    PERK_SEED, TRADER_SEED,
 };
-use crate::curve::{buy_quote, split_creator_fee};
+use crate::curve::{buy_quote_with_fee_numerator, split_creator_fee};
 use crate::error::AttentionError;
 use crate::events::{GraduateEvent, TradeEvent};
+use crate::fees::{effective_fee_numerator, load_curve_fees, store_curve_fees};
 use crate::guardians;
 use crate::instructions::disavow_token::require_not_disavowed;
-use crate::nft::{discounted_fee_bps, perk_discount_bps};
+use crate::nft::perk_discount_bps;
 use crate::perks;
 use crate::revenue::{credit_genesis_pool, genesis_share_bps, split_genesis_fee};
 use crate::state::{BondingCurve, Global, PerkNft, TraderStats};
@@ -107,6 +109,17 @@ pub struct Buy<'info> {
     #[account(seeds = [GUARDIANS_SEED], bump)]
     pub guardians: UncheckedAccount<'info>,
 
+    /// The mint's `CurveFees` (fee schedule + Meteora fee sharing).
+    ///
+    /// Required for the same reason as the genesis pool and the guardians: an
+    /// optional account here would let a sniper skip the opening fee by leaving
+    /// it out. Empty for curves with neither feature, which trade at the flat
+    /// fee as before.
+    ///
+    /// CHECK: seeds pin the address; `fees::load_curve_fees` reads it.
+    #[account(mut, seeds = [CURVE_FEES_SEED, mint.key().as_ref()], bump)]
+    pub curve_fees: UncheckedAccount<'info>,
+
     pub system_program: Program<'info, System>,
     pub token_program: Program<'info, Token>,
     pub associated_token_program: Program<'info, AssociatedToken>,
@@ -126,23 +139,30 @@ pub fn buy_handler<'info>(
     require!(sol_amount > 0, AttentionError::ZeroAmount);
     require!(!ctx.accounts.curve.complete, AttentionError::CurveComplete);
 
+    let now = Clock::get()?.unix_timestamp;
+    let mut curve_fees = load_curve_fees(&ctx.accounts.curve_fees, ctx.program_id)?;
     let global = &ctx.accounts.global;
     let curve = &ctx.accounts.curve;
-    // A perk NFT held by the buyer reduces the trading fee.
-    let fee_bps = match &ctx.accounts.perk {
-        // Derived from level rather than read from perk.discount_bps: the
-        // stored field was written under whatever the discount meant on the
-        // day the perk was minted, so reading it would leave older NFTs on
-        // stale terms after any retune.
-        Some(perk) => discounted_fee_bps(global.fee_bps, perk_discount_bps(perk.level)),
-        None => global.fee_bps,
-    };
-    let quote = buy_quote(
+    // The curve's fee schedule (if any) sets the base fee; a perk NFT held by
+    // the buyer then discounts it. The discount is derived from level rather
+    // than read from perk.discount_bps: the stored field was written under
+    // whatever the discount meant on the day the perk was minted, so reading it
+    // would leave older NFTs on stale terms after any retune.
+    let fee_numerator = effective_fee_numerator(
+        global.fee_bps,
+        curve_fees.as_ref(),
+        ctx.accounts
+            .perk
+            .as_ref()
+            .map(|p| perk_discount_bps(p.level)),
+        now,
+    )?;
+    let quote = buy_quote_with_fee_numerator(
         curve.virtual_sol_reserves,
         curve.virtual_token_reserves,
         curve.real_token_reserves,
         sol_amount,
-        fee_bps,
+        fee_numerator,
     )?;
     require!(quote.tokens_out > 0, AttentionError::ZeroAmount);
     require!(
@@ -158,6 +178,17 @@ pub fn buy_handler<'info>(
     let pool_info = ctx.accounts.genesis_pool.to_account_info();
     let total_share_bps = genesis_share_bps(&pool_info)?;
     let (genesis_cut, creator_cut) = split_genesis_fee(creator_cut, total_share_bps)?;
+    // With Meteora fee sharing on, the creator's remaining cut goes to the fee
+    // vault (split between the X account and the launcher) instead of accruing
+    // on the curve. Genesis holders and the treasury are paid exactly as before.
+    let sharing = curve_fees
+        .as_ref()
+        .is_some_and(|cfg| cfg.fee_sharing_enabled);
+    let (creator_cut, shared_cut) = if sharing {
+        (0, creator_cut)
+    } else {
+        (creator_cut, 0)
+    };
 
     // Buyer -> curve (reserves + creator accrual, both held in the curve account).
     let to_curve = quote
@@ -204,6 +235,25 @@ pub fn buy_handler<'info>(
         )?;
     }
 
+    // Buyer -> curve fees account (the creator's cut, for the Meteora fee vault).
+    if let Some(cfg) = curve_fees.as_mut().filter(|_| shared_cut > 0) {
+        system_program::transfer(
+            CpiContext::new(
+                ctx.accounts.system_program.to_account_info(),
+                system_program::Transfer {
+                    from: ctx.accounts.buyer.to_account_info(),
+                    to: ctx.accounts.curve_fees.to_account_info(),
+                },
+            ),
+            shared_cut,
+        )?;
+        cfg.pending_fees = cfg
+            .pending_fees
+            .checked_add(shared_cut)
+            .ok_or(AttentionError::MathOverflow)?;
+        store_curve_fees(&ctx.accounts.curve_fees, cfg)?;
+    }
+
     // Vault -> buyer (tokens), curve PDA signs.
     let mint_key = ctx.accounts.mint.key();
     let signer_seeds: &[&[&[u8]]] = &[&[CURVE_SEED, mint_key.as_ref(), &[curve.bump]]];
@@ -223,7 +273,6 @@ pub fn buy_handler<'info>(
     // Update reserves, emit, and check graduation.
     let graduation_sol = global.graduation_sol;
     let buyer_key = ctx.accounts.buyer.key();
-    let now = Clock::get()?.unix_timestamp;
     let curve = &mut ctx.accounts.curve;
     curve.virtual_sol_reserves = curve
         .virtual_sol_reserves

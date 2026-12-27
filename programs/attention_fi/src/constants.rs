@@ -34,6 +34,8 @@ pub const GENGROUP_SEED: &[u8] = b"gengroup";
 /// using a fresh transaction, a different RPC or a different session.
 pub const GENALLOC_SEED: &[u8] = b"genalloc";
 pub const NFTAUCTION_SEED: &[u8] = b"nftauction";
+/// Per-mint curve fee settings (Meteora fee scheduler + Dynamic Fee Sharing).
+pub const CURVE_FEES_SEED: &[u8] = b"curvefees";
 /// Escrow for a whole collection on sale. Separate from `NFTAUCTION_SEED`
 /// because a collection is a different Core account type that changes hands a
 /// different way — see `list_collection_auction`.
@@ -170,3 +172,16 @@ pub const LAUNCHQUOTA_SEED: &[u8] = b"launchquota";
 
 /// Per-token PDA recording that a subject has disowned it.
 pub const DISAVOW_SEED: &[u8] = b"disavow";
+
+// ---- Meteora Dynamic Fee Sharing ----
+/// Fee vault shares, out of 10_000, of the creator's cut once fee sharing is
+/// on. The protocol's half and any genesis holders' slice are paid as before,
+/// so of the whole fee this is 40% to the X account and 10% to the launcher
+/// (less any genesis slice), with 50% to the protocol.
+pub const DFS_SUBJECT_SHARE: u32 = 8_000;
+pub const DFS_LAUNCHER_SHARE: u32 = 2_000;
+/// Fee vault index of each recipient (the order they are registered in).
+pub const DFS_SUBJECT_INDEX: u8 = 0;
+pub const DFS_LAUNCHER_INDEX: u8 = 1;
+#[constant]
+pub const CURVE_FEES_SEED_STR: &str = "curvefees";

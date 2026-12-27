@@ -10,6 +10,7 @@
 //! without a validator.
 
 use crate::error::AttentionError;
+use crate::fee_scheduler::{bps_to_numerator, FEE_DENOMINATOR};
 use anchor_lang::prelude::*;
 
 const BPS_DENOMINATOR: u128 = 10_000;
@@ -55,7 +56,34 @@ pub fn buy_quote(
     sol_amount: u64,
     fee_bps: u16,
 ) -> Result<BuyQuote> {
-    let fee = mul_div(u128::from(sol_amount), u128::from(fee_bps), BPS_DENOMINATOR)?;
+    buy_quote_with_fee_numerator(
+        virtual_sol,
+        virtual_token,
+        real_token,
+        sol_amount,
+        bps_to_numerator(fee_bps),
+    )
+}
+
+/// [`buy_quote`] with the fee as a numerator over
+/// [`FEE_DENOMINATOR`](crate::fee_scheduler::FEE_DENOMINATOR) (1e9), the unit
+/// the fee scheduler works in.
+pub fn buy_quote_with_fee_numerator(
+    virtual_sol: u64,
+    virtual_token: u64,
+    real_token: u64,
+    sol_amount: u64,
+    fee_numerator: u64,
+) -> Result<BuyQuote> {
+    require!(
+        fee_numerator <= FEE_DENOMINATOR,
+        AttentionError::MathOverflow
+    );
+    let fee = mul_div(
+        u128::from(sol_amount),
+        u128::from(fee_numerator),
+        u128::from(FEE_DENOMINATOR),
+    )?;
     let sol_in = u128::from(sol_amount)
         .checked_sub(fee)
         .ok_or(AttentionError::MathOverflow)?;
@@ -96,12 +124,12 @@ pub fn buy_quote(
     // Gross the fee up on what's needed, so the fee rate is the same as on an
     // unclamped buy: charged - fee(charged) >= needed. Rounded up for the
     // protocol, and never above what the buyer offered.
-    let keep = BPS_DENOMINATOR
-        .checked_sub(u128::from(fee_bps))
+    let keep = u128::from(FEE_DENOMINATOR)
+        .checked_sub(u128::from(fee_numerator))
         .ok_or(AttentionError::MathOverflow)?;
     let charged = ceil_div(
         needed
-            .checked_mul(BPS_DENOMINATOR)
+            .checked_mul(u128::from(FEE_DENOMINATOR))
             .ok_or(AttentionError::MathOverflow)?,
         keep,
     )?
@@ -128,6 +156,25 @@ pub fn sell_quote(
     token_amount: u64,
     fee_bps: u16,
 ) -> Result<SellQuote> {
+    sell_quote_with_fee_numerator(
+        virtual_sol,
+        virtual_token,
+        token_amount,
+        bps_to_numerator(fee_bps),
+    )
+}
+
+/// [`sell_quote`] with the fee as a numerator over 1e9.
+pub fn sell_quote_with_fee_numerator(
+    virtual_sol: u64,
+    virtual_token: u64,
+    token_amount: u64,
+    fee_numerator: u64,
+) -> Result<SellQuote> {
+    require!(
+        fee_numerator <= FEE_DENOMINATOR,
+        AttentionError::MathOverflow
+    );
     let k = u128::from(virtual_sol)
         .checked_mul(u128::from(virtual_token))
         .ok_or(AttentionError::MathOverflow)?;
@@ -141,7 +188,11 @@ pub fn sell_quote(
         .checked_sub(new_virtual_sol)
         .ok_or(AttentionError::MathOverflow)?;
 
-    let fee = mul_div(sol_from_curve, u128::from(fee_bps), BPS_DENOMINATOR)?;
+    let fee = mul_div(
+        sol_from_curve,
+        u128::from(fee_numerator),
+        u128::from(FEE_DENOMINATOR),
+    )?;
     let sol_out = sol_from_curve
         .checked_sub(fee)
         .ok_or(AttentionError::MathOverflow)?;
@@ -306,5 +357,33 @@ mod tests {
         let q = buy_quote(V_SOL, V_TOKEN, REAL_TOKEN, 0, 100).unwrap();
         assert_eq!(q.tokens_out, 0);
         assert_eq!(q.fee, 0);
+    }
+
+    #[test]
+    fn numerator_quotes_match_bps_quotes() {
+        let a = buy_quote(V_SOL, V_TOKEN, REAL_TOKEN, ONE_SOL, 100).unwrap();
+        let b =
+            buy_quote_with_fee_numerator(V_SOL, V_TOKEN, REAL_TOKEN, ONE_SOL, 10_000_000).unwrap();
+        assert_eq!((a.tokens_out, a.fee), (b.tokens_out, b.fee));
+        let a = sell_quote(V_SOL, V_TOKEN, 1_000_000_000_000, 250).unwrap();
+        let b =
+            sell_quote_with_fee_numerator(V_SOL, V_TOKEN, 1_000_000_000_000, 25_000_000).unwrap();
+        assert_eq!((a.sol_out, a.fee), (b.sol_out, b.fee));
+    }
+
+    #[test]
+    fn a_fifty_percent_opening_fee_halves_what_moves_the_curve() {
+        let q =
+            buy_quote_with_fee_numerator(V_SOL, V_TOKEN, REAL_TOKEN, ONE_SOL, 500_000_000).unwrap();
+        assert_eq!(q.fee, ONE_SOL / 2);
+        assert_eq!(q.sol_into_curve, ONE_SOL / 2);
+    }
+
+    #[test]
+    fn fee_numerator_above_100_percent_is_rejected() {
+        assert!(
+            buy_quote_with_fee_numerator(V_SOL, V_TOKEN, REAL_TOKEN, ONE_SOL, 1_000_000_001)
+                .is_err()
+        );
     }
 }

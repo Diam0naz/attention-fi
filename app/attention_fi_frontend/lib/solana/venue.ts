@@ -12,7 +12,15 @@ import {
 } from "./curve";
 import { hasTraderStats } from "./perks";
 import { SCOPE } from "@/lib/scope";
-import { ata, curvePda, genesisPoolPda, globalPda, traderStatsPda } from "./program";
+import { currentFeeFraction, fetchCurveFees } from "./fees";
+import {
+  ata,
+  curvePda,
+  curveFeesPda,
+  genesisPoolPda,
+  globalPda,
+  traderStatsPda,
+} from "./program";
 
 /**
  * Where a token actually trades right now.
@@ -211,7 +219,14 @@ export async function tradeOnVenue(
     );
   }
 
-  const feeBps = global.feeBps;
+  // On the curve the fee can be above the flat rate: a fresh curve with a fee
+  // schedule opens high and steps down, and a min-out that ignored it would
+  // revert every early trade. The pool always charges the flat fee.
+  let feeBps = global.feeBps;
+  if (venue.kind !== "pool") {
+    const curveFees = await fetchCurveFees(program, mint);
+    feeBps = currentFeeFraction(global.feeBps, curveFees?.schedule ?? null) * 10_000;
+  }
   const expected = venueQuote(venue, side, amount, decimals, feeBps);
   const minOutFraction = 1 - slippageBps / 10_000;
 
@@ -253,6 +268,7 @@ export async function tradeOnVenue(
         perk: null,
         genesisPool,
         traderStats,
+        curveFees: curveFeesPda(mint),
       })
       .rpc();
   }
@@ -271,6 +287,7 @@ export async function tradeOnVenue(
       perk: null,
       genesisPool,
       traderStats,
+      curveFees: curveFeesPda(mint),
     })
     .rpc();
 }
