@@ -30,7 +30,8 @@ import { useSolUsd } from "@/lib/solana/sol-usd";
 import { useTokenBalance } from "@/lib/solana/use-token-balance";
 import { handleToMint } from "@/lib/solana/registry";
 import { useVenue } from "@/lib/solana/use-venue";
-import { mechanismInScope } from "@/lib/scope";
+import { mechanismInScope, SCOPE } from "@/lib/scope";
+import { MarketingPanel } from "@/components/marketing/marketing-panel";
 import { useTokenHolders, useTokenTrades } from "@/lib/solana/use-token-activity";
 import {
   graduateToken,
@@ -774,6 +775,16 @@ export function TokenDetailTerminal({ token: tokenProp }: { token: TokenDetail }
               ))}
             </div>
           </div>
+          )}
+
+          {/* Only for a live bonding-curve token: the treasury is fed from the
+              curve's creator fees, which no other mechanism accrues. */}
+          {SCOPE.marketing && venue?.curve && tokenMint && (
+            <MarketingPanel
+              mint={tokenMint}
+              symbol={token.symbol}
+              creator={venue.curve.creator}
+            />
           )}
         </div>
       </div>

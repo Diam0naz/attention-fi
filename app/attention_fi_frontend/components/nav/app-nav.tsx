@@ -14,11 +14,12 @@ import { cn } from "@/lib/utils";
 import { SCOPE } from "@/lib/scope";
 import { useAppAccess } from "@/components/wallet/use-app-access";
 
-// NFT is listed only while it is in scope (lib/scope.ts); its routes 404 otherwise.
+// NFT and Campaigns are listed only while in scope (lib/scope.ts); its routes 404 otherwise.
 const APP_LINKS: readonly { label: string; href: string }[] = [
   { label: "Discover", href: "/discover" },
   { label: "Terminal", href: "/terminal" },
   { label: "Launch", href: "/launch" },
+  ...(SCOPE.marketing ? [{ label: "Campaigns", href: "/campaigns" }] : []),
   ...(SCOPE.nft ? [{ label: "NFT", href: "/nft" }] : []),
 ];
 

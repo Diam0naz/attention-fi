@@ -25,6 +25,12 @@ export const SCOPE = {
   nft: false,
   /** Earned trader perks and authority-granted perks. */
   perks: false,
+  /**
+   * Marketing treasury and creator campaigns: a startup routes its token's
+   * creator fees into an on-chain budget and pays verified creators from
+   * escrow. Pairs with the program's FEATURE_MARKETING gate bit.
+   */
+  marketing: true,
 } as const;
 
 export function mechanismInScope(id: string): id is MechanismId {
@@ -37,7 +43,10 @@ export function mechanismInScope(id: string): id is MechanismId {
  * gets a real 404 status; each segment's layout and pages also call
  * notFound() as a second line.
  */
-export const OUT_OF_SCOPE_PATHS: readonly string[] = SCOPE.nft ? [] : ["/nft", "/rescue"];
+export const OUT_OF_SCOPE_PATHS: readonly string[] = [
+  ...(SCOPE.nft ? [] : ["/nft", "/rescue"]),
+  ...(SCOPE.marketing ? [] : ["/campaigns"]),
+];
 
 export function isOutOfScopePath(pathname: string): boolean {
   return OUT_OF_SCOPE_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));

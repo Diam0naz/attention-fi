@@ -4,6 +4,7 @@ import type { AttentionFi } from "@/lib/idl/attention_fi";
 import { fetchAllPools, type PoolState } from "./amm";
 import { fetchAllCurves, fetchGlobal, type CurveState } from "./curve";
 import type { CreatorFeeClaim } from "./creator-fees";
+import { fetchTreasuryMints } from "./marketing";
 import { staticHandleForMint } from "./static-registry";
 
 /** SPL Token program — where the wallet's token accounts live. */
@@ -63,12 +64,13 @@ export async function fetchWalletPositions(
   connection: Connection,
   owner: PublicKey,
 ): Promise<WalletPositions> {
-  const [accounts, curves, pools, global, tokensRes] = await Promise.all([
+  const [accounts, curves, pools, global, tokensRes, treasuryMints] = await Promise.all([
     connection.getParsedTokenAccountsByOwner(owner, { programId: TOKEN_PROGRAM_ID }),
     fetchAllCurves(program),
     fetchAllPools(program),
     fetchGlobal(program).catch(() => null),
     fetch("/api/tokens").then((r) => (r.ok ? r.json() : { tokens: [] })),
+    fetchTreasuryMints(program).catch(() => new Set<string>()),
   ]);
 
   const decimals = global?.tokenDecimals ?? 6;
@@ -134,6 +136,10 @@ export async function fetchWalletPositions(
   const claimable: CreatorFeeClaim[] = [];
   for (const c of curves) {
     if (c.creator !== owner.toBase58() || c.creatorFees === 0n) continue;
+    // Routed to a marketing treasury: `claim_creator_fee` refuses these, and
+    // one in a batch would fail every claim alongside it. The token page's
+    // treasury panel sweeps them instead.
+    if (treasuryMints.has(c.mint)) continue;
     const entry = meta.get(c.mint) ?? null;
     const handle = entry?.handle ?? staticHandleForMint(c.mint);
     claimable.push({

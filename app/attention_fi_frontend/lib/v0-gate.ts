@@ -34,6 +34,7 @@ export const V0_GATE = ["1", "true", "yes", "on"].includes(
  * and footer hide exactly what the proxy redirects — one list, one truth.
  */
 export const V1_PREFIXES = [
+  "/campaigns",
   "/discover",
   "/launch",
   "/nft",
