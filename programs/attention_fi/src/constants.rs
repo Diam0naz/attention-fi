@@ -159,6 +159,12 @@ pub const LAUNCHPOLICY_SEED: &[u8] = b"launchpolicy";
 /// Singleton PDA recording which product features accept new entries.
 pub const FEATUREGATE_SEED: &[u8] = b"featuregate";
 
+/// A token's marketing treasury, keyed by the token's mint.
+pub const MKTREASURY_SEED: &[u8] = b"mktreasury";
+
+/// One marketing campaign: `[CAMPAIGN_SEED, mint, id (u64 LE)]`.
+pub const CAMPAIGN_SEED: &[u8] = b"campaign";
+
 /// Per-wallet PDA holding recent launch timestamps.
 pub const LAUNCHQUOTA_SEED: &[u8] = b"launchquota";
 

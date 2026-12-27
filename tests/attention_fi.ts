@@ -1697,6 +1697,10 @@ describe("attention_fi creator fees (SAS-gated claim)", () => {
         mint: mintKp.publicKey,
         curve: curvePda,
         verification: verifyPda,
+        marketingTreasury: PublicKey.findProgramAddressSync(
+          [Buffer.from("mktreasury"), mintKp.publicKey.toBuffer()],
+          program.programId
+        )[0],
       })
       .rpc();
     const after = await provider.connection.getBalance(wallet);
@@ -4452,7 +4456,14 @@ describe("attention_fi feature gate", () => {
   const FEATURE_REVENUE = 1 << 2;
   const FEATURE_NFT = 1 << 3;
   const FEATURE_PERKS = 1 << 4;
-  const ALL = FEATURE_DUTCH | FEATURE_CONVICTION | FEATURE_REVENUE | FEATURE_NFT | FEATURE_PERKS;
+  const FEATURE_MARKETING = 1 << 5;
+  const ALL =
+    FEATURE_DUTCH |
+    FEATURE_CONVICTION |
+    FEATURE_REVENUE |
+    FEATURE_NFT |
+    FEATURE_PERKS |
+    FEATURE_MARKETING;
 
   const confirmed = { commitment: "confirmed" as const };
   const setGate = (disabled: number) =>
@@ -4505,7 +4516,7 @@ describe("attention_fi feature gate", () => {
     }
 
     try {
-      await setGate(1 << 5);
+      await setGate(1 << 6);
       assert.fail("accepted a bit the program doesn't define");
     } catch (e) {
       assert.include(String(e), "InvalidFeatureMask");
@@ -4684,5 +4695,289 @@ describe("attention_fi launch tier", () => {
     await send();
     const curve = await program.account.bondingCurve.fetch(curvePda, "confirmed");
     assert.strictEqual(curve.tier, 0, "NewEntrant");
+  });
+});
+
+// "Attention tokens for startup distribution": a startup's creator fees fill a
+// marketing treasury that can only pay verified creators for approved campaigns.
+describe("attention_fi marketing treasury", () => {
+  anchor.setProvider(anchor.AnchorProvider.env());
+  const provider = anchor.getProvider() as anchor.AnchorProvider;
+  const program = anchor.workspace.attentionFi as Program<AttentionFi>;
+  const wallet = provider.wallet.publicKey;
+  const confirmed = { commitment: "confirmed" as const };
+  const FEATURE_MARKETING = 1 << 5;
+
+  const [globalPda] = PublicKey.findProgramAddressSync(
+    [Buffer.from("global")],
+    program.programId
+  );
+  const fx = JSON.parse(fs.readFileSync("tests/fixtures/sas.json", "utf8"));
+  // The fixture's verified subject signs here as the creator taking campaigns;
+  // localnet.sh writes its keypair next to the attestation it was issued.
+  const creatorKp = Keypair.fromSecretKey(
+    Uint8Array.from(JSON.parse(fs.readFileSync("target/localnet/subject.json", "utf8")))
+  );
+  const creator = creatorKp.publicKey;
+  const verifyPda = (s: PublicKey) =>
+    PublicKey.findProgramAddressSync([Buffer.from("verify"), s.toBuffer()], program.programId)[0];
+
+  const mintKp = Keypair.generate();
+  const mint = mintKp.publicKey;
+  const [curvePda] = PublicKey.findProgramAddressSync(
+    [Buffer.from("curve"), mint.toBuffer()],
+    program.programId
+  );
+  const [treasuryPda] = PublicKey.findProgramAddressSync(
+    [Buffer.from("mktreasury"), mint.toBuffer()],
+    program.programId
+  );
+  const campaignPda = (id: number) =>
+    PublicKey.findProgramAddressSync(
+      [Buffer.from("campaign"), mint.toBuffer(), new anchor.BN(id).toArrayLike(Buffer, "le", 8)],
+      program.programId
+    )[0];
+  const brief = Array.from({ length: 32 }, (_, i) => i);
+  const inADay = () => new anchor.BN(Math.floor(Date.now() / 1000) + 86_400);
+  const balance = (k: PublicKey) => provider.connection.getBalance(k, "confirmed");
+
+  async function verify(subject: PublicKey, attestation: PublicKey, handle: string) {
+    if (await program.account.verification.fetchNullable(verifyPda(subject))) return;
+    const asset = Keypair.generate();
+    await program.methods
+      .verifyHandle(handle, "https://attention.fi/v.json")
+      .accountsStrict({
+        payer: wallet,
+        global: globalPda,
+        issuerConfig: null,
+        subject,
+        attestation,
+        verification: verifyPda(subject),
+        asset: asset.publicKey,
+        mplCoreProgram: MPL_CORE_PROGRAM_ID,
+        systemProgram: SystemProgram.programId,
+      })
+      .signers([asset])
+      .rpc(confirmed);
+  }
+
+  const createCampaign = (budget: number) =>
+    program.methods
+      .createCampaign(new anchor.BN(budget), brief, inADay())
+      .accountsPartial({ startup: wallet, mint, treasury: treasuryPda })
+      .rpc(confirmed);
+
+  const setGate = (disabled: number) =>
+    program.methods
+      .setFeatureGate(disabled)
+      .accountsPartial({ authority: wallet, global: globalPda })
+      .rpc(confirmed);
+
+  before(async () => {
+    if (!(await program.account.global.fetchNullable(globalPda))) {
+      await program.methods
+        .initialize()
+        .accountsPartial({ authority: wallet, treasury: Keypair.generate().publicKey })
+        .rpc(confirmed);
+    }
+    // The startup (the wallet) and the creator both hold verified X handles.
+    await verify(wallet, new PublicKey(fx.attWallet), fx.handle);
+    await verify(creator, new PublicKey(fx.attValid), fx.handle);
+
+    const treasury = (await program.account.global.fetch(globalPda)).treasury;
+    await program.methods
+      .launchToken({ newEntrant: {} }, { name: "Startup", symbol: "SUP", uri: "" })
+      .accountsPartial({
+        creator: wallet,
+        mint,
+        curve: curvePda,
+        vault: ata(curvePda, mint),
+        metadata: PublicKey.findProgramAddressSync(
+          [Buffer.from("metadata"), TOKEN_METADATA_PROGRAM_ID.toBuffer(), mint.toBuffer()],
+          TOKEN_METADATA_PROGRAM_ID
+        )[0],
+        tokenMetadataProgram: TOKEN_METADATA_PROGRAM_ID,
+        rent: SYSVAR_RENT_PUBKEY,
+        launchPolicy: launchPolicyPda(program.programId),
+        launchQuota: launchQuotaPda(wallet, program.programId),
+      })
+      .signers([mintKp])
+      .rpc(confirmed);
+
+    // Trading is what fills the budget: 5 SOL of buys accrues creator fees.
+    await program.methods
+      .buy(new anchor.BN(5 * LAMPORTS_PER_SOL), new anchor.BN(0))
+      .accountsPartial({
+        buyer: wallet,
+        treasury,
+        curve: curvePda,
+        mint,
+        vault: ata(curvePda, mint),
+        buyerTokenAccount: ata(wallet, mint),
+        perk: null,
+        traderStats: null,
+        genesisPool: genesisPoolPda(mint, program.programId),
+        guardians: guardiansPda(program.programId),
+        disavowal: disavowalPda(mint, program.programId),
+      })
+      .rpc(confirmed);
+  });
+
+  after(async () => {
+    await setGate(0);
+  });
+
+  it("routes creator fees into the treasury and stops the founder claiming them", async () => {
+    await program.methods
+      .openMarketingTreasury()
+      .accountsPartial({ creator: wallet, mint, curve: curvePda, verification: verifyPda(wallet) })
+      .rpc(confirmed);
+
+    try {
+      await program.methods
+        .claimCreatorFee()
+        .accountsPartial({
+          creator: wallet,
+          mint,
+          curve: curvePda,
+          verification: verifyPda(wallet),
+        })
+        .rpc(confirmed);
+      assert.fail("the founder claimed fees a marketing treasury owns");
+    } catch (e) {
+      assert.include(String(e), "FeesGoToTreasury");
+    }
+
+    const owed = (await program.account.bondingCurve.fetch(curvePda, "confirmed")).creatorFees;
+    assert.isTrue(owed.gtn(0), "the buy accrued creator fees");
+    const before = await balance(treasuryPda);
+    // Permissionless: a stranger's crank can only move fees to where they belong.
+    const stranger = Keypair.generate();
+    const sig = await provider.connection.requestAirdrop(stranger.publicKey, LAMPORTS_PER_SOL);
+    await provider.connection.confirmTransaction(sig, "confirmed");
+    const tx = await program.methods
+      .sweepToTreasury()
+      .accountsPartial({ mint, curve: curvePda, treasury: treasuryPda })
+      .transaction();
+    await anchor.web3.sendAndConfirmTransaction(provider.connection, tx, [stranger], confirmed);
+
+    assert.strictEqual((await balance(treasuryPda)) - before, owed.toNumber());
+    assert.isTrue(
+      (await program.account.bondingCurve.fetch(curvePda, "confirmed")).creatorFees.eqn(0)
+    );
+    const t = await program.account.marketingTreasury.fetch(treasuryPda, "confirmed");
+    assert.strictEqual(t.totalReceived.toString(), owed.toString());
+    assert.strictEqual(t.startup.toBase58(), wallet.toBase58());
+  });
+
+  it("funds a campaign and pays the verified creator on approval", async () => {
+    const t = await program.account.marketingTreasury.fetch(treasuryPda, "confirmed");
+    const received = t.totalReceived.toNumber();
+    const budget = Math.floor(received / 4);
+
+    try {
+      await createCampaign(received * 10);
+      assert.fail("committed more than the treasury holds");
+    } catch (e) {
+      assert.include(String(e), "InsufficientTreasury");
+    }
+
+    const before = await balance(treasuryPda);
+    await createCampaign(budget);
+    assert.strictEqual(before - (await balance(treasuryPda)), budget, "budget left the treasury");
+
+    // The startup can't take its own campaign.
+    try {
+      await program.methods
+        .acceptCampaign()
+        .accountsPartial({
+          creator: wallet,
+          verification: verifyPda(wallet),
+          campaign: campaignPda(0),
+        })
+        .rpc(confirmed);
+      assert.fail("the startup accepted its own campaign");
+    } catch (e) {
+      assert.include(String(e), "InvalidCampaign");
+    }
+
+    await program.methods
+      .acceptCampaign()
+      .accountsPartial({ creator, verification: verifyPda(creator), campaign: campaignPda(0) })
+      .signers([creatorKp])
+      .rpc(confirmed);
+
+    // Mid-campaign, the startup can't pull the budget back.
+    try {
+      await program.methods
+        .refundCampaign()
+        .accountsPartial({ caller: wallet, treasury: treasuryPda, campaign: campaignPda(0) })
+        .rpc(confirmed);
+      assert.fail("refunded a campaign a creator had accepted");
+    } catch (e) {
+      assert.include(String(e), "CampaignNotRefundable");
+    }
+
+    const creatorBefore = await balance(creator);
+    await program.methods
+      .approvePayout()
+      .accountsPartial({ startup: wallet, treasury: treasuryPda, campaign: campaignPda(0), creator })
+      .rpc(confirmed);
+    assert.strictEqual((await balance(creator)) - creatorBefore, budget, "creator was paid");
+
+    const c = await program.account.campaign.fetch(campaignPda(0), "confirmed");
+    assert.deepEqual(c.state, { paid: {} });
+    assert.strictEqual(
+      (await program.account.marketingTreasury.fetch(treasuryPda, "confirmed")).totalPaid.toNumber(),
+      budget
+    );
+
+    try {
+      await program.methods
+        .approvePayout()
+        .accountsPartial({ startup: wallet, treasury: treasuryPda, campaign: campaignPda(0), creator })
+        .rpc(confirmed);
+      assert.fail("paid the same campaign twice");
+    } catch (e) {
+      assert.include(String(e), "CampaignNotAccepted");
+    }
+  });
+
+  it("lets the startup cancel an untaken campaign, back into the treasury", async () => {
+    const budget = LAMPORTS_PER_SOL / 1000;
+    await createCampaign(budget);
+    const before = await balance(treasuryPda);
+    await program.methods
+      .refundCampaign()
+      .accountsPartial({ caller: wallet, treasury: treasuryPda, campaign: campaignPda(1) })
+      .rpc(confirmed);
+    assert.strictEqual((await balance(treasuryPda)) - before, budget, "returned to the treasury");
+    const c = await program.account.campaign.fetch(campaignPda(1), "confirmed");
+    assert.deepEqual(c.state, { refunded: {} });
+  });
+
+  it("with marketing switched off, refuses new campaigns but still pays out", async () => {
+    const budget = LAMPORTS_PER_SOL / 1000;
+    await createCampaign(budget);
+    await program.methods
+      .acceptCampaign()
+      .accountsPartial({ creator, verification: verifyPda(creator), campaign: campaignPda(2) })
+      .signers([creatorKp])
+      .rpc(confirmed);
+
+    await setGate(FEATURE_MARKETING);
+    try {
+      await createCampaign(budget);
+      assert.fail("created a campaign with marketing switched off");
+    } catch (e) {
+      assert.include(String(e), "FeatureDisabled");
+    }
+
+    const creatorBefore = await balance(creator);
+    await program.methods
+      .approvePayout()
+      .accountsPartial({ startup: wallet, treasury: treasuryPda, campaign: campaignPda(2), creator })
+      .rpc(confirmed);
+    assert.strictEqual((await balance(creator)) - creatorBefore, budget, "earned work still pays");
   });
 });

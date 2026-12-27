@@ -30,10 +30,17 @@ pub const FEATURE_REVENUE: u32 = 1 << 2;
 pub const FEATURE_NFT: u32 = 1 << 3;
 /// Perks: minting, granting, earning, levelling.
 pub const FEATURE_PERKS: u32 = 1 << 4;
+/// Marketing treasuries and campaigns: opening a treasury, creating and
+/// accepting campaigns. Payouts and refunds stay open when it's off.
+pub const FEATURE_MARKETING: u32 = 1 << 5;
 
 /// Every bit the program knows about.
-pub const ALL_FEATURES: u32 =
-    FEATURE_DUTCH | FEATURE_CONVICTION | FEATURE_REVENUE | FEATURE_NFT | FEATURE_PERKS;
+pub const ALL_FEATURES: u32 = FEATURE_DUTCH
+    | FEATURE_CONVICTION
+    | FEATURE_REVENUE
+    | FEATURE_NFT
+    | FEATURE_PERKS
+    | FEATURE_MARKETING;
 
 /// Reject a mask with bits the program doesn't define. An unknown bit would
 /// read as "disabled something" while disabling nothing, and a later program
@@ -78,6 +85,7 @@ mod tests {
             FEATURE_REVENUE,
             FEATURE_NFT,
             FEATURE_PERKS,
+            FEATURE_MARKETING,
         ];
         for (i, a) in bits.iter().enumerate() {
             assert_eq!(a.count_ones(), 1);
@@ -93,7 +101,7 @@ mod tests {
         assert!(validate_mask(0).is_ok(), "everything enabled");
         assert!(validate_mask(ALL_FEATURES).is_ok(), "everything off");
         assert!(validate_mask(FEATURE_NFT | FEATURE_PERKS).is_ok());
-        assert!(validate_mask(1 << 5).is_err());
+        assert!(validate_mask(1 << 6).is_err());
         assert!(validate_mask(ALL_FEATURES | (1 << 31)).is_err());
     }
 

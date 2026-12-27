@@ -109,4 +109,18 @@ pub enum AttentionError {
     InvalidFeatureMask,
     #[msg("A seeded tier comes from the oracle (launch_from_feed); launch_token only offers the flat start")]
     TierRequiresOracle,
+    #[msg("This token's creator fees go to its marketing treasury, not to a wallet")]
+    FeesGoToTreasury,
+    #[msg("The marketing treasury doesn't hold enough for that budget")]
+    InsufficientTreasury,
+    #[msg("Campaign terms are outside what the program accepts")]
+    InvalidCampaign,
+    #[msg("This campaign isn't open")]
+    CampaignNotOpen,
+    #[msg("This campaign hasn't been accepted")]
+    CampaignNotAccepted,
+    #[msg("This campaign's deadline has passed")]
+    CampaignExpired,
+    #[msg("This campaign can't be refunded now")]
+    CampaignNotRefundable,
 }

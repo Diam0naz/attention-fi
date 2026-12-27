@@ -11,6 +11,7 @@ pub mod genesis;
 pub mod guardians;
 pub mod instructions;
 pub mod launch_quota;
+pub mod marketing;
 pub mod metadata;
 pub mod nft;
 pub mod oracle;
@@ -237,6 +238,44 @@ pub mod attention_fi {
         window_secs: i64,
     ) -> Result<()> {
         set_launch_policy::set_launch_policy_handler(ctx, max_launches, window_secs)
+    }
+
+    /// Route a token's creator fees into a marketing treasury, one-way. The
+    /// token's verified creator only. See `marketing.rs`.
+    pub fn open_marketing_treasury(ctx: Context<OpenMarketingTreasury>) -> Result<()> {
+        open_marketing_treasury::open_marketing_treasury_handler(ctx)
+    }
+
+    /// Move accrued creator fees into the token's marketing treasury.
+    /// Permissionless.
+    pub fn sweep_to_treasury(ctx: Context<SweepToTreasury>) -> Result<()> {
+        sweep_to_treasury::sweep_to_treasury_handler(ctx)
+    }
+
+    /// Fund a campaign escrow from the marketing treasury. Startup-only.
+    pub fn create_campaign(
+        ctx: Context<CreateCampaign>,
+        budget: u64,
+        brief_hash: [u8; 32],
+        deadline: i64,
+    ) -> Result<()> {
+        create_campaign::create_campaign_handler(ctx, budget, brief_hash, deadline)
+    }
+
+    /// Take an open campaign. Needs a verified X handle.
+    pub fn accept_campaign(ctx: Context<AcceptCampaign>) -> Result<()> {
+        accept_campaign::accept_campaign_handler(ctx)
+    }
+
+    /// Pay an accepted campaign's budget to its creator. Startup-only.
+    pub fn approve_payout(ctx: Context<ApprovePayout>) -> Result<()> {
+        approve_payout::approve_payout_handler(ctx)
+    }
+
+    /// Return a campaign's budget to the treasury: the startup cancelling an
+    /// untaken campaign, or anyone after the deadline.
+    pub fn refund_campaign(ctx: Context<RefundCampaign>) -> Result<()> {
+        refund_campaign::refund_campaign_handler(ctx)
     }
 
     /// Switch product features off (or back on) for new entries; exits stay

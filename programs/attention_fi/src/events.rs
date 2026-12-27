@@ -300,3 +300,29 @@ pub struct FeatureGateEvent {
     pub disabled: u32,
     pub timestamp: i64,
 }
+
+/// A marketing treasury was opened, or creator fees were swept into one.
+#[event]
+pub struct MarketingTreasuryEvent {
+    pub mint: Pubkey,
+    pub startup: Pubkey,
+    /// 0 = opened, 1 = fees swept in.
+    pub kind: u8,
+    /// Lamports swept in by this call (0 when opened).
+    pub amount: u64,
+    pub total_received: u64,
+    pub timestamp: i64,
+}
+
+/// A campaign changed state.
+#[event]
+pub struct CampaignEvent {
+    pub mint: Pubkey,
+    pub campaign: Pubkey,
+    pub id: u64,
+    /// 0 = created, 1 = accepted, 2 = paid, 3 = refunded.
+    pub kind: u8,
+    pub creator: Pubkey,
+    pub budget: u64,
+    pub timestamp: i64,
+}

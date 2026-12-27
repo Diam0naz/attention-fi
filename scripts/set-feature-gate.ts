@@ -8,9 +8,10 @@
  *
  * Features are named, not passed as a raw mask:
  *
- *   dutch, conviction, revenue, nft, perks
+ *   dutch, conviction, revenue, nft, perks, marketing
  *
- * The current test scope (bonding curve only) disables all five:
+ * The current test scope (bonding curve only) disables these five; add
+ * `marketing` to also stop new marketing treasuries and campaigns:
  *
  *   ANCHOR_PROVIDER_URL=https://api.devnet.solana.com \
  *   ANCHOR_WALLET=/path/to/authority.json \
@@ -32,6 +33,7 @@ const FEATURES: Record<string, number> = {
   revenue: 1 << 2,
   nft: 1 << 3,
   perks: 1 << 4,
+  marketing: 1 << 5,
 };
 
 function describe(mask: number): string {

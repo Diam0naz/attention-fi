@@ -630,3 +630,55 @@ pub struct FeatureGate {
     pub disabled: u32,
     pub bump: u8,
 }
+
+/// A startup token's marketing treasury; see `marketing.rs`.
+///
+/// Holds the creator fee share as lamports above its rent-exempt minimum.
+/// Once it exists, `claim_creator_fee` refuses to pay the founder: fees can
+/// only leave through a campaign escrow.
+#[account]
+#[derive(InitSpace)]
+pub struct MarketingTreasury {
+    pub mint: Pubkey,
+    /// The token's creator, the verified startup account that runs campaigns.
+    pub startup: Pubkey,
+    /// Creator fees swept in, all time.
+    pub total_received: u64,
+    /// Paid to creators, all time.
+    pub total_paid: u64,
+    /// Id the next campaign will take; also the count of campaigns created.
+    pub next_campaign_id: u64,
+    pub bump: u8,
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, Debug, InitSpace)]
+pub enum CampaignState {
+    /// Funded and waiting for a creator.
+    Open,
+    /// A verified creator has taken it.
+    Accepted,
+    /// The startup approved the work; the budget went to the creator.
+    Paid,
+    /// The budget went back to the treasury.
+    Refunded,
+}
+
+/// One campaign's escrow. Holds `budget` lamports above its rent-exempt
+/// minimum until it is paid out or refunded.
+#[account]
+#[derive(InitSpace)]
+pub struct Campaign {
+    pub mint: Pubkey,
+    pub treasury: Pubkey,
+    pub id: u64,
+    pub startup: Pubkey,
+    /// The creator who accepted; the default key while open.
+    pub creator: Pubkey,
+    pub budget: u64,
+    /// Hash of the off-chain brief, so the terms can't be swapped later.
+    pub brief_hash: [u8; 32],
+    pub deadline: i64,
+    pub created_at: i64,
+    pub state: CampaignState,
+    pub bump: u8,
+}

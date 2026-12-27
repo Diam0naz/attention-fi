@@ -8,6 +8,109 @@
   },
   "instructions": [
     {
+      "name": "accept_campaign",
+      "docs": [
+        "Take an open campaign. Needs a verified X handle."
+      ],
+      "discriminator": [
+        201,
+        129,
+        75,
+        159,
+        149,
+        110,
+        74,
+        204
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "signer": true
+        },
+        {
+          "name": "verification",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  101,
+                  114,
+                  105,
+                  102,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              }
+            ]
+          }
+        },
+        {
+          "name": "campaign",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  97,
+                  109,
+                  112,
+                  97,
+                  105,
+                  103,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "campaign.mint",
+                "account": "Campaign"
+              },
+              {
+                "kind": "account",
+                "path": "campaign.id",
+                "account": "Campaign"
+              }
+            ]
+          }
+        },
+        {
+          "name": "feature_gate",
+          "docs": [
+            "Whether marketing still accepts new entries.",
+            ""
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  97,
+                  116,
+                  117,
+                  114,
+                  101,
+                  103,
+                  97,
+                  116,
+                  101
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "add_to_collection",
       "docs": [
         "Move a Core asset the payer controls into one of their collections."
@@ -86,6 +189,95 @@
               }
             ]
           }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "approve_payout",
+      "docs": [
+        "Pay an accepted campaign's budget to its creator. Startup-only."
+      ],
+      "discriminator": [
+        188,
+        233,
+        111,
+        145,
+        229,
+        102,
+        28,
+        145
+      ],
+      "accounts": [
+        {
+          "name": "startup",
+          "signer": true,
+          "relations": [
+            "campaign"
+          ]
+        },
+        {
+          "name": "treasury",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  107,
+                  116,
+                  114,
+                  101,
+                  97,
+                  115,
+                  117,
+                  114,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "campaign.mint",
+                "account": "Campaign"
+              }
+            ]
+          }
+        },
+        {
+          "name": "campaign",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  97,
+                  109,
+                  112,
+                  97,
+                  105,
+                  103,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "campaign.mint",
+                "account": "Campaign"
+              },
+              {
+                "kind": "account",
+                "path": "campaign.id",
+                "account": "Campaign"
+              }
+            ]
+          }
+        },
+        {
+          "name": "creator",
+          "writable": true
         }
       ],
       "args": []
@@ -2375,6 +2567,37 @@
               }
             ]
           }
+        },
+        {
+          "name": "marketing_treasury",
+          "docs": [
+            "The token's marketing treasury, if it has one. Once opened, creator",
+            "fees can only go there (`sweep_to_treasury`), never to a wallet.",
+            ""
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  107,
+                  116,
+                  114,
+                  101,
+                  97,
+                  115,
+                  117,
+                  114,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
         }
       ],
       "args": []
@@ -2910,6 +3133,145 @@
         }
       ],
       "args": []
+    },
+    {
+      "name": "create_campaign",
+      "docs": [
+        "Fund a campaign escrow from the marketing treasury. Startup-only."
+      ],
+      "discriminator": [
+        111,
+        131,
+        187,
+        98,
+        160,
+        193,
+        114,
+        244
+      ],
+      "accounts": [
+        {
+          "name": "startup",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "treasury"
+          ]
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "treasury"
+          ]
+        },
+        {
+          "name": "treasury",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  107,
+                  116,
+                  114,
+                  101,
+                  97,
+                  115,
+                  117,
+                  114,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "campaign",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  97,
+                  109,
+                  112,
+                  97,
+                  105,
+                  103,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              },
+              {
+                "kind": "account",
+                "path": "treasury.next_campaign_id",
+                "account": "MarketingTreasury"
+              }
+            ]
+          }
+        },
+        {
+          "name": "feature_gate",
+          "docs": [
+            "Whether marketing still accepts new entries.",
+            ""
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  97,
+                  116,
+                  117,
+                  114,
+                  101,
+                  103,
+                  97,
+                  116,
+                  101
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "budget",
+          "type": "u64"
+        },
+        {
+          "name": "brief_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "deadline",
+          "type": "i64"
+        }
+      ]
     },
     {
       "name": "create_collection",
@@ -6062,6 +6424,141 @@
       ]
     },
     {
+      "name": "open_marketing_treasury",
+      "docs": [
+        "Route a token's creator fees into a marketing treasury, one-way. The",
+        "token's verified creator only. See `marketing.rs`."
+      ],
+      "discriminator": [
+        138,
+        155,
+        151,
+        15,
+        243,
+        240,
+        215,
+        10
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "curve"
+          ]
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "curve"
+          ]
+        },
+        {
+          "name": "curve",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  117,
+                  114,
+                  118,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "verification",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  101,
+                  114,
+                  105,
+                  102,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasury",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  107,
+                  116,
+                  114,
+                  101,
+                  97,
+                  115,
+                  117,
+                  114,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "feature_gate",
+          "docs": [
+            "Whether marketing still accepts new entries.",
+            ""
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  97,
+                  116,
+                  117,
+                  114,
+                  101,
+                  103,
+                  97,
+                  116,
+                  101
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "open_trader_stats",
       "docs": [
         "Open the account recording a wallet's cumulative trading activity.",
@@ -6624,6 +7121,89 @@
           ],
           "writable": true,
           "optional": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "refund_campaign",
+      "docs": [
+        "Return a campaign's budget to the treasury: the startup cancelling an",
+        "untaken campaign, or anyone after the deadline."
+      ],
+      "discriminator": [
+        232,
+        19,
+        109,
+        7,
+        229,
+        33,
+        157,
+        226
+      ],
+      "accounts": [
+        {
+          "name": "caller",
+          "signer": true
+        },
+        {
+          "name": "treasury",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  107,
+                  116,
+                  114,
+                  101,
+                  97,
+                  115,
+                  117,
+                  114,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "campaign.mint",
+                "account": "Campaign"
+              }
+            ]
+          }
+        },
+        {
+          "name": "campaign",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  97,
+                  109,
+                  112,
+                  97,
+                  105,
+                  103,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "campaign.mint",
+                "account": "Campaign"
+              },
+              {
+                "kind": "account",
+                "path": "campaign.id",
+                "account": "Campaign"
+              }
+            ]
+          }
         }
       ],
       "args": []
@@ -8944,6 +9524,82 @@
       ]
     },
     {
+      "name": "sweep_to_treasury",
+      "docs": [
+        "Move accrued creator fees into the token's marketing treasury.",
+        "Permissionless."
+      ],
+      "discriminator": [
+        125,
+        86,
+        92,
+        143,
+        51,
+        170,
+        15,
+        136
+      ],
+      "accounts": [
+        {
+          "name": "mint",
+          "relations": [
+            "curve",
+            "treasury"
+          ]
+        },
+        {
+          "name": "curve",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  117,
+                  114,
+                  118,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasury",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  107,
+                  116,
+                  114,
+                  101,
+                  97,
+                  115,
+                  117,
+                  114,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "update_config",
       "docs": [
         "Retune the protocol's trading economics without a redeploy. Each",
@@ -9231,6 +9887,19 @@
       ]
     },
     {
+      "name": "Campaign",
+      "discriminator": [
+        50,
+        40,
+        49,
+        11,
+        157,
+        220,
+        229,
+        192
+      ]
+    },
+    {
       "name": "CollectionAuction",
       "discriminator": [
         237,
@@ -9426,6 +10095,19 @@
       ]
     },
     {
+      "name": "MarketingTreasury",
+      "discriminator": [
+        198,
+        92,
+        158,
+        160,
+        187,
+        84,
+        240,
+        30
+      ]
+    },
+    {
       "name": "MindshareState",
       "discriminator": [
         195,
@@ -9581,6 +10263,19 @@
         44,
         52,
         28
+      ]
+    },
+    {
+      "name": "CampaignEvent",
+      "discriminator": [
+        3,
+        129,
+        58,
+        227,
+        125,
+        23,
+        168,
+        136
       ]
     },
     {
@@ -9776,6 +10471,19 @@
         208,
         251,
         100
+      ]
+    },
+    {
+      "name": "MarketingTreasuryEvent",
+      "discriminator": [
+        152,
+        100,
+        124,
+        96,
+        5,
+        117,
+        179,
+        28
       ]
     },
     {
@@ -10104,6 +10812,41 @@
       "code": 6051,
       "name": "TierRequiresOracle",
       "msg": "A seeded tier comes from the oracle (launch_from_feed); launch_token only offers the flat start"
+    },
+    {
+      "code": 6052,
+      "name": "FeesGoToTreasury",
+      "msg": "This token's creator fees go to its marketing treasury, not to a wallet"
+    },
+    {
+      "code": 6053,
+      "name": "InsufficientTreasury",
+      "msg": "The marketing treasury doesn't hold enough for that budget"
+    },
+    {
+      "code": 6054,
+      "name": "InvalidCampaign",
+      "msg": "Campaign terms are outside what the program accepts"
+    },
+    {
+      "code": 6055,
+      "name": "CampaignNotOpen",
+      "msg": "This campaign isn't open"
+    },
+    {
+      "code": 6056,
+      "name": "CampaignNotAccepted",
+      "msg": "This campaign hasn't been accepted"
+    },
+    {
+      "code": 6057,
+      "name": "CampaignExpired",
+      "msg": "This campaign's deadline has passed"
+    },
+    {
+      "code": 6058,
+      "name": "CampaignNotRefundable",
+      "msg": "This campaign can't be refunded now"
     }
   ],
   "types": [
@@ -10286,6 +11029,139 @@
           {
             "name": "bump",
             "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Campaign",
+      "docs": [
+        "One campaign's escrow. Holds `budget` lamports above its rent-exempt",
+        "minimum until it is paid out or refunded."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "treasury",
+            "type": "pubkey"
+          },
+          {
+            "name": "id",
+            "type": "u64"
+          },
+          {
+            "name": "startup",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "docs": [
+              "The creator who accepted; the default key while open."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "budget",
+            "type": "u64"
+          },
+          {
+            "name": "brief_hash",
+            "docs": [
+              "Hash of the off-chain brief, so the terms can't be swapped later."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "deadline",
+            "type": "i64"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "state",
+            "type": {
+              "defined": {
+                "name": "CampaignState"
+              }
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CampaignEvent",
+      "docs": [
+        "A campaign changed state."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "campaign",
+            "type": "pubkey"
+          },
+          {
+            "name": "id",
+            "type": "u64"
+          },
+          {
+            "name": "kind",
+            "docs": [
+              "0 = created, 1 = accepted, 2 = paid, 3 = refunded."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "budget",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CampaignState",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Open"
+          },
+          {
+            "name": "Accepted"
+          },
+          {
+            "name": "Paid"
+          },
+          {
+            "name": "Refunded"
           }
         ]
       }
@@ -11679,6 +12555,98 @@
               "Where the promotion now runs to, after stacking onto any remainder."
             ],
             "type": "i64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketingTreasury",
+      "docs": [
+        "A startup token's marketing treasury; see `marketing.rs`.",
+        "",
+        "Holds the creator fee share as lamports above its rent-exempt minimum.",
+        "Once it exists, `claim_creator_fee` refuses to pay the founder: fees can",
+        "only leave through a campaign escrow."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "startup",
+            "docs": [
+              "The token's creator, the verified startup account that runs campaigns."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "total_received",
+            "docs": [
+              "Creator fees swept in, all time."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "total_paid",
+            "docs": [
+              "Paid to creators, all time."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "next_campaign_id",
+            "docs": [
+              "Id the next campaign will take; also the count of campaigns created."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketingTreasuryEvent",
+      "docs": [
+        "A marketing treasury was opened, or creator fees were swept into one."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "startup",
+            "type": "pubkey"
+          },
+          {
+            "name": "kind",
+            "docs": [
+              "0 = opened, 1 = fees swept in."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "amount",
+            "docs": [
+              "Lamports swept in by this call (0 when opened)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "total_received",
+            "type": "u64"
           },
           {
             "name": "timestamp",

@@ -1,6 +1,6 @@
 use anchor_lang::prelude::*;
 
-use crate::constants::{CURVE_SEED, VERIFY_SEED};
+use crate::constants::{CURVE_SEED, MKTREASURY_SEED, VERIFY_SEED};
 use crate::error::AttentionError;
 use crate::events::CreatorClaimEvent;
 use crate::state::{BondingCurve, Verification};
@@ -31,9 +31,20 @@ pub struct ClaimCreatorFee<'info> {
         constraint = verification.subject == creator.key() @ AttentionError::Unauthorized,
     )]
     pub verification: Account<'info, Verification>,
+
+    /// The token's marketing treasury, if it has one. Once opened, creator
+    /// fees can only go there (`sweep_to_treasury`), never to a wallet.
+    ///
+    /// CHECK: seeds pin the address; only its emptiness is read.
+    #[account(seeds = [MKTREASURY_SEED, mint.key().as_ref()], bump)]
+    pub marketing_treasury: UncheckedAccount<'info>,
 }
 
 pub fn claim_creator_fee_handler(ctx: Context<ClaimCreatorFee>) -> Result<()> {
+    require!(
+        ctx.accounts.marketing_treasury.data_is_empty(),
+        AttentionError::FeesGoToTreasury
+    );
     let owed = ctx.accounts.curve.creator_fees;
     require!(owed > 0, AttentionError::NoCreatorFees);
 
