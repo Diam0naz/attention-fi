@@ -1,6 +1,7 @@
 use anchor_lang::prelude::*;
 
 use crate::constants::{SEED_EMERGING, SEED_NEW_ENTRANT, SEED_TOP_10, SEED_TOP_100};
+use crate::fee_scheduler::FeeScheduleParams;
 
 /// Protocol-wide configuration, created once at `initialize`.
 #[account]
@@ -181,6 +182,41 @@ pub struct Verification {
 #[derive(InitSpace)]
 pub struct IssuerConfig {
     pub issuer: Pubkey,
+    pub bump: u8,
+}
+
+/// Per-curve fee settings: an optional Meteora-style anti-sniper fee schedule
+/// and optional Meteora Dynamic Fee Sharing. One PDA per mint
+/// (`["feecfg", mint]`), kept apart from `BondingCurve` so curves launched
+/// before it existed keep their layout and their flat fee.
+///
+/// When fee sharing is on, this account is also the fee pot (trading fees
+/// accrue here as lamports until swept), the `base` that signs for the DFS fee
+/// vault PDA, and the vault's first recipient, holding the X account's share
+/// until that account verifies its handle and claims.
+#[account]
+#[derive(InitSpace)]
+pub struct FeeConfig {
+    pub mint: Pubkey,
+    /// True once a fee schedule is set (it can't be changed afterwards).
+    pub has_schedule: bool,
+    pub schedule: FeeScheduleParams,
+    /// Unix time the schedule started counting from.
+    pub schedule_activation: i64,
+    /// True once fees route to the Meteora fee vault.
+    pub fee_sharing_enabled: bool,
+    /// The DFS fee vault PDA (`["fee_vault", this, wSOL]` under DFS).
+    pub fee_vault: Pubkey,
+    /// X handle the curve trades, lowercase, without `@`. Its verified owner
+    /// claims the subject share.
+    #[max_len(32)]
+    pub subject_handle: String,
+    /// Fees (lamports) held here, waiting to be swept into the fee vault.
+    pub pending_fees: u64,
+    /// Lifetime lamports swept into the fee vault.
+    pub total_swept: u64,
+    /// Lifetime wSOL paid out to the verified X account.
+    pub subject_claimed: u64,
     pub bump: u8,
 }
 

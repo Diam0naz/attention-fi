@@ -1,11 +1,12 @@
 use anchor_lang::prelude::*;
 use anchor_spl::token::{self, Mint, Token, TokenAccount, Transfer};
 
-use crate::constants::{CURVE_SEED, GLOBAL_SEED, PERK_SEED};
-use crate::curve::{sell_quote, split_creator_fee};
+use crate::constants::{CURVE_SEED, FEE_CONFIG_SEED, GLOBAL_SEED, PERK_SEED};
+use crate::curve::{sell_quote_with_fee_numerator, split_creator_fee};
 use crate::error::AttentionError;
 use crate::events::TradeEvent;
-use crate::nft::{discounted_fee_bps, perk_discount_bps};
+use crate::fees::{effective_fee_numerator, load_fee_config, store_fee_config};
+use crate::nft::perk_discount_bps;
 use crate::state::{BondingCurve, Global, PerkNft};
 
 #[derive(Accounts)]
@@ -44,6 +45,12 @@ pub struct Sell<'info> {
     )]
     pub perk: Option<Account<'info, PerkNft>>,
 
+    /// CHECK: the mint's `FeeConfig` PDA (fee schedule + Meteora fee sharing).
+    /// Always required and pinned by seeds so it can't be skipped; empty for
+    /// curves that have neither, which then trade at the flat fee.
+    #[account(mut, seeds = [FEE_CONFIG_SEED, mint.key().as_ref()], bump)]
+    pub fee_config: UncheckedAccount<'info>,
+
     pub token_program: Program<'info, Token>,
 }
 
@@ -51,21 +58,28 @@ pub fn sell_handler(ctx: Context<Sell>, token_amount: u64, min_sol_out: u64) -> 
     require!(token_amount > 0, AttentionError::ZeroAmount);
     require!(!ctx.accounts.curve.complete, AttentionError::CurveComplete);
 
+    let now = Clock::get()?.unix_timestamp;
+    let mut fee_config = load_fee_config(&ctx.accounts.fee_config, ctx.program_id)?;
     let global = &ctx.accounts.global;
     let curve = &ctx.accounts.curve;
-    let fee_bps = match &ctx.accounts.perk {
-        // Derived from level rather than read from perk.discount_bps: the
-        // stored field was written under whatever the discount meant on the
-        // day the perk was minted, so reading it would leave older NFTs on
-        // stale terms after any retune.
-        Some(perk) => discounted_fee_bps(global.fee_bps, perk_discount_bps(perk.level)),
-        None => global.fee_bps,
-    };
-    let quote = sell_quote(
+    // Scheduled (or flat) fee, less the seller's perk discount. The discount
+    // is derived from level rather than read from perk.discount_bps: the stored
+    // field was written under whatever the discount meant on the day the perk
+    // was minted, so reading it would leave older NFTs on stale terms.
+    let fee_numerator = effective_fee_numerator(
+        global.fee_bps,
+        fee_config.as_ref(),
+        ctx.accounts
+            .perk
+            .as_ref()
+            .map(|p| perk_discount_bps(p.level)),
+        now,
+    )?;
+    let quote = sell_quote_with_fee_numerator(
         curve.virtual_sol_reserves,
         curve.virtual_token_reserves,
         token_amount,
-        fee_bps,
+        fee_numerator,
     )?;
     require!(
         quote.sol_out >= min_sol_out,
@@ -89,8 +103,18 @@ pub fn sell_handler(ctx: Context<Sell>, token_amount: u64, min_sol_out: u64) -> 
         token_amount,
     )?;
 
-    // Split the fee: creator cut stays accrued in the curve, protocol cut to treasury.
-    let (creator_cut, treasury_cut) = split_creator_fee(quote.fee, global.creator_fee_share_bps)?;
+    // Where the fee goes: all of it to the fee config (for the Meteora fee
+    // vault) when fee sharing is on; otherwise the creator cut stays accrued in
+    // the curve and the protocol cut goes to treasury.
+    let sharing = fee_config
+        .as_ref()
+        .is_some_and(|cfg| cfg.fee_sharing_enabled);
+    let (creator_cut, treasury_cut, shared_cut) = if sharing {
+        (0, 0, quote.fee)
+    } else {
+        let (creator, treasury) = split_creator_fee(quote.fee, global.creator_fee_share_bps)?;
+        (creator, treasury, 0)
+    };
     let curve_debit = quote
         .sol_from_curve
         .checked_sub(creator_cut)
@@ -115,10 +139,21 @@ pub fn sell_handler(ctx: Context<Sell>, token_amount: u64, min_sol_out: u64) -> 
             .to_account_info()
             .try_borrow_mut_lamports()? += treasury_cut;
     }
+    if let Some(cfg) = fee_config.as_mut().filter(|_| shared_cut > 0) {
+        **ctx
+            .accounts
+            .fee_config
+            .to_account_info()
+            .try_borrow_mut_lamports()? += shared_cut;
+        cfg.pending_fees = cfg
+            .pending_fees
+            .checked_add(shared_cut)
+            .ok_or(AttentionError::MathOverflow)?;
+        store_fee_config(&ctx.accounts.fee_config, cfg)?;
+    }
 
     // Update reserves and emit.
     let seller_key = ctx.accounts.seller.key();
-    let now = Clock::get()?.unix_timestamp;
     let curve = &mut ctx.accounts.curve;
     curve.virtual_token_reserves = curve
         .virtual_token_reserves

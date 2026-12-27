@@ -124,3 +124,43 @@ pub struct AuthorityChangedEvent {
     pub current: Pubkey,
     pub timestamp: i64,
 }
+
+/// Emitted when a curve gets an anti-sniper fee schedule.
+#[event]
+pub struct FeeScheduleSetEvent {
+    pub mint: Pubkey,
+    pub cliff_fee_numerator: u64,
+    pub number_of_period: u16,
+    pub period_frequency: u64,
+    pub reduction_factor: u64,
+    pub fee_scheduler_mode: u8,
+    pub activation_timestamp: i64,
+}
+
+/// Emitted when a curve's fees start flowing to a Meteora fee vault.
+#[event]
+pub struct FeeSharingEnabledEvent {
+    pub mint: Pubkey,
+    pub fee_vault: Pubkey,
+    pub handle: String,
+    pub launcher: Pubkey,
+    pub treasury: Pubkey,
+}
+
+/// Emitted when accrued fees are wrapped and funded into the Meteora fee vault.
+#[event]
+pub struct FeesSweptEvent {
+    pub mint: Pubkey,
+    pub fee_vault: Pubkey,
+    pub amount: u64,
+    pub timestamp: i64,
+}
+
+/// Emitted when the verified X account claims its share from the fee vault.
+#[event]
+pub struct SubjectFeeClaimEvent {
+    pub mint: Pubkey,
+    pub subject: Pubkey,
+    pub amount: u64,
+    pub timestamp: i64,
+}

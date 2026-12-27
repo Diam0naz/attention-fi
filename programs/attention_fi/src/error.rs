@@ -52,4 +52,22 @@ pub enum AttentionError {
     InsufficientActivity,
     #[msg("Perk level must be between 1 and MAX_PERK_LEVEL")]
     InvalidPerkLevel,
+    #[msg("Fee schedule parameters are invalid")]
+    InvalidFeeSchedule,
+    #[msg("A fee schedule can only be set before the curve's first trade")]
+    TradingAlreadyStarted,
+    #[msg("This curve already has a fee schedule")]
+    FeeScheduleAlreadySet,
+    #[msg("Fee sharing is already enabled for this curve")]
+    FeeSharingAlreadyEnabled,
+    #[msg("Fee sharing is not enabled for this curve")]
+    FeeSharingNotEnabled,
+    #[msg("No fees are waiting to be swept into the Meteora fee vault")]
+    NoFeesToSweep,
+    #[msg("Account does not match the Meteora fee vault for this curve")]
+    InvalidMeteoraAccount,
+    #[msg("Verified handle does not match this curve's X account")]
+    HandleMismatch,
+    #[msg("Nothing to claim from the Meteora fee vault yet")]
+    NothingToClaim,
 }

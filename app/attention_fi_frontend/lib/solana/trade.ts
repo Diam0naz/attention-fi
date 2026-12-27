@@ -1,11 +1,13 @@
 import { BN, type Program } from "@anchor-lang/core";
 import type { PublicKey } from "@solana/web3.js";
 import type { AttentionFi } from "@/lib/idl/attention_fi";
+import { currentFeeFraction, fetchFeeConfig } from "./fees";
 import {
   ata,
   auctionPda,
   convictionPda,
   curvePda,
+  feeConfigPda,
   globalPda,
   positionPda,
   revenuePda,
@@ -39,7 +41,13 @@ export async function buyTokens(
   if (!curve) throw new Error("This token isn't live on-chain yet.");
 
   const lamports = Math.floor(solAmount * LAMPORTS_PER_SOL);
-  const minOut = Math.max(0, Math.floor(quoteBuy(curve, solAmount) * (1 - slippageBps / 10_000)));
+  // The fee comes off the SOL before it moves the curve. It is usually the flat
+  // 1%, but a fresh curve with a fee schedule can open much higher, and a
+  // min-out that ignored it would revert every early buy.
+  const feeConfig = await fetchFeeConfig(program, mint);
+  const fee = currentFeeFraction(global.feeBps, feeConfig?.schedule ?? null);
+  const expectedOut = quoteBuy(curve, solAmount * (1 - fee));
+  const minOut = Math.max(0, Math.floor(expectedOut * (1 - slippageBps / 10_000)));
   const curveKey = curvePda(mint);
 
   return program.methods
@@ -52,6 +60,7 @@ export async function buyTokens(
       vault: ata(curveKey, mint),
       buyerTokenAccount: ata(buyer, mint),
       perk: null,
+      feeConfig: feeConfigPda(mint),
     })
     .rpc();
 }
@@ -70,7 +79,9 @@ export async function sellTokens(
   if (!curve) throw new Error("This token isn't live on-chain yet.");
 
   const rawTokens = Math.floor(tokenAmount * 10 ** decimals);
-  const expectedSol = quoteSell(curve, rawTokens);
+  const feeConfig = await fetchFeeConfig(program, mint);
+  const fee = currentFeeFraction(global.feeBps, feeConfig?.schedule ?? null);
+  const expectedSol = quoteSell(curve, rawTokens) * (1 - fee);
   const minSol = Math.max(0, Math.floor(expectedSol * (1 - slippageBps / 10_000) * LAMPORTS_PER_SOL));
   const curveKey = curvePda(mint);
 
@@ -84,6 +95,7 @@ export async function sellTokens(
       vault: ata(curveKey, mint),
       sellerTokenAccount: ata(seller, mint),
       perk: null,
+      feeConfig: feeConfigPda(mint),
     })
     .rpc();
 }

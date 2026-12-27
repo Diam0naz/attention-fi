@@ -5,7 +5,10 @@ pub mod conviction;
 pub mod curve;
 pub mod error;
 pub mod events;
+pub mod fee_scheduler;
+pub mod fees;
 pub mod instructions;
+pub mod meteora;
 pub mod nft;
 pub mod oracle;
 pub mod oracle_feed;
@@ -14,6 +17,7 @@ pub mod state;
 
 use anchor_lang::prelude::*;
 
+pub use fee_scheduler::FeeScheduleParams;
 pub use instructions::*;
 pub use state::*;
 
@@ -54,6 +58,31 @@ pub mod attention_fi {
     /// Sell tokens back into the curve for SOL (slippage-guarded).
     pub fn sell(ctx: Context<Sell>, token_amount: u64, min_sol_out: u64) -> Result<()> {
         sell::sell_handler(ctx, token_amount, min_sol_out)
+    }
+
+    /// Give a curve a Meteora-style anti-sniper fee schedule: a high opening fee
+    /// that steps down over time. Launcher or protocol authority, before the
+    /// first trade, once.
+    pub fn set_fee_schedule(ctx: Context<SetFeeSchedule>, params: FeeScheduleParams) -> Result<()> {
+        set_fee_schedule::set_fee_schedule_handler(ctx, params)
+    }
+
+    /// Route a curve's trading fees to a Meteora Dynamic Fee Sharing vault split
+    /// between the traded X account (`handle`), the launcher and the protocol.
+    pub fn enable_fee_sharing(ctx: Context<EnableFeeSharing>, handle: String) -> Result<()> {
+        enable_fee_sharing::enable_fee_sharing_handler(ctx, handle)
+    }
+
+    /// Wrap a curve's accrued fees and fund them into its Meteora fee vault
+    /// (permissionless crank).
+    pub fn sweep_fees(ctx: Context<SweepFees>) -> Result<()> {
+        sweep_fees::sweep_fees_handler(ctx)
+    }
+
+    /// The verified owner of a curve's X handle claims its share from the
+    /// Meteora fee vault, paid as wSOL.
+    pub fn claim_subject_fee(ctx: Context<ClaimSubjectFee>) -> Result<()> {
+        claim_subject_fee::claim_subject_fee_handler(ctx)
     }
 
     /// Claim a token's accrued creator fees — gated on the creator being

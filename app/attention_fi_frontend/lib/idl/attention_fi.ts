@@ -713,6 +713,33 @@ export type AttentionFi = {
           }
         },
         {
+          "name": "feeConfig",
+          "docs": [
+            "Always required and pinned by seeds so it can't be skipped; empty for",
+            "curves that have neither, which then trade at the flat fee."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  101,
+                  99,
+                  102,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
           "name": "systemProgram",
           "address": "11111111111111111111111111111111"
         },
@@ -1646,6 +1673,303 @@ export type AttentionFi = {
       "args": []
     },
     {
+      "name": "claimSubjectFee",
+      "docs": [
+        "The verified owner of a curve's X handle claims its share from the",
+        "Meteora fee vault, paid as wSOL."
+      ],
+      "discriminator": [
+        41,
+        176,
+        176,
+        53,
+        240,
+        100,
+        199,
+        130
+      ],
+      "accounts": [
+        {
+          "name": "subject",
+          "docs": [
+            "The wallet that verified the curve's X handle."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "verification",
+          "docs": [
+            "The subject's SAS verification record; its handle must be the curve's."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  101,
+                  114,
+                  105,
+                  102,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "subject"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "feeConfig",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  101,
+                  99,
+                  102,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "feeConfigWsol",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "feeConfig"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "nativeMint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "subjectWsol",
+          "docs": [
+            "Where the subject's share is paid, as wSOL."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "subject"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "nativeMint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "nativeMint",
+          "address": "So11111111111111111111111111111111111111112"
+        },
+        {
+          "name": "dfsFeeVault",
+          "writable": true
+        },
+        {
+          "name": "dfsTokenVault",
+          "writable": true
+        },
+        {
+          "name": "dfsFeeVaultAuthority",
+          "address": "EYqHRdtepv1KKUkPAYMBYpSfiGfNd8sa55ZtswodTfBS"
+        },
+        {
+          "name": "dfsEventAuthority"
+        },
+        {
+          "name": "dfsProgram",
+          "address": "dfsdo2UqvwfN8DuUVrMRNfQe11VaiNoKcMqLHVvDPzh"
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associatedTokenProgram",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "createCollection",
       "docs": [
         "Create a Core collection whose update authority stays with the payer."
@@ -1814,6 +2138,239 @@ export type AttentionFi = {
         {
           "name": "amount",
           "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "enableFeeSharing",
+      "docs": [
+        "Route a curve's trading fees to a Meteora Dynamic Fee Sharing vault split",
+        "between the traded X account (`handle`), the launcher and the protocol."
+      ],
+      "discriminator": [
+        81,
+        199,
+        226,
+        220,
+        148,
+        53,
+        52,
+        176
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "docs": [
+            "The curve's launcher or the protocol authority. Pays for the accounts."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "global",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  108,
+                  111,
+                  98,
+                  97,
+                  108
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "curve",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  117,
+                  114,
+                  118,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "curve"
+          ]
+        },
+        {
+          "name": "feeConfig",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  101,
+                  99,
+                  102,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "feeConfigWsol",
+          "docs": [
+            "wSOL account owned by the fee config: where fees are wrapped before",
+            "funding the vault, and where the X account's share lands when claimed."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "feeConfig"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "nativeMint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "nativeMint",
+          "address": "So11111111111111111111111111111111111111112"
+        },
+        {
+          "name": "dfsFeeVault",
+          "docs": [
+            "handler against `[\"fee_vault\", fee_config, native_mint]` under DFS."
+          ],
+          "writable": true
+        },
+        {
+          "name": "dfsTokenVault",
+          "writable": true
+        },
+        {
+          "name": "dfsFeeVaultAuthority",
+          "address": "EYqHRdtepv1KKUkPAYMBYpSfiGfNd8sa55ZtswodTfBS"
+        },
+        {
+          "name": "dfsEventAuthority"
+        },
+        {
+          "name": "dfsProgram",
+          "address": "dfsdo2UqvwfN8DuUVrMRNfQe11VaiNoKcMqLHVvDPzh"
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associatedTokenProgram",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        }
+      ],
+      "args": [
+        {
+          "name": "handle",
+          "type": "string"
         }
       ]
     },
@@ -3958,6 +4515,33 @@ export type AttentionFi = {
           }
         },
         {
+          "name": "feeConfig",
+          "docs": [
+            "Always required and pinned by seeds so it can't be skipped; empty for",
+            "curves that have neither, which then trade at the flat fee."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  101,
+                  99,
+                  102,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
           "name": "tokenProgram",
           "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
         }
@@ -4330,6 +4914,116 @@ export type AttentionFi = {
         }
       ],
       "args": []
+    },
+    {
+      "name": "setFeeSchedule",
+      "docs": [
+        "Give a curve a Meteora-style anti-sniper fee schedule: a high opening fee",
+        "that steps down over time. Launcher or protocol authority, before the",
+        "first trade, once."
+      ],
+      "discriminator": [
+        239,
+        37,
+        205,
+        178,
+        164,
+        47,
+        23,
+        13
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "docs": [
+            "The curve's launcher or the protocol authority."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "global",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  108,
+                  111,
+                  98,
+                  97,
+                  108
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "curve",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  117,
+                  114,
+                  118,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "curve"
+          ]
+        },
+        {
+          "name": "feeConfig",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  101,
+                  99,
+                  102,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "feeScheduleParams"
+            }
+          }
+        }
+      ]
     },
     {
       "name": "setIssuer",
@@ -5087,6 +5781,172 @@ export type AttentionFi = {
       ]
     },
     {
+      "name": "sweepFees",
+      "docs": [
+        "Wrap a curve's accrued fees and fund them into its Meteora fee vault",
+        "(permissionless crank)."
+      ],
+      "discriminator": [
+        175,
+        225,
+        98,
+        71,
+        118,
+        66,
+        34,
+        148
+      ],
+      "accounts": [
+        {
+          "name": "cranker",
+          "docs": [
+            "Permissionless crank: anyone can push accrued fees into the vault."
+          ],
+          "signer": true
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "feeConfig",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  101,
+                  99,
+                  102,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "feeConfigWsol",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "feeConfig"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "nativeMint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "nativeMint",
+          "address": "So11111111111111111111111111111111111111112"
+        },
+        {
+          "name": "dfsFeeVault",
+          "writable": true
+        },
+        {
+          "name": "dfsTokenVault",
+          "writable": true
+        },
+        {
+          "name": "dfsEventAuthority"
+        },
+        {
+          "name": "dfsProgram",
+          "address": "dfsdo2UqvwfN8DuUVrMRNfQe11VaiNoKcMqLHVvDPzh"
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "updateMindshare",
       "docs": [
         "Refresh a token's on-chain mindshare snapshot from the Switchboard feed",
@@ -5345,6 +6205,19 @@ export type AttentionFi = {
       ]
     },
     {
+      "name": "feeConfig",
+      "discriminator": [
+        143,
+        52,
+        146,
+        187,
+        219,
+        123,
+        76,
+        155
+      ]
+    },
+    {
       "name": "genesisNft",
       "discriminator": [
         57,
@@ -5529,6 +6402,45 @@ export type AttentionFi = {
       ]
     },
     {
+      "name": "feeScheduleSetEvent",
+      "discriminator": [
+        80,
+        202,
+        56,
+        57,
+        152,
+        240,
+        122,
+        5
+      ]
+    },
+    {
+      "name": "feeSharingEnabledEvent",
+      "discriminator": [
+        196,
+        31,
+        103,
+        253,
+        10,
+        129,
+        52,
+        31
+      ]
+    },
+    {
+      "name": "feesSweptEvent",
+      "discriminator": [
+        176,
+        158,
+        209,
+        67,
+        245,
+        224,
+        61,
+        65
+      ]
+    },
+    {
       "name": "graduateEvent",
       "discriminator": [
         141,
@@ -5591,6 +6503,19 @@ export type AttentionFi = {
         99,
         53,
         63
+      ]
+    },
+    {
+      "name": "subjectFeeClaimEvent",
+      "discriminator": [
+        106,
+        42,
+        206,
+        104,
+        179,
+        142,
+        14,
+        113
       ]
     },
     {
@@ -5732,6 +6657,51 @@ export type AttentionFi = {
       "code": 6024,
       "name": "invalidPerkLevel",
       "msg": "Perk level must be between 1 and MAX_PERK_LEVEL"
+    },
+    {
+      "code": 6025,
+      "name": "invalidFeeSchedule",
+      "msg": "Fee schedule parameters are invalid"
+    },
+    {
+      "code": 6026,
+      "name": "tradingAlreadyStarted",
+      "msg": "A fee schedule can only be set before the curve's first trade"
+    },
+    {
+      "code": 6027,
+      "name": "feeScheduleAlreadySet",
+      "msg": "This curve already has a fee schedule"
+    },
+    {
+      "code": 6028,
+      "name": "feeSharingAlreadyEnabled",
+      "msg": "Fee sharing is already enabled for this curve"
+    },
+    {
+      "code": 6029,
+      "name": "feeSharingNotEnabled",
+      "msg": "Fee sharing is not enabled for this curve"
+    },
+    {
+      "code": 6030,
+      "name": "noFeesToSweep",
+      "msg": "No fees are waiting to be swept into the Meteora fee vault"
+    },
+    {
+      "code": 6031,
+      "name": "invalidMeteoraAccount",
+      "msg": "Account does not match the Meteora fee vault for this curve"
+    },
+    {
+      "code": 6032,
+      "name": "handleMismatch",
+      "msg": "Verified handle does not match this curve's X account"
+    },
+    {
+      "code": 6033,
+      "name": "nothingToClaim",
+      "msg": "Nothing to claim from the Meteora fee vault yet"
     }
   ],
   "types": [
@@ -6134,6 +7104,243 @@ export type AttentionFi = {
           {
             "name": "bump",
             "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "feeConfig",
+      "docs": [
+        "Per-curve fee settings: an optional Meteora-style anti-sniper fee schedule",
+        "and optional Meteora Dynamic Fee Sharing. One PDA per mint",
+        "(`[\"feecfg\", mint]`), kept apart from `BondingCurve` so curves launched",
+        "before it existed keep their layout and their flat fee.",
+        "",
+        "When fee sharing is on, this account is also the fee pot (trading fees",
+        "accrue here as lamports until swept), the `base` that signs for the DFS fee",
+        "vault PDA, and the vault's first recipient, holding the X account's share",
+        "until that account verifies its handle and claims."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "hasSchedule",
+            "docs": [
+              "True once a fee schedule is set (it can't be changed afterwards)."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "schedule",
+            "type": {
+              "defined": {
+                "name": "feeScheduleParams"
+              }
+            }
+          },
+          {
+            "name": "scheduleActivation",
+            "docs": [
+              "Unix time the schedule started counting from."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "feeSharingEnabled",
+            "docs": [
+              "True once fees route to the Meteora fee vault."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "feeVault",
+            "docs": [
+              "The DFS fee vault PDA (`[\"fee_vault\", this, wSOL]` under DFS)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "subjectHandle",
+            "docs": [
+              "X handle the curve trades, lowercase, without `@`. Its verified owner",
+              "claims the subject share."
+            ],
+            "type": "string"
+          },
+          {
+            "name": "pendingFees",
+            "docs": [
+              "Fees (lamports) held here, waiting to be swept into the fee vault."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "totalSwept",
+            "docs": [
+              "Lifetime lamports swept into the fee vault."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "subjectClaimed",
+            "docs": [
+              "Lifetime wSOL paid out to the verified X account."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "feeScheduleParams",
+      "docs": [
+        "Schedule parameters. Field names and types follow Meteora's",
+        "`BaseFeeParameters`, with `period_frequency` measured in seconds."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "cliffFeeNumerator",
+            "docs": [
+              "Opening fee numerator (over 1e9)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "numberOfPeriod",
+            "docs": [
+              "How many times the fee steps down."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "periodFrequency",
+            "docs": [
+              "Seconds per period."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "reductionFactor",
+            "docs": [
+              "Linear: numerator subtracted per period. Exponential: bps of the current",
+              "fee removed per period."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "feeSchedulerMode",
+            "docs": [
+              "0 = linear, 1 = exponential."
+            ],
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "feeScheduleSetEvent",
+      "docs": [
+        "Emitted when a curve gets an anti-sniper fee schedule."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "cliffFeeNumerator",
+            "type": "u64"
+          },
+          {
+            "name": "numberOfPeriod",
+            "type": "u16"
+          },
+          {
+            "name": "periodFrequency",
+            "type": "u64"
+          },
+          {
+            "name": "reductionFactor",
+            "type": "u64"
+          },
+          {
+            "name": "feeSchedulerMode",
+            "type": "u8"
+          },
+          {
+            "name": "activationTimestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "feeSharingEnabledEvent",
+      "docs": [
+        "Emitted when a curve's fees start flowing to a Meteora fee vault."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "feeVault",
+            "type": "pubkey"
+          },
+          {
+            "name": "handle",
+            "type": "string"
+          },
+          {
+            "name": "launcher",
+            "type": "pubkey"
+          },
+          {
+            "name": "treasury",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "feesSweptEvent",
+      "docs": [
+        "Emitted when accrued fees are wrapped and funded into the Meteora fee vault."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "feeVault",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
           }
         ]
       }
@@ -6856,6 +8063,33 @@ export type AttentionFi = {
       }
     },
     {
+      "name": "subjectFeeClaimEvent",
+      "docs": [
+        "Emitted when the verified X account claims its share from the fee vault."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "subject",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
       "name": "tradeEvent",
       "docs": [
         "Emitted on every curve trade (buy or sell)."
@@ -6960,6 +8194,11 @@ export type AttentionFi = {
       "name": "curveSeedStr",
       "type": "string",
       "value": "\"curve\""
+    },
+    {
+      "name": "feeConfigSeedStr",
+      "type": "string",
+      "value": "\"feecfg\""
     },
     {
       "name": "globalSeedStr",

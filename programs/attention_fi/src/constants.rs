@@ -19,6 +19,8 @@ pub const PERKGRANT_SEED: &[u8] = b"perkgrant";
 pub const GENESIS_SEED: &[u8] = b"genesis";
 pub const GENPOOL_SEED: &[u8] = b"genpool";
 pub const NFTAUCTION_SEED: &[u8] = b"nftauction";
+/// Per-mint fee config (Meteora fee scheduler + Dynamic Fee Sharing).
+pub const FEE_CONFIG_SEED: &[u8] = b"feecfg";
 
 /// One SOL in lamports, so tiers below can be written in the unit their doc
 /// comments describe them in.
@@ -90,3 +92,17 @@ pub const SEED_NEW_ENTRANT: u64 = 500_000_000; // ~0.5 SOL
 pub const SEED_EMERGING: u64 = 5_330_000_000; // ~5.33 SOL
 pub const SEED_TOP_100: u64 = 26_700_000_000; // ~26.7 SOL
 pub const SEED_TOP_10: u64 = 100_000_000_000; // ~100 SOL
+
+// ---- Meteora Dynamic Fee Sharing ----
+/// Fee vault shares once fee sharing is on, out of 10_000. The protocol keeps
+/// the half of each fee it already takes; the half that used to accrue to the
+/// creator is split between the X account being traded and the launcher.
+pub const DFS_SUBJECT_SHARE: u32 = 4_000;
+pub const DFS_LAUNCHER_SHARE: u32 = 1_000;
+pub const DFS_PROTOCOL_SHARE: u32 = 5_000;
+/// Fee vault index of each recipient (the order they are registered in).
+pub const DFS_SUBJECT_INDEX: u8 = 0;
+pub const DFS_LAUNCHER_INDEX: u8 = 1;
+pub const DFS_PROTOCOL_INDEX: u8 = 2;
+#[constant]
+pub const FEE_CONFIG_SEED_STR: &str = "feecfg";

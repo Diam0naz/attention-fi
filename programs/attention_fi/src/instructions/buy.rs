@@ -3,11 +3,12 @@ use anchor_lang::system_program;
 use anchor_spl::associated_token::AssociatedToken;
 use anchor_spl::token::{self, Mint, Token, TokenAccount, Transfer};
 
-use crate::constants::{CURVE_SEED, GLOBAL_SEED, PERK_SEED};
-use crate::curve::{buy_quote, split_creator_fee};
+use crate::constants::{CURVE_SEED, FEE_CONFIG_SEED, GLOBAL_SEED, PERK_SEED};
+use crate::curve::{buy_quote_with_fee_numerator, split_creator_fee};
 use crate::error::AttentionError;
 use crate::events::{GraduateEvent, TradeEvent};
-use crate::nft::{discounted_fee_bps, perk_discount_bps};
+use crate::fees::{effective_fee_numerator, load_fee_config, store_fee_config};
+use crate::nft::perk_discount_bps;
 use crate::state::{BondingCurve, Global, PerkNft};
 
 #[derive(Accounts)]
@@ -51,6 +52,12 @@ pub struct Buy<'info> {
     )]
     pub perk: Option<Account<'info, PerkNft>>,
 
+    /// CHECK: the mint's `FeeConfig` PDA (fee schedule + Meteora fee sharing).
+    /// Always required and pinned by seeds so it can't be skipped; empty for
+    /// curves that have neither, which then trade at the flat fee.
+    #[account(mut, seeds = [FEE_CONFIG_SEED, mint.key().as_ref()], bump)]
+    pub fee_config: UncheckedAccount<'info>,
+
     pub system_program: Program<'info, System>,
     pub token_program: Program<'info, Token>,
     pub associated_token_program: Program<'info, AssociatedToken>,
@@ -60,23 +67,30 @@ pub fn buy_handler(ctx: Context<Buy>, sol_amount: u64, min_tokens_out: u64) -> R
     require!(sol_amount > 0, AttentionError::ZeroAmount);
     require!(!ctx.accounts.curve.complete, AttentionError::CurveComplete);
 
+    let now = Clock::get()?.unix_timestamp;
+    let mut fee_config = load_fee_config(&ctx.accounts.fee_config, ctx.program_id)?;
     let global = &ctx.accounts.global;
     let curve = &ctx.accounts.curve;
-    // A perk NFT held by the buyer reduces the trading fee.
-    let fee_bps = match &ctx.accounts.perk {
-        // Derived from level rather than read from perk.discount_bps: the
-        // stored field was written under whatever the discount meant on the
-        // day the perk was minted, so reading it would leave older NFTs on
-        // stale terms after any retune.
-        Some(perk) => discounted_fee_bps(global.fee_bps, perk_discount_bps(perk.level)),
-        None => global.fee_bps,
-    };
-    let quote = buy_quote(
+    // The curve's fee schedule (if any) sets the base fee; a perk NFT held by
+    // the buyer then discounts it. The discount is derived from level rather
+    // than read from perk.discount_bps: the stored field was written under
+    // whatever the discount meant on the day the perk was minted, so reading it
+    // would leave older NFTs on stale terms after any retune.
+    let fee_numerator = effective_fee_numerator(
+        global.fee_bps,
+        fee_config.as_ref(),
+        ctx.accounts
+            .perk
+            .as_ref()
+            .map(|p| perk_discount_bps(p.level)),
+        now,
+    )?;
+    let quote = buy_quote_with_fee_numerator(
         curve.virtual_sol_reserves,
         curve.virtual_token_reserves,
         curve.real_token_reserves,
         sol_amount,
-        fee_bps,
+        fee_numerator,
     )?;
     require!(quote.tokens_out > 0, AttentionError::ZeroAmount);
     require!(
@@ -84,8 +98,18 @@ pub fn buy_handler(ctx: Context<Buy>, sol_amount: u64, min_tokens_out: u64) -> R
         AttentionError::SlippageExceeded
     );
 
-    // Split the fee: creator cut accrues in the curve account, protocol cut to treasury.
-    let (creator_cut, treasury_cut) = split_creator_fee(quote.fee, global.creator_fee_share_bps)?;
+    // Where the fee goes. With Meteora fee sharing on, all of it waits on the
+    // fee config until it is swept into the fee vault. Otherwise the creator
+    // cut accrues in the curve account and the protocol cut goes to treasury.
+    let sharing = fee_config
+        .as_ref()
+        .is_some_and(|cfg| cfg.fee_sharing_enabled);
+    let (creator_cut, treasury_cut, shared_cut) = if sharing {
+        (0, 0, quote.fee)
+    } else {
+        let (creator, treasury) = split_creator_fee(quote.fee, global.creator_fee_share_bps)?;
+        (creator, treasury, 0)
+    };
 
     // Buyer -> curve (reserves + creator accrual, both held in the curve account).
     let to_curve = quote
@@ -117,6 +141,25 @@ pub fn buy_handler(ctx: Context<Buy>, sol_amount: u64, min_tokens_out: u64) -> R
         )?;
     }
 
+    // Buyer -> fee config (fees for the Meteora fee vault).
+    if let Some(cfg) = fee_config.as_mut().filter(|_| shared_cut > 0) {
+        system_program::transfer(
+            CpiContext::new(
+                ctx.accounts.system_program.to_account_info(),
+                system_program::Transfer {
+                    from: ctx.accounts.buyer.to_account_info(),
+                    to: ctx.accounts.fee_config.to_account_info(),
+                },
+            ),
+            shared_cut,
+        )?;
+        cfg.pending_fees = cfg
+            .pending_fees
+            .checked_add(shared_cut)
+            .ok_or(AttentionError::MathOverflow)?;
+        store_fee_config(&ctx.accounts.fee_config, cfg)?;
+    }
+
     // Vault -> buyer (tokens), curve PDA signs.
     let mint_key = ctx.accounts.mint.key();
     let signer_seeds: &[&[&[u8]]] = &[&[CURVE_SEED, mint_key.as_ref(), &[curve.bump]]];
@@ -136,7 +179,6 @@ pub fn buy_handler(ctx: Context<Buy>, sol_amount: u64, min_tokens_out: u64) -> R
     // Update reserves, emit, and check graduation.
     let graduation_sol = global.graduation_sol;
     let buyer_key = ctx.accounts.buyer.key();
-    let now = Clock::get()?.unix_timestamp;
     let curve = &mut ctx.accounts.curve;
     curve.virtual_sol_reserves = curve
         .virtual_sol_reserves

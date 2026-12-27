@@ -27,6 +27,9 @@ mpl-core = "=0.11.2"
 solana-attestation-service-client = "1.0.9"
 switchboard-on-demand = { version = "0.13.0", default-features = false, features = ["anchor"] }
 
+[dev-dependencies]
+# Only to check the hand-encoded Meteora discriminators against Anchor's sighash rule.
+sha2 = "0.10"
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }
