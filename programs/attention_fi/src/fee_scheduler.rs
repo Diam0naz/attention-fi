@@ -15,6 +15,9 @@
 //!   `cliff * (1 - reduction_factor / 10_000) ^ passed`;
 //! - the three schedule fields are all zero (fixed fee) or all non-zero.
 //!
+//! A fixed schedule never steps down, so AttentionFi only accepts one at the
+//! flat fee: anything higher would be a permanent surcharge.
+//!
 //! AttentionFi adds two limits Meteora doesn't have: a lower cliff cap
 //! ([`MAX_CLIFF_FEE_NUMERATOR`], 50%) and a maximum schedule length
 //! ([`MAX_SCHEDULE_DURATION`], 24h), because a launcher can set a schedule on
@@ -106,6 +109,16 @@ impl FeeScheduleParams {
 
         let any_set =
             self.number_of_period != 0 || self.period_frequency != 0 || self.reduction_factor != 0;
+        if !any_set {
+            // A fixed schedule never steps down, so the 24h limit below would
+            // never apply to it: a cliff above the flat fee would be a
+            // permanent surcharge on the curve. Fixed schedules may only sit at
+            // the flat fee (which is what an absent schedule does anyway).
+            require!(
+                self.cliff_fee_numerator <= floor_fee_numerator,
+                AttentionError::InvalidFeeSchedule
+            );
+        }
         if any_set {
             // Meteora: all three schedule fields set, or none.
             require!(
@@ -338,19 +351,35 @@ mod tests {
     }
 
     #[test]
-    fn fixed_schedule_is_just_the_cliff() {
+    fn fixed_schedule_at_the_flat_fee_is_allowed() {
         let s = FeeScheduleParams {
-            cliff_fee_numerator: 2 * ONE_PCT,
+            cliff_fee_numerator: FLOOR,
             number_of_period: 0,
             period_frequency: 0,
             reduction_factor: 0,
             fee_scheduler_mode: 0,
         };
         s.validate(FLOOR).unwrap();
-        assert_eq!(
-            s.current_fee_numerator(0, 1_000_000, FLOOR).unwrap(),
-            2 * ONE_PCT
-        );
+        assert_eq!(s.current_fee_numerator(0, 1_000_000, FLOOR).unwrap(), FLOOR);
+    }
+
+    #[test]
+    fn rejects_a_fixed_schedule_above_the_flat_fee() {
+        // No periods means no step-down, so a 50% cliff would be a permanent
+        // 50% fee that the 24h limit never catches.
+        let s = FeeScheduleParams {
+            cliff_fee_numerator: MAX_CLIFF_FEE_NUMERATOR,
+            number_of_period: 0,
+            period_frequency: 0,
+            reduction_factor: 0,
+            fee_scheduler_mode: 0,
+        };
+        assert!(s.validate(FLOOR).is_err());
+        let s = FeeScheduleParams {
+            cliff_fee_numerator: FLOOR + 1,
+            ..s
+        };
+        assert!(s.validate(FLOOR).is_err());
     }
 
     #[test]

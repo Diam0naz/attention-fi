@@ -20,7 +20,8 @@ transaction). The parameters are Meteora's base fee scheduler fields:
 
 Fee at time `t` = `max(scheduled_fee(t), Global.fee_bps)`, then any perk
 discount. Limits on top of Meteora's rules: cliff ≤ 50%, cliff ≥ the flat fee,
-whole schedule ≤ 24h, final fee ≥ 0.01%.
+whole schedule ≤ 24h, final fee ≥ 0.01%. A fixed schedule (all three schedule
+fields zero) never steps down, so it is only accepted at the flat fee.
 
 ## Dynamic Fee Sharing
 

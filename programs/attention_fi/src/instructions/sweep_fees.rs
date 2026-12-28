@@ -69,18 +69,24 @@ pub fn sweep_fees_handler(ctx: Context<SweepFees>) -> Result<()> {
         AttentionError::InvalidMeteoraAccount
     );
 
-    // Fee config (program-owned) -> its wSOL account, then sync so the token
-    // balance reflects the lamports.
-    **ctx
-        .accounts
-        .curve_fees
-        .to_account_info()
-        .try_borrow_mut_lamports()? -= amount;
-    **ctx
-        .accounts
-        .curve_fees_wsol
-        .to_account_info()
-        .try_borrow_mut_lamports()? += amount;
+    // Curve fees account (program-owned) -> its wSOL account, then sync so the
+    // token balance reflects the lamports. `pending_fees` should always be
+    // covered by lamports above rent; checking it turns any accounting drift
+    // into a clean error instead of an underflow or a rent-exempt breach.
+    let fees_info = ctx.accounts.curve_fees.to_account_info();
+    let rent_floor = Rent::get()?.minimum_balance(fees_info.data_len());
+    let remaining = fees_info
+        .lamports()
+        .checked_sub(amount)
+        .ok_or(AttentionError::MathOverflow)?;
+    require!(remaining >= rent_floor, AttentionError::MathOverflow);
+    **fees_info.try_borrow_mut_lamports()? = remaining;
+    let wsol_info = ctx.accounts.curve_fees_wsol.to_account_info();
+    let wsol_lamports = wsol_info
+        .lamports()
+        .checked_add(amount)
+        .ok_or(AttentionError::MathOverflow)?;
+    **wsol_info.try_borrow_mut_lamports()? = wsol_lamports;
     token::sync_native(CpiContext::new(
         ctx.accounts.token_program.to_account_info(),
         SyncNative {
