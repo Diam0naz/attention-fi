@@ -193,6 +193,10 @@ export const globalPda = (): PublicKey =>
 export const curvePda = (mint: PublicKey): PublicKey =>
   PublicKey.findProgramAddressSync([enc.encode("curve"), mint.toBytes()], PROGRAM_ID)[0];
 
+/** Per-mint curve fees account: fee schedule + Meteora fee sharing. Empty for most curves. */
+export const curveFeesPda = (mint: PublicKey): PublicKey =>
+  PublicKey.findProgramAddressSync([enc.encode("curvefees"), mint.toBytes()], PROGRAM_ID)[0];
+
 /** Per-mechanism state PDAs (seeds mirror the program's constants). */
 export const convictionPda = (mint: PublicKey): PublicKey =>
   PublicKey.findProgramAddressSync([enc.encode("conviction"), mint.toBytes()], PROGRAM_ID)[0];

@@ -82,6 +82,14 @@ pub fn discounted_fee_bps(base_fee_bps: u16, discount_bps: u16) -> u16 {
     base_fee_bps.saturating_sub(waived as u16)
 }
 
+/// [`discounted_fee_bps`] for a fee numerator over 1e9 (the fee scheduler's
+/// unit), so a perk's discount applies to a scheduled opening fee too.
+pub fn discounted_fee_numerator(base_fee_numerator: u64, discount_bps: u16) -> u64 {
+    let discount_bps = u128::from(discount_bps.min(BPS_DENOMINATOR));
+    let waived = u128::from(base_fee_numerator) * discount_bps / u128::from(BPS_DENOMINATOR);
+    base_fee_numerator.saturating_sub(waived as u64)
+}
+
 /// Build the on-chain Attributes for a perk NFT at a given level.
 pub fn perk_attributes(level: u8) -> Attributes {
     Attributes {
