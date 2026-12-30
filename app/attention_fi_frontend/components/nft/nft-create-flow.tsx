@@ -14,11 +14,12 @@ import { BN } from "@anchor-lang/core";
 import { useProgram, useReadonlyProgram } from "@/lib/solana/use-program";
 import { useQueryClient } from "@tanstack/react-query";
 import { nftPortfolioKey } from "@/components/nft/use-nft-portfolio";
-import { fetchCollections, fetchListableNfts, type CollectionData, type OwnedAsset } from "@/lib/solana/nft-data";
-import { handleToMint, myCreatedTokens } from "@/lib/solana/registry";
+import { collectionListingFor, fetchCollections, fetchListableNfts, type CollectionData, type OwnedAsset } from "@/lib/solana/nft-data";
+import { handleToMint, launchedMeta, myCreatedTokens } from "@/lib/solana/registry";
 import { solUsd } from "@/lib/solana/sol-usd";
 import { appOrigin, explorerTx } from "@/lib/solana/config";
 import { Notice } from "@/components/ui/notice";
+import { DilutionPreview } from "@/components/nft/dilution-preview";
 import { ConfirmGate, useConfirmGate } from "@/components/ui/confirm-gate";
 
 const DURATION_SEC: Record<string, number> = { "6h": 21_600, "12h": 43_200, "24h": 86_400, "48h": 172_800 };
@@ -59,7 +60,7 @@ const STEPS = ["Type", "Configure", "Review", "Confirm"];
 const DURATIONS = ["6h", "12h", "24h", "48h"];
 
 export function NftCreateFlow() {
-  const { connected, address, shortAddress } = useWallet();
+  const { connected, address } = useWallet();
   const program = useProgram();
   // Tokens this wallet launched (client-only; localStorage) — the ones it can
   // issue genesis fee-share NFTs for, now that genesis is creator-gated on-chain.
@@ -197,6 +198,15 @@ export function NftCreateFlow() {
   const uriIsPermanent = kind === "auction" || (kind === "nft" && listForSale);
   const artworkGate = useConfirmGate();
 
+  // The ticker reads better than the handle where we have one; the handle is
+  // always available once a token is picked, so this never falls through to
+  // nothing.
+  const genesisSubject = tokenHandle
+    ? launchedMeta(tokenHandle)?.symbol
+      ? `$${launchedMeta(tokenHandle)!.symbol}`
+      : `@${tokenHandle}`
+    : null;
+
   // What the confirm step previews.
   const previewData: NftCardData =
     kind === "nft"
@@ -206,6 +216,10 @@ export function NftCreateFlow() {
           kind: "genesis",
           shareBps: Math.max(1, Math.round(+sharePct * 100)),
           id: "GEN-0001",
+          // The preview names the token the NFT will pay from, because that's
+          // the commitment being made — a card showing a bare percentage lets
+          // someone mint a fee share and only afterwards find out of what.
+          ...(genesisSubject ? { subject: genesisSubject } : {}),
           ...(genesisImage.trim() ? { image: genesisImage.trim() } : {}),
         }
       : {
@@ -305,6 +319,10 @@ export function NftCreateFlow() {
             creator: me,
             asset: new PublicKey(pickedAsset.asset),
             collection: pickedAsset.collection ? new PublicKey(pickedAsset.collection) : null,
+            // Optional on-chain, so Anchor will not resolve it for us and a
+            // call that omits it never leaves the browser. Passed only when the
+            // collection actually has a listing account.
+            collectionAuction: await collectionListingFor(program, pickedAsset.collection),
           })
           .rpc();
       }
@@ -345,7 +363,7 @@ export function NftCreateFlow() {
   }
 
   return (
-    <Shell shortAddress={shortAddress}>
+    <Shell>
       {/* progress */}
       <div className="flex gap-1">
         {STEPS.map((_, i) => (
@@ -666,13 +684,16 @@ export function NftCreateFlow() {
                 />
               </Field>
             </div>
-            <div className="mt-1 font-mono text-[10px] text-[#6B6B6B]">
-              Total allocated: {(+sharePct * +supply || 0).toFixed(1)}% of the
-              fee stream
-              {+sharePct * +supply > 100 && (
-                <span className="text-noise"> · exceeds 100%</span>
-              )}
-            </div>
+            {/* Replaces a line that multiplied the two inputs and stopped
+                there. It ignored what the token had already sold, and it left
+                the reader to work out that "1% per NFT" is 1% of the creator's
+                cut rather than 1% of a trade — a factor of two hundred. */}
+            <DilutionPreview
+              className="mt-3"
+              subjectMint={tokenHandle ? handleToMint(tokenHandle)?.toBase58() ?? null : null}
+              units={+supply || 0}
+              shareBpsPerUnit={Math.round((+sharePct || 0) * 100)}
+            />
 
             {/* Over-allocating isn't rejected on-chain and doesn't break
                 anything — fees are split across whatever the total happens to
@@ -948,6 +969,7 @@ export function NftCreateFlow() {
             {tx ? (
               <div className="mt-4">
                 <TxStatus
+                  onDismiss={() => setTx(null)}
                   state={tx}
                   title={
                     tx === "pending"
@@ -1048,13 +1070,7 @@ export function NftCreateFlow() {
   );
 }
 
-function Shell({
-  children,
-  shortAddress,
-}: {
-  children: React.ReactNode;
-  shortAddress?: string | null;
-}) {
+function Shell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <div className="pointer-events-none fixed inset-0 -z-10 opacity-80 [mask-image:radial-gradient(ellipse_at_center,#000_25%,transparent_85%)]">
@@ -1066,12 +1082,6 @@ function Shell({
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <span className="text-[15px] font-bold">Create an NFT</span>
-          {shortAddress && (
-            <span className="ml-auto inline-flex items-center gap-1.5 rounded-sm border border-signal/40 bg-signal/[0.06] px-2.5 py-1 font-mono text-[10px] font-bold text-signal">
-              <span className="af-pulse-dot h-1.5 w-1.5 rounded-full bg-signal" />
-              {shortAddress}
-            </span>
-          )}
         </div>
         {/* top-aligned to match the token launch wizard; steps hold a min-height
             so a short step (Review) doesn't shrink sharply vs the others */}

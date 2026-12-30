@@ -5,7 +5,7 @@ import {
   auctionPda,
   convictionPda,
   curvePda,
-  globalPda,
+  feeConfigPda, globalPda,
   positionPda,
   revenuePda,
   revStakePda,
@@ -310,8 +310,43 @@ export async function fetchGlobal(program: Program<AttentionFi>) {
       feeBps: g.feeBps,
       creatorFeeShareBps: g.creatorFeeShareBps,
       graduationSol: BigInt(g.graduationSol.toString()),
+      virtualTokenReserves: BigInt(g.virtualTokenReserves.toString()),
       tokenDecimals: g.tokenDecimals,
       tokensLaunched: BigInt(g.tokensLaunched.toString()),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * What an NFT purchase actually debits: the price, plus the market fee charged
+ * on top of it.
+ *
+ * The program's `max_total` bounds this sum rather than the price alone —
+ * bounding the price left the fee outside the only guard a buyer sets, so the
+ * figure they authorised was not the figure they could be charged.
+ */
+export function nftTotalCost(price: bigint, nftFeeBps: number): bigint {
+  return price + (price * BigInt(nftFeeBps)) / 10_000n;
+}
+
+/**
+ * The NFT market's fee schedule.
+ *
+ * Null when the account doesn't exist, which is a real state rather than an
+ * error: a protocol deployed before `FeeConfig` existed has none until the
+ * authority calls `set_fee_config`, and until then the instructions that
+ * charge these fees cannot run. Callers should say so rather than showing a
+ * zero, which would read as "free".
+ */
+export async function fetchFeeConfig(program: Program<AttentionFi>) {
+  try {
+    const f = await program.account.feeConfig.fetchNullable(feeConfigPda());
+    if (!f) return null;
+    return {
+      nftFeeBps: f.nftFeeBps,
+      promoLamportsPerDay: BigInt(f.promoLamportsPerDay.toString()),
     };
   } catch {
     return null;

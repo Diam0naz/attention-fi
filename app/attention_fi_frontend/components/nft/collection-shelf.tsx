@@ -1,17 +1,30 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PublicKey, Transaction } from "@solana/web3.js";
-import { ChevronDown, Loader2, PackageOpen, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { ComputeBudgetProgram, PublicKey, Transaction } from "@solana/web3.js";
+import { BN } from "@anchor-lang/core";
+import { ChevronDown, Loader2, PackageOpen, Plus, Tag, Trash2, Undo2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NftCardFace, type NftCardData } from "@/components/nft/nft-card";
+import { CollectionDeck } from "@/components/nft/collection-deck";
+import { artworkUrl } from "@/lib/nft-artwork";
 import { Notice } from "@/components/ui/notice";
+import { ListingFields, listingTerms, type ListingMode } from "@/components/nft/listing-form";
 import { useProgram, useReadonlyProgram } from "@/lib/solana/use-program";
 import {
   fetchCollectionAssets,
+  type CollectionAuctionData,
   type CollectionData,
   type OwnedAsset,
+  collectionMemberAccounts,
 } from "@/lib/solana/nft-data";
+
+/** Moving a whole deck is many CPIs; the 200k default is not enough.
+ *  Sized for a deck at the transaction's practical ceiling. */
+const COLLECTION_MOVE_CU = 800_000;
+const computeBudget = () =>
+  ComputeBudgetProgram.setComputeUnitLimit({ units: COLLECTION_MOVE_CU });
 
 /**
  * A collection, shown as the thing it is rather than as a row in a table.
@@ -33,8 +46,16 @@ const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
  *  limit with room for the blockhash and signatures. */
 const BATCH = 8;
 
-function toCard(a: OwnedAsset): NftCardData {
-  return { kind: "custom", name: a.name, ...(a.uri ? { image: a.uri } : {}) };
+function toCard(a: OwnedAsset, collection?: { name: string; size: number }): NftCardData {
+  // artworkUrl, not a.uri: an asset minted without its own picture points at
+  // the metadata document, which renders as nothing in an <img>.
+  const image = artworkUrl(a.uri);
+  return {
+    kind: "custom",
+    name: a.name,
+    ...(image ? { image } : {}),
+    ...(collection ? { collection } : {}),
+  };
 }
 
 export function CollectionShelf({
@@ -42,11 +63,18 @@ export function CollectionShelf({
   owner,
   /** Assets the wallet holds that could be moved in. */
   candidates,
+  /** Every collection this wallet controls — an asset sitting in one of these
+   *  can be moved out, because the wallet can authorise on its behalf. */
+  ownedCollections,
+  listing,
   onChanged,
 }: {
   collection: CollectionData;
   owner: string;
   candidates: OwnedAsset[];
+  ownedCollections: string[];
+  /** This collection's live listing, when it has one. */
+  listing?: CollectionAuctionData | null;
   onChanged: () => void;
 }) {
   const readProgram = useReadonlyProgram();
@@ -59,6 +87,11 @@ export function CollectionShelf({
   const [err, setErr] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
+  const [mode, setMode] = useState<ListingMode>("perpetual");
+  const [price, setPrice] = useState("1");
+  const [floor, setFloor] = useState("0.1");
+  const [hours, setHours] = useState("24");
 
   useEffect(() => {
     let cancelled = false;
@@ -74,9 +107,26 @@ export function CollectionShelf({
     };
   }, [readProgram, collection.address, nonce]);
 
-  // Anything already here can't be added again; everything else the wallet
-  // holds is fair game, including assets sitting in another of its collections.
-  const movable = candidates.filter((c) => c.collection !== collection.address);
+  /**
+   * Assets this wallet can actually move into the collection.
+   *
+   * Owning an asset is not enough. Core authorises UpdateV2 against the
+   * asset's update authority, so an NFT you bought stays transferable but not
+   * re-collectable — its authority is still whoever minted it. Offering those
+   * looked fine until submit, then failed the whole batch with NoApprovals
+   * (0x1a), taking the assets that would have worked down with it.
+   *
+   * Two cases pass: the wallet is the asset's own authority, or the asset sits
+   * in a collection the wallet controls (so it can authorise the move out).
+   */
+  const controlled = candidates.filter(
+    (c) =>
+      c.updateAuthority === owner ||
+      (c.collection !== null && ownedCollections.includes(c.collection)),
+  );
+  const movable = controlled.filter((c) => c.collection !== collection.address);
+  /** Held but not movable — worth counting so the gap is explained, not hidden. */
+  const notMovable = candidates.length - controlled.length;
 
   async function addChosen() {
     if (!program || chosen.size === 0) return;
@@ -157,6 +207,74 @@ export function CollectionShelf({
     }
   }
 
+  /**
+   * List the whole collection.
+   *
+   * Hands the collection's update authority to the escrow PDA *and* every
+   * member asset with it. The authority alone was not enough: an asset's owner
+   * is a separate field from the authority pointing at its collection, so a
+   * sale that moved only the authority left the cards in the seller's wallet.
+   * While listed the wallet can no longer mint into it or change it, because
+   * those are precisely the powers on sale.
+   */
+  async function listCollection() {
+    if (!program) return;
+    const terms = listingTerms(mode, price, floor, hours);
+    if (!terms) return setErr("Check the price and duration.");
+    setBusy(true);
+    setErr(null);
+    try {
+      const toLamports = (n: number) => new BN(Math.round(n * 1e9).toString());
+      await program.methods
+        .listCollectionAuction(
+          toLamports(terms.startPrice),
+          toLamports(terms.floorPrice),
+          new BN(terms.duration.toString()),
+        )
+        .accountsPartial({
+          creator: new PublicKey(owner),
+          collection: new PublicKey(collection.address),
+        })
+        .remainingAccounts(
+          await collectionMemberAccounts(program, new PublicKey(collection.address)),
+        )
+        .preInstructions([computeBudget()])
+        .rpc();
+      setListOpen(false);
+      onChanged();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Could not list collection");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Take a live listing down and get the update authority back. */
+  async function delistCollection() {
+    if (!program) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      await program.methods
+        .reclaimCollectionAuction()
+        .accountsPartial({
+          payer: new PublicKey(owner),
+          creator: new PublicKey(owner),
+          collection: new PublicKey(collection.address),
+        })
+        .remainingAccounts(
+          await collectionMemberAccounts(program, new PublicKey(collection.address)),
+        )
+        .preInstructions([computeBudget()])
+        .rpc();
+      onChanged();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Could not delist collection");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   /** Delete the (necessarily empty) collection and reclaim its rent. */
   async function deleteCollection() {
     if (!program) return;
@@ -179,7 +297,9 @@ export function CollectionShelf({
     }
   }
 
-  const cover = (members ?? []).slice(0, 3);
+  // A listing only constrains this collection while it can still be bought.
+  const listed = Boolean(listing && !listing.complete);
+  const loading = members === null;
   // Core refuses to burn a collection that still holds assets, so the button
   // waits for the count rather than offering an action that would revert.
   const isEmpty = members !== null && members.length === 0;
@@ -190,52 +310,16 @@ export function CollectionShelf({
         {/* The pack. Closed it sits as a squared-up deck; opening fans it.
             Both states are pure transforms so the animation stays on the
             compositor — see .af-pack-card in globals.css. */}
-        <button
-          // An empty pack has no contents to reveal, so tapping it does the
-          // only useful thing instead: opens the picker. The sleeve doubles as
-          // the affordance rather than sitting there as decoration.
-          onClick={() => (isEmpty ? setPicking(true) : setOpen((o) => !o))}
-          aria-expanded={isEmpty ? undefined : open}
-          aria-label={
-            isEmpty
-              ? `Add NFTs to ${collection.name}`
-              : `${open ? "Hide" : "Show"} ${collection.name} contents`
-          }
-          className="group relative h-24 w-[72px] shrink-0"
-        >
-          {cover.length === 0 ? (
-            <div className="af-pack-empty flex h-full w-full flex-col items-center justify-center gap-1 rounded-md border border-dashed border-white/12 group-hover:border-signal/40">
-              <Plus className="h-4 w-4 text-[#4b5563] transition-colors group-hover:text-signal" />
-              <span className="font-mono text-[8px] tracking-[0.12em] text-[#4b5563] transition-colors group-hover:text-signal">
-                ADD
-              </span>
-            </div>
-          ) : (
-            cover.map((m, i) => {
-              // Closed: a tight deck, each card peeking a couple of pixels.
-              // Open: fanned from a shared bottom origin, like a hand.
-              const t = open
-                ? `translate3d(${(i - 1) * 13}px, ${i === 1 ? -4 : 0}px, 0) rotate(${(i - 1) * 11}deg)`
-                : `translate3d(${i * 3}px, ${i * -2}px, 0) rotate(${(i - 1) * 2.5}deg)`;
-              return (
-                <div
-                  key={m.asset}
-                  className="af-pack-card absolute inset-0 origin-bottom rounded-xl"
-                  style={{ transform: t, zIndex: cover.length - i }}
-                >
-                  <NftCardFace data={toCard(m)} />
-                </div>
-              );
-            })
-          )}
-          {/* Count sits on the pack rather than only in the text column, so the
-              artwork carries its own label at a glance. */}
-          {collection.size > 0 && (
-            <span className="pointer-events-none absolute -bottom-1 -right-1 z-10 rounded-full border border-white/15 bg-[#0A0A0A] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#F5F4F0]">
-              {collection.size}
-            </span>
-          )}
-        </button>
+        {/* Shared with the market listing, so a set looks the same to the
+            person selling it and the person deciding whether to buy it. */}
+        <CollectionDeck
+          name={collection.name}
+          size={collection.size}
+          members={members}
+          open={open}
+          onToggle={() => setOpen((o) => !o)}
+          emptyAction={{ label: "Add NFTs to", onClick: () => setPicking(true) }}
+        />
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
@@ -255,9 +339,30 @@ export function CollectionShelf({
           </div>
 
           <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {listed ? (
+              <button
+                onClick={() => void delistCollection()}
+                disabled={busy}
+                title="Take the listing down and get the collection back"
+                className="inline-flex items-center gap-1 rounded-sm border border-noise/40 px-2.5 py-1.5 font-mono text-[10px] font-bold text-noise disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Undo2 className="h-3 w-3" />}
+                DELIST
+              </button>
+            ) : (
+              <button
+                onClick={() => setListOpen((o) => !o)}
+                disabled={busy || loading}
+                className="inline-flex items-center gap-1 rounded-sm border border-white/15 px-2.5 py-1.5 font-mono text-[10px] font-bold text-[#F5F4F0] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Tag className="h-3 w-3" />
+                {listOpen ? "CANCEL" : "SELL SET"}
+              </button>
+            )}
+
             <button
               onClick={() => setPicking((p) => !p)}
-              disabled={movable.length === 0 || busy}
+              disabled={movable.length === 0 || busy || loading || listed}
               className="inline-flex items-center gap-1 rounded-sm border border-signal/40 bg-signal/10 px-2.5 py-1.5 font-mono text-[10px] font-bold text-signal disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Plus className="h-3 w-3" />
@@ -267,7 +372,7 @@ export function CollectionShelf({
             {members !== null && members.length > 0 && (
               <button
                 onClick={() => void emptyCollection()}
-                disabled={busy}
+                disabled={busy || listed}
                 title="Return every asset to your wallet as a standalone NFT"
                 className="inline-flex items-center gap-1 rounded-sm border border-white/15 px-2.5 py-1.5 font-mono text-[10px] font-bold text-[#F5F4F0] disabled:cursor-not-allowed disabled:opacity-40"
               >
@@ -281,7 +386,7 @@ export function CollectionShelf({
             {isEmpty && (
               <button
                 onClick={() => setConfirmDelete((c) => !c)}
-                disabled={busy}
+                disabled={busy || listed}
                 className="inline-flex items-center gap-1 rounded-sm border border-noise/40 px-2.5 py-1.5 font-mono text-[10px] font-bold text-noise disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Trash2 className="h-3 w-3" />
@@ -292,12 +397,63 @@ export function CollectionShelf({
         </div>
       </div>
 
+      {listed && listing && (
+        <div className="mt-3 border-t border-white/[0.06] pt-3">
+          <Notice tone="caution" title="This collection is on sale">
+            The whole set is listed for{" "}
+            <span className="font-mono text-signal">
+              {(Number(listing.startPrice) / 1e9).toFixed(3)} SOL
+            </span>
+            {listing.duration === 0 ? " with no deadline" : ""}. Its update authority sits in
+            escrow until it sells or you delist, so adding, emptying and deleting are unavailable
+            — those are the powers a buyer would be paying for. Members can&apos;t be listed
+            separately either, or someone could buy the set and watch pieces leave it.
+          </Notice>
+        </div>
+      )}
+
+      {listOpen && !listed && (
+        <div className="mt-4 space-y-4 border-t border-white/[0.06] pt-3.5">
+          <Notice tone="caution" title="Selling a set sells control of it">
+            A collection has no owner in Metaplex Core — it has an update authority, and that is
+            what changes hands. The buyer gets authority over all {collection.size}{" "}
+            {collection.size === 1 ? "piece" : "pieces"} at once without a single asset moving.
+            Until it sells you can&apos;t mint into it, and you get everything back if you delist.
+          </Notice>
+
+          <ListingFields
+            mode={mode}
+            onModeChange={setMode}
+            price={price}
+            onPriceChange={setPrice}
+            floor={floor}
+            onFloorChange={setFloor}
+            hours={hours}
+            onHoursChange={setHours}
+            subject="collection"
+          />
+
+          <button
+            onClick={() => void listCollection()}
+            disabled={busy || !listingTerms(mode, price, floor, hours)}
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-sm bg-signal px-4 py-2.5 font-mono text-[11px] font-bold text-[#0A0A0A] disabled:opacity-40"
+          >
+            {busy && <Loader2 className="h-3 w-3 animate-spin" />}
+            {busy ? "LISTING…" : `LIST ${collection.name.toUpperCase()}`}
+          </button>
+        </div>
+      )}
+
+      {/* Two across on a phone, not three. NftCardFace carries p-4 and type
+          sized for roughly a 176px card; inside an already-padded shelf, three
+          columns left each card near 90px wide and its own labels printed over
+          each other — the same squeeze the genesis card had. */}
       {open && members !== null && members.length > 0 && (
-        <div className="mt-4 grid grid-cols-3 gap-2.5 border-t border-white/[0.06] pt-3.5 sm:grid-cols-5">
+        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/[0.06] pt-3.5 sm:grid-cols-3 lg:grid-cols-4">
           {members.map((m) => (
             <div key={m.asset}>
-              <NftCardFace data={toCard(m)} />
-              <div className="mt-1 truncate text-center font-mono text-[9px] text-[#6B6B6B]">
+              <NftCardFace data={toCard(m, { name: collection.name, size: collection.size })} />
+              <div className="mt-1.5 truncate text-center font-mono text-[10px] text-[#6B6B6B]">
                 {m.name}
               </div>
             </div>
@@ -348,7 +504,31 @@ export function CollectionShelf({
             and Core refuses to move them.
           </Notice>
 
-          <div className="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-5">
+          {/* An empty picker is a dead end unless it says why. The wallet
+              either holds nothing standalone, or everything it holds is
+              already here — different situations, and only one of them is
+              solved by minting. */}
+          {movable.length === 0 && (
+            <div className="mt-3 rounded-sm border border-dashed border-white/12 p-6 text-center">
+              <p className="font-mono text-[11px] text-[#6B6B6B]">
+                {candidates.length === 0
+                  ? "No NFTs in this wallet to add yet."
+                  : notMovable === candidates.length
+                    ? "None of your NFTs can be moved — a collection can only take assets you're the update authority for, and these were minted by someone else."
+                    : "Everything you can move is already in this collection."}
+              </p>
+              {candidates.length === 0 && (
+                <Link
+                  href="/nft/create"
+                  className="mt-2 inline-block font-mono text-[11px] font-bold text-signal"
+                >
+                  Mint one →
+                </Link>
+              )}
+            </div>
+          )}
+
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {movable.map((m) => {
               const isChosen = chosen.has(m.asset);
               return (
@@ -367,7 +547,7 @@ export function CollectionShelf({
                     isChosen ? "bg-signal/15 ring-1 ring-signal" : "hover:bg-white/[0.04]",
                   )}
                 >
-                  <NftCardFace data={toCard(m)} />
+                  <NftCardFace data={toCard(m, { name: collection.name, size: collection.size })} />
                   <div className="mt-1 truncate font-mono text-[9px] text-[#6B6B6B]">
                     {m.name}
                   </div>
@@ -383,6 +563,7 @@ export function CollectionShelf({
 
           {err && <p className="mt-2 font-mono text-[10px] text-noise">{err}</p>}
 
+          {movable.length > 0 && (
           <button
             onClick={() => void addChosen()}
             disabled={busy || chosen.size === 0}
@@ -394,6 +575,7 @@ export function CollectionShelf({
               : `ADD ${chosen.size || ""}`.trim() +
                 (chosen.size > BATCH ? ` · ${Math.ceil(chosen.size / BATCH)} txs` : "")}
           </button>
+          )}
         </div>
       )}
     </div>

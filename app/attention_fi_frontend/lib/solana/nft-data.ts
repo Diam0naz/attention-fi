@@ -3,6 +3,8 @@ import { PublicKey } from "@solana/web3.js";
 import bs58 from "bs58";
 import type { AttentionFi } from "@/lib/idl/attention_fi";
 import type { NftCardData } from "@/components/nft/nft-card";
+import { artworkUrl } from "@/lib/nft-artwork";
+import { collectionAuctionPda } from "./program";
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
@@ -19,17 +21,33 @@ const KEY_COLLECTION_V1 = 5;
  * this narrow. `collection` is set only when UpdateAuthority::Collection(_) —
  * i.e. the asset genuinely belongs to an mpl-core collection, tag byte 2.
  */
-export function decodeAsset(
-  data: Buffer,
-): { owner: string; name: string; uri: string; collection: string | null } | null {
+export function decodeAsset(data: Buffer): {
+  owner: string;
+  name: string;
+  uri: string;
+  collection: string | null;
+  /**
+   * Whoever may change this asset — Address(pubkey) for a standalone asset, or
+   * the collection when it belongs to one.
+   *
+   * Distinct from `owner`, and the distinction is load-bearing: Core authorises
+   * UpdateV2 against the update authority, so an asset you bought is yours to
+   * transfer but not yours to move between collections. Offering those in a
+   * collection picker produced NoApprovals (0x1a) at simulation.
+   */
+  updateAuthority: string | null;
+} | null {
   try {
     const owner = new PublicKey(data.subarray(1, 33)).toBase58();
     let offset = 1 + 32; // key + owner
     const authorityTag = data.readUInt8(offset);
     offset += 1;
     let collection: string | null = null;
+    let updateAuthority: string | null = null;
     if (authorityTag !== 0) {
-      if (authorityTag === 2) collection = new PublicKey(data.subarray(offset, offset + 32)).toBase58();
+      const key = new PublicKey(data.subarray(offset, offset + 32)).toBase58();
+      updateAuthority = key;
+      if (authorityTag === 2) collection = key;
       offset += 32; // Address(Pubkey) or Collection(Pubkey)
     }
 
@@ -42,7 +60,7 @@ export function decodeAsset(
     offset += 4;
     const uri = data.subarray(offset, offset + uriLen).toString("utf8");
 
-    return { owner, name, uri, collection };
+    return { owner, name, uri, collection, updateAuthority };
   } catch {
     return null;
   }
@@ -118,6 +136,7 @@ export async function fetchCollectionAssets(
       name: decoded.name || short(pubkey.toBase58()),
       uri: decoded.uri || undefined,
       collection: decoded.collection,
+      updateAuthority: decoded.updateAuthority,
     });
   }
   return out;
@@ -168,6 +187,9 @@ export interface NftAuctionData {
   complete: boolean;
   /** Set only when the listed asset actually belongs to an mpl-core collection. */
   collection: string | null;
+  /** Name and size of that collection, when it has one — so a listed member
+   *  can say "1 of 8" rather than claiming to be a 1-of-1. */
+  collectionMeta?: { name: string; size: number };
 }
 
 /**
@@ -191,9 +213,15 @@ export async function fetchNftAuctions(program: Program<AttentionFi>): Promise<N
     decodedByAsset.set(a.account.asset.toBase58(), info ? decodeAsset(info.data) : null);
   });
 
+  const meta = await fetchCollectionMeta(
+    program,
+    [...decodedByAsset.values()].flatMap((d) => (d?.collection ? [d.collection] : [])),
+  ).catch(() => new Map<string, { name: string; size: number }>());
+
   return all.map((a) => {
     const key = a.account.asset.toBase58();
     const decoded = decodedByAsset.get(key) ?? null;
+    const collectionMeta = decoded?.collection ? meta.get(decoded.collection) : undefined;
     return {
     asset: key,
     creator: a.account.creator.toBase58(),
@@ -205,8 +233,95 @@ export async function fetchNftAuctions(program: Program<AttentionFi>): Promise<N
     duration: Number(a.account.duration.toString()),
     complete: a.account.complete,
     collection: decoded?.collection ?? null,
+    ...(collectionMeta ? { collectionMeta } : {}),
     };
   });
+}
+
+/** A collection listed for sale, read from its `CollectionAuction` PDA. */
+export interface CollectionAuctionData {
+  collection: string;
+  creator: string;
+  name: string;
+  /** Members at read time. The listing sells authority over all of them. */
+  size: number;
+  startPrice: bigint;
+  floorPrice: bigint;
+  startTime: number;
+  /** Zero means perpetual — no deadline, no descent. */
+  duration: number;
+  complete: boolean;
+}
+
+/**
+ * Every collection listing, open or closed — filter client-side, the same way
+ * `fetchNftAuctions` does.
+ *
+ * The collection account is read alongside the PDA because the listing itself
+ * knows nothing about what it is selling: a buyer needs the name and, more to
+ * the point, the size, since buying the collection buys authority over every
+ * member.
+ */
+export async function fetchCollectionAuctions(
+  program: Program<AttentionFi>,
+): Promise<CollectionAuctionData[]> {
+  const all = await program.account.collectionAuction.all();
+  if (all.length === 0) return [];
+
+  const meta = await fetchCollectionMeta(
+    program,
+    all.map((a) => a.account.collection.toBase58()),
+  ).catch(() => new Map<string, { name: string; size: number }>());
+
+  return all.map((a) => {
+    const key = a.account.collection.toBase58();
+    const info = meta.get(key);
+    return {
+      collection: key,
+      creator: a.account.creator.toBase58(),
+      name: info?.name ?? short(key),
+      size: info?.size ?? 0,
+      startPrice: BigInt(a.account.startPrice.toString()),
+      floorPrice: BigInt(a.account.floorPrice.toString()),
+      startTime: Number(a.account.startTime.toString()),
+      duration: Number(a.account.duration.toString()),
+      complete: a.account.complete,
+    };
+  });
+}
+
+/**
+ * Current price of a collection listing, mirroring the program's descent.
+ *
+ * A perpetual listing never moves, which is also why this can't reuse
+ * `currentAuctionPrice` unchanged — that clamps duration to a minimum of 1 to
+ * avoid dividing by zero, which would make a perpetual listing appear to have
+ * already fallen to its floor.
+ */
+export function collectionPrice(a: CollectionAuctionData, nowMs: number): bigint {
+  if (a.duration === 0) return a.startPrice;
+  const now = BigInt(Math.floor(nowMs / 1000));
+  const start = BigInt(a.startTime);
+  const elapsed = now > start ? now - start : 0n;
+  const duration = BigInt(a.duration);
+  if (elapsed >= duration) return a.floorPrice;
+  const span = a.startPrice - a.floorPrice;
+  return a.startPrice - (span * elapsed) / duration;
+}
+
+/**
+ * Whether a listing has run out of time.
+ *
+ * A perpetual listing (duration 0) never has. Spelled out here rather than
+ * compared inline because `startTime + 0` is in the past the moment a listing
+ * opens, so the naive comparison reports every perpetual listing as expired.
+ */
+export function listingEnded(
+  a: { startTime: number; duration: number },
+  nowMs: number,
+): boolean {
+  if (a.duration === 0) return false;
+  return Math.floor(nowMs / 1000) >= a.startTime + a.duration;
 }
 
 /**
@@ -240,6 +355,8 @@ export interface OwnedAsset {
   name: string;
   uri?: string;
   collection: string | null;
+  /** Who may change it — see decodeAsset. Null only for renounced authority. */
+  updateAuthority: string | null;
 }
 
 /**
@@ -276,6 +393,7 @@ async function fetchStandaloneAssets(
       name: decoded.name || short(key),
       uri: decoded.uri || undefined,
       collection: decoded.collection,
+      updateAuthority: decoded.updateAuthority,
     });
   }
   return out;
@@ -289,7 +407,13 @@ async function fetchStandaloneAssets(
 async function fetchProgramNfts(
   program: Program<AttentionFi>,
   ownerStr: string,
-): Promise<{ cards: NftCardData[]; tracked: Set<string> }> {
+): Promise<{
+  cards: NftCardData[];
+  tracked: Set<string>;
+  /** Genesis cards paired with their Core asset, so a caller can enrich them
+   *  from the asset account without re-reading every PDA. */
+  genesisAssets: { card: NftCardData; asset: PublicKey }[];
+}> {
   const [genesis, perks, verifications] = await Promise.all([
     program.account.genesisNft.all(),
     program.account.perkNft.all(),
@@ -298,6 +422,7 @@ async function fetchProgramNfts(
 
   const cards: NftCardData[] = [];
   const tracked = new Set<string>();
+  const genesisAssets: { card: NftCardData; asset: PublicKey }[] = [];
   for (const v of verifications) {
     if (v.account.subject.toBase58() === ownerStr) {
       cards.push({ kind: "verification", handle: v.account.handle });
@@ -312,11 +437,17 @@ async function fetchProgramNfts(
   }
   for (const g of genesis) {
     if (g.account.owner.toBase58() === ownerStr) {
-      cards.push({ kind: "genesis", shareBps: g.account.shareBps, id: short(g.account.asset.toBase58()) });
+      const card: NftCardData = {
+        kind: "genesis",
+        shareBps: g.account.shareBps,
+        id: short(g.account.asset.toBase58()),
+      };
+      cards.push(card);
+      genesisAssets.push({ card, asset: g.account.asset });
       tracked.add(g.account.asset.toBase58());
     }
   }
-  return { cards, tracked };
+  return { cards, tracked, genesisAssets };
 }
 
 /**
@@ -325,16 +456,95 @@ async function fetchProgramNfts(
  * collectible Core assets. Maps to NftCardData for the collection grid.
  * Returns [] when the wallet holds none.
  */
+/**
+ * Name and current size for each of `addresses`, in one round trip.
+ *
+ * A collection member is still a unique token — what membership changes is
+ * that it belongs to a set, and the set's size is only on the collection
+ * account. Read in a batch because a wallet holding a whole deck would
+ * otherwise fetch the same collection once per card.
+ */
+export async function fetchCollectionMeta(
+  program: Program<AttentionFi>,
+  addresses: readonly string[],
+): Promise<Map<string, { name: string; size: number }>> {
+  const out = new Map<string, { name: string; size: number }>();
+  const unique = [...new Set(addresses)];
+  if (unique.length === 0) return out;
+
+  const infos = await program.provider.connection.getMultipleAccountsInfo(
+    unique.map((a) => new PublicKey(a)),
+  );
+  for (const [i, info] of infos.entries()) {
+    const address = unique[i]!;
+    if (!info) continue;
+    const decoded = decodeCollection(info.data);
+    if (!decoded) continue;
+    out.set(address, { name: decoded.name || short(address), size: decoded.size });
+  }
+  return out;
+}
+
 export async function fetchOwnedNfts(program: Program<AttentionFi>, owner: PublicKey): Promise<NftCardData[]> {
-  const { cards, tracked } = await fetchProgramNfts(program, owner.toBase58());
+  const { cards, tracked, genesisAssets } = await fetchProgramNfts(program, owner.toBase58());
   // Skins live off-chain, so the grid rendered every card in its default
   // palette no matter what the holder was wearing. Applied here rather than in
   // each caller, so every surface showing a collection agrees.
   await applySkins(cards, owner.toBase58());
   const standalone = await fetchStandaloneAssets(program, owner, tracked).catch(() => []);
+
+  // A genesis NFT can be filed into a collection like anything else, but its
+  // PDA doesn't record that — only the Core asset does. Without this read the
+  // card stayed silent about membership, so filing one looked like it hadn't
+  // worked.
+  const genesisCollections = new Map<NftCardData, string>();
+  if (genesisAssets.length > 0) {
+    const infos = await program.provider.connection
+      .getMultipleAccountsInfo(genesisAssets.map((g) => g.asset))
+      .catch(() => []);
+    for (const [i, info] of infos.entries()) {
+      if (!info) continue;
+      const decoded = decodeAsset(info.data);
+      const entry = genesisAssets[i];
+      if (!decoded || !entry) continue;
+      if (decoded.collection) genesisCollections.set(entry.card, decoded.collection);
+      // The same read already has the asset's artwork, and dropping it was why
+      // one genesis NFT looked like two different things: /nft built its cards
+      // from the Core asset and showed the picture, the profile built them from
+      // the PDA alone and fell back to the generated face. A holder seeing a
+      // card they'd skinned render blank elsewhere reasonably concludes the
+      // skin came off.
+      const artwork = artworkUrl(decoded.uri);
+      if (artwork && entry.card.kind === "genesis") entry.card.image = artwork;
+    }
+  }
+
+  // Membership is worth showing on the card, and the size lives on the
+  // collection account rather than the asset.
+  const meta = await fetchCollectionMeta(program, [
+    ...standalone.flatMap((a) => (a.collection ? [a.collection] : [])),
+    ...genesisCollections.values(),
+  ]).catch(() => new Map<string, { name: string; size: number }>());
+
+  for (const [card, address] of genesisCollections) {
+    const collection = meta.get(address);
+    if (collection && card.kind === "genesis") card.collection = collection;
+  }
+
   return [
     ...cards,
-    ...standalone.map((a) => ({ kind: "custom" as const, name: a.name, image: a.uri, id: short(a.asset) })),
+    ...standalone.map((a) => {
+      const collection = a.collection ? meta.get(a.collection) : undefined;
+      return {
+        kind: "custom" as const,
+        name: a.name,
+        // artworkUrl, not the raw uri: an asset minted without its own picture
+        // points at the metadata document, which renders as nothing in an img.
+        image: artworkUrl(a.uri),
+        id: short(a.asset),
+        ...(collection ? { collection } : {}),
+      };
+    }),
   ];
 }
 
@@ -354,6 +564,10 @@ export interface NftPortfolio {
     shareBps: number;
     asset: string;
     claimableLamports: bigint;
+    /** The token whose fee stream this NFT shares. Already on-chain in both the
+     *  GenesisNft PDA and the asset's Attributes — a genesis NFT is a claim on
+     *  a *specific* token's fees, so a card that omits it is unreadable. */
+    subjectMint: string;
     /** Subject artwork from the Core asset; undefined when the issuer set none. */
     uri?: string;
   }[];
@@ -437,6 +651,7 @@ export async function fetchNftPortfolio(
         id: short(g.account.asset.toBase58()),
         shareBps: g.account.shareBps,
         asset: g.account.asset.toBase58(),
+        subjectMint: g.account.subjectMint.toBase58(),
         uri: genesisUri.get(g.account.asset.toBase58()),
         claimableLamports: genesisClaimable(
           g.account.shareBps,
@@ -466,22 +681,31 @@ async function applySkins(cards: NftCardData[], owner: string): Promise<void> {
     if (!res.ok) return;
     const body = (await res.json()) as {
       verification?: string | null;
+      verificationUri?: string | null;
       perkAsset?: string | null;
       assets?: Record<string, { skin: string | null; customUri: string | null }>;
     };
     const assets = body.assets ?? {};
 
+    // The URI travels with the id in every branch below. The signature skin
+    // has no palette to look up, so an id on its own leaves the card rendering
+    // the default — indistinguishable from not having applied the skin at all.
     if (verification?.kind === "verification") {
       verification.skinId = body.verification ?? null;
+      verification.skinUri = body.verificationUri ?? null;
     }
     if (perk?.kind === "perk" && body.perkAsset) {
       perk.skinId = assets[body.perkAsset]?.skin ?? null;
+      perk.skinUri = assets[body.perkAsset]?.customUri ?? null;
     }
     // Genesis cards carry a shortened asset id, so match on the same shortening
     // rather than duplicating the format in the API contract.
     for (const [address, sel] of Object.entries(assets)) {
       const card = genesis.find((c) => c.kind === "genesis" && c.id === short(address));
-      if (card?.kind === "genesis") card.skinId = sel.skin ?? null;
+      if (card?.kind === "genesis") {
+        card.skinId = sel.skin ?? null;
+        card.skinUri = sel.customUri ?? null;
+      }
     }
   } catch {
     // Offline / not configured — keep the designed defaults.
@@ -502,6 +726,63 @@ export async function fetchListableNfts(
 ): Promise<OwnedAsset[]> {
   const { tracked } = await fetchProgramNfts(program, owner.toBase58());
   return fetchStandaloneAssets(program, owner, tracked);
+}
+
+/**
+ * Assets a wallet may gather into one of its collections.
+ *
+ * Wider than [`fetchListableNfts`] on purpose, and the difference matters.
+ * That pool feeds listing and burning, where a genesis NFT must never appear —
+ * burning one destroys a live claim on a token's fee stream. Collecting one
+ * destroys nothing: membership is an `UpdateV2` that moves an asset into a set
+ * and can be undone by `remove_from_collection`.
+ *
+ * Excluding genesis from both meant a creator who had minted fee-share NFTs
+ * for their own token could see them in the grid but never file them anywhere
+ * — the collection shelf simply had nothing to offer, which reads as the
+ * feature being broken rather than the asset being protected.
+ *
+ * Perk and verification NFTs are left out because they cannot move regardless:
+ * Core authorises the update against the asset's update authority, and theirs
+ * is a program PDA. Offering them would only produce a failure at submit.
+ */
+export async function fetchCollectableNfts(
+  program: Program<AttentionFi>,
+  owner: PublicKey,
+): Promise<OwnedAsset[]> {
+  const ownerStr = owner.toBase58();
+  const genesis = await program.account.genesisNft
+    .all()
+    .then((all) => all.filter((g) => g.account.owner.toBase58() === ownerStr))
+    .catch(() => []);
+
+  const genesisAssets = genesis.map((g) => g.account.asset);
+  const { tracked } = await fetchProgramNfts(program, ownerStr);
+  const standalone = await fetchStandaloneAssets(program, owner, tracked);
+
+  if (genesisAssets.length === 0) return standalone;
+
+  // Read the Core accounts directly: the PDA knows the claim, only the asset
+  // knows its name, art and which collection it currently sits in.
+  const infos = await program.provider.connection
+    .getMultipleAccountsInfo(genesisAssets)
+    .catch(() => []);
+
+  const collectable: OwnedAsset[] = [];
+  for (const [i, info] of infos.entries()) {
+    if (!info) continue;
+    const decoded = decodeAsset(info.data);
+    if (!decoded) continue;
+    const address = genesisAssets[i]!.toBase58();
+    collectable.push({
+      asset: address,
+      name: decoded.name || short(address),
+      uri: decoded.uri || undefined,
+      collection: decoded.collection,
+      updateAuthority: decoded.updateAuthority,
+    });
+  }
+  return [...standalone, ...collectable];
 }
 
 /**
@@ -597,4 +878,54 @@ export async function fetchPerkGrant(
     level: g.level,
     granter: g.granter.toBase58(),
   };
+}
+
+/**
+ * The `collection_auction` account `list_nft_auction` expects, or null.
+ *
+ * That account is optional on-chain, and optional accounts are not resolved by
+ * Anchor's client — a call that doesn't name it fails before it ever leaves the
+ * browser with "Reached maximum depth for account resolution", which is what
+ * broke listing a 1-of-1.
+ *
+ * Naming it is not enough on its own: an `Option<Account<..>>` is deserialised
+ * when supplied, so handing over the address of a collection that was never
+ * listed fails just as hard. Hence the existence check. The program uses it to
+ * refuse selling a piece out from under someone buying the whole set, so it
+ * matters only while the collection's own listing is live.
+ */
+export async function collectionListingFor(
+  program: Program<AttentionFi>,
+  collection: string | null | undefined,
+): Promise<PublicKey | null> {
+  if (!collection) return null;
+  const pda = collectionAuctionPda(new PublicKey(collection));
+  const info = await program.provider.connection.getAccountInfo(pda).catch(() => null);
+  return info ? pda : null;
+}
+
+/**
+ * A collection's members, as `remainingAccounts` for the escrow instructions.
+ *
+ * `list_collection_auction`, `buy_collection` and `reclaim_collection_auction`
+ * each move every member, and the program checks the count against the
+ * collection's own `current_size` — so a partial list is refused rather than
+ * silently escrowing some of the deck. Passing them from one query keeps the
+ * three call sites in step; building the list by hand at each was how the
+ * counts drifted in the first place.
+ *
+ * Writable and non-signing: mpl-core mutates each asset's owner, and the
+ * authority to do so is the seller's signature or the escrow PDA's seeds, never
+ * the asset itself.
+ */
+export async function collectionMemberAccounts(
+  program: Program<AttentionFi>,
+  collection: PublicKey,
+): Promise<{ pubkey: PublicKey; isSigner: boolean; isWritable: boolean }[]> {
+  const members = await fetchCollectionAssets(program, collection);
+  return members.map((m) => ({
+    pubkey: new PublicKey(m.asset),
+    isSigner: false,
+    isWritable: true,
+  }));
 }

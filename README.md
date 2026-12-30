@@ -54,6 +54,18 @@ On top of the markets:
 - **Fee wiring** — perk holders pay reduced fees; a token's fees split to the
   protocol treasury and route pro-rata to genesis holders; **creator fees are
   gated on SAS verification** (an unverified creator cannot claim).
+- **Meteora Dynamic Fee Sharing** — `enable_fee_sharing` routes the creator's
+  half of a curve's trading fees into a [Meteora DFS](https://docs.meteora.ag/helper-products/dynamic-fee-sharing/what-is-dynamic-fee-sharing)
+  vault (wSOL) split 80/20 between the X account being traded and the
+  launcher, so of each fee 40% goes to the X account, 10% to the launcher and
+  50% to the protocol as before. `sweep_fees` (permissionless) funds the vault;
+  the launcher claims from Meteora directly, and the X account claims through
+  `claim_subject_fee` once its handle is SAS-verified. See
+  [docs/METEORA.md](docs/METEORA.md).
+- **Anti-sniper fee scheduler** — `set_fee_schedule` gives a fresh curve a
+  high opening fee that steps down over time (linear or exponential, using
+  Meteora's fee scheduler parameters), so bots pay more to snipe a viral
+  account's market.
 - **Mindshare oracle** — `launch_from_feed` derives the launch tier on-chain
   from a Switchboard On-Demand feed instead of a trusted keeper argument.
 - **Graduation** — `graduate` / `swap` migrate a completed curve's liquidity
@@ -132,19 +144,40 @@ cargo fmt
 ### Integration tests (localnet)
 
 `anchor test` targets a surfpool simnet; where that is unavailable, run against a
-manual validator. The suite preloads the Metaplex Core program and crafted SAS
-attestation accounts:
+manual validator:
 
 ```bash
-# 1) start a validator with MPL Core + attestation fixtures preloaded
-# 2) deploy: solana program deploy target/deploy/attention_fi.so \
-#            --program-id target/deploy/attention_fi-keypair.json
-# 3) run the suite
+solana-test-validator --reset --quiet \
+  --bpf-program 2trJGYM8SWKjgpLcSeybHWPALMz2eVr9FyF4nEuhfGm2 target/deploy/attention_fi.so &
+
 yarn install
 ANCHOR_PROVIDER_URL=http://127.0.0.1:8899 \
 ANCHOR_WALLET=~/.config/solana/id.json \
 yarn run ts-mocha -p ./tsconfig.json -t 1000000 "tests/**/*.ts"
 ```
+
+That gets **15 of 22** cases passing. The remaining 7 need two things the
+validator above doesn't have, and neither is currently reproducible from a
+clean checkout:
+
+- **Metaplex Core**, which every NFT case CPIs into. Without it those fail with
+  `Unsupported program id`. Clone it onto the validator with
+  `--clone CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d --url devnet`.
+- **Crafted SAS attestation accounts**, preloaded with `--account <addr> <file>`.
+  `verify_handle` only reads an attestation, so the suite fakes them rather than
+  driving the SAS program — see `tests/fixtures/gen_sas_fixtures.py`.
+
+The blocker is that `tests/fixtures/sas.json` hardcodes pubkeys, but the
+keypairs those came from (`subject`, `subject2`, `bad`) and the account files
+the generator writes (`att_valid.json`, `att_invalid.json`) were never
+committed. Regenerating them produces different addresses than `sas.json`
+expects, so the fixtures have to be regenerated *and* `sas.json` rewritten
+together.
+
+This is why CI runs `anchor build` and `cargo test` rather than the integration
+suite: the pure-logic tests (curve, AMM, revenue, perk discounts) are
+reproducible anywhere, and the SBF build catches target-specific failures the
+host-target clippy job cannot.
 
 ### Front end
 

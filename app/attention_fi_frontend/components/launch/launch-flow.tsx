@@ -11,23 +11,35 @@ import { TxStatus, type TxState } from "@/components/wallet/tx-status";
 import { PageBackground } from "@/components/reactbits/page-background";
 import { Keypair, PublicKey } from "@solana/web3.js";
 import { BN } from "@anchor-lang/core";
-import { useProgram } from "@/lib/solana/use-program";
+import { useProgram, useReadonlyProgram } from "@/lib/solana/use-program";
+import { metadataPda } from "@/lib/solana/program";
 import { useQueryClient } from "@tanstack/react-query";
 import { nftPortfolioKey } from "@/components/nft/use-nft-portfolio";
 import { registerToken, syncRegistry } from "@/lib/solana/registry";
-import { explorerTx, verificationMetadataUri } from "@/lib/solana/config";
+import { explorerTx, tokenMetadataUri, verificationMetadataUri } from "@/lib/solana/config";
 import { verificationPda } from "@/lib/solana/program";
-import { mindshareFeedEnabled, launchFromFeed } from "@/lib/solana/mindshare-feed";
+import { feedEnabledForHandle, launchFromFeed } from "@/lib/solana/mindshare-feed";
+import { useHandleMindshare } from "@/components/launch/use-handle-mindshare";
+import {
+  fetchLaunchQuota,
+  formatWait,
+  formatWindow,
+  type LaunchQuota,
+} from "@/lib/solana/launch-quota";
 import { verifyMessage } from "@/lib/sas/config";
+import { mechanismInScope, type MechanismId } from "@/lib/scope";
 
-type MechId = "bonding" | "dutch" | "conviction" | "revenue";
+type MechId = MechanismId;
 
-const MECHANISMS: { id: MechId; name: string; badge?: string; desc: string }[] = [
+const ALL_MECHANISMS: { id: MechId; name: string; badge?: string; desc: string }[] = [
   { id: "bonding", name: "Bonding Curve", badge: "DEFAULT", desc: "Mindshare-seeded price, graduates to a native AMM." },
   { id: "dutch", name: "Dutch Auction", desc: "Price starts high and descends until the allocation fills — no front-running edge." },
   { id: "conviction", name: "Conviction Curve", desc: "Slower rise with a time-lock; early exits forfeit a penalty." },
   { id: "revenue", name: "Revenue Share", desc: "The token is a pro-rata claim on the subject's fee stream." },
 ];
+
+// Only the mechanisms in the current product scope are offered (lib/scope.ts).
+const MECHANISMS = ALL_MECHANISMS.filter((m) => mechanismInScope(m.id));
 
 // Mindshare tier → seed market cap (mirrors the program's seed tiers).
 const TIERS = [
@@ -179,6 +191,14 @@ export function LaunchFlow() {
         if (cancelled) return;
         if (record) {
           setVerifiedHandle(record.handle);
+          // The Verification PDA is init — one per wallet, permanently bound to
+          // the handle it was created with. Force the handle state to match so
+          // every downstream step (mindshare lookup, token name, registry, launch)
+          // all refer to the same handle the credential is actually for.
+          // Without this, a user who types a different handle in step 1 would
+          // see their typed handle used for the token while the on-chain
+          // credential (and creator fees) stay bound to the old one.
+          setHandle(record.handle);
           setVerifyStep(3); // already verified — skip the sign step
         } else {
           setVerifiedHandle(null);
@@ -196,12 +216,54 @@ export function LaunchFlow() {
   const [txSig, setTxSig] = useState<string | null>(null);
   const [txErr, setTxErr] = useState<string | null>(null);
 
-  const mindshare = 0.98; // mock: fetched from Kaito for the handle
-  const t = tierFor(mindshare);
+  // Priced from the trailing 24h average, not the spot reading: a launch can be
+  // timed against a spike, which is the same reason the on-chain oracle reads
+  // the average. Until the lookup answers, the tier stays at the floor — a
+  // failed read must not be able to hand someone a Top 10 seed, since off the
+  // oracle path this tier *is* what the program is told.
+  const { data: ms, isFetching: msLoading } = useHandleMindshare(handle);
+
+  // What the rate limit will say before it says it.
+  //
+  // The program refuses a fourth launch with `LaunchRateLimited` and nothing
+  // else — no indication of when it lifts. `seconds_until_next` exists on-chain
+  // precisely so a client can answer that, and nothing was calling it, so a
+  // creator who hit the cap mid-launch got a bare error at the worst moment.
+  //
+  // Re-read on a timer as well as after a launch: the limit is a trailing
+  // window, so it lifts on its own with no transaction to notice.
+  const readProgram = useReadonlyProgram();
+  // Stored against the wallet it was read for, and matched during render.
+  // Switching wallets then shows nothing rather than briefly showing the
+  // previous wallet's allowance as if it were yours — the same shape
+  // use-holdings uses, and the reason it uses it.
+  const [quotaFor, setQuotaFor] = useState<{ owner: string; quota: LaunchQuota } | null>(null);
+  const quota = quotaFor?.owner === address ? quotaFor.quota : null;
+  useEffect(() => {
+    if (!address) return;
+    let cancelled = false;
+    const read = async () => {
+      const q = await fetchLaunchQuota(readProgram, new PublicKey(address)).catch(() => null);
+      if (!cancelled && q) setQuotaFor({ owner: address, quota: q });
+    };
+    void read();
+    const id = setInterval(read, 30_000);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [address, readProgram, txSig]);
+  const mindshare = ms?.mindshare24h ?? null;
+  const t = tierFor(mindshare ?? 0);
   const mechName = MECHANISMS.find((m) => m.id === mech)!.name;
   // Bonding launches seed their tier from the on-chain Switchboard mindshare
-  // feed when one is configured — a decentralized oracle, not a keeper arg.
-  const feedActive = mech === "bonding" && mindshareFeedEnabled();
+  // feed when one is configured for this handle — a decentralized oracle,
+  // not a keeper arg. Falls back to the keeper tier when no feed is found.
+  const feedActive = mech === "bonding" && feedEnabledForHandle(handle);
+  // Without an oracle feed the program only offers the flat start (it refuses
+  // a caller-chosen seeded tier), so that is the seed shown and launched.
+  const flatOnly = mech === "bonding" && !feedActive;
+  const shown = flatOnly ? TIERS[TIERS.length - 1]! : t;
   // Symbol defaults to the token name (or handle) if the creator leaves it blank.
   const ticker = (symbol || name || handle).replace(/[^a-zA-Z0-9]/g, "").slice(0, 6).toUpperCase();
   const canContinue = step !== 0 || (handle.trim().length > 0 && name.trim().length > 0);
@@ -212,7 +274,18 @@ export function LaunchFlow() {
   }
 
   async function launch() {
-    if (!program || !address) return setWalletOpen(true);
+    console.log("[launch] Started. mech:", mech, "ticker:", ticker);
+    if (!program || !address) {
+      console.log("[launch] Aborting and opening wallet modal. program:", !!program, "address:", !!address);
+      return setWalletOpen(true);
+    }
+    // The picker only offers in-scope mechanisms; this stops anything else from
+    // being sent even if the state got there another way.
+    if (!mechanismInScope(mech)) {
+      setTxErr("This launch mechanism isn't available in this version.");
+      setTx(null);
+      return;
+    }
     setTxErr(null);
     setTx("pending");
     try {
@@ -220,33 +293,64 @@ export function LaunchFlow() {
       const creator = new PublicKey(address);
       const tierArg = TIER_ARG[t.tier] as never;
       const price = pricePerTokenLamports(t.tier);
+      // Written to the token's Metaplex metadata, so a wallet or explorer that
+      // has never heard of AttentionFi still shows a name rather than an
+      // address. The program bounds these at 32/10/200 characters.
+      //
+      // `uri` points at our own metadata route rather than a hosted file. The
+      // launch image is a data: URI — far past the on-chain limit and the wrong
+      // kind of thing, since Metaplex wants a URL to a JSON document — and this
+      // metadata is written immutable, so a URL that resolves at read time is
+      // the only version of this that stays correctable. The route derives
+      // everything from the mint, which is why it can be built before the token
+      // or its registry row exists.
+      const metadataArg = {
+        name: name.slice(0, 32),
+        symbol: ticker.slice(0, 10),
+        uri: tokenMetadataUri(mint.publicKey.toBase58()),
+      };
+      const metadata = metadataPda(mint.publicKey);
       let sig: string;
       if (mech === "bonding") {
-        // When a Switchboard mindshare feed is configured, seed the tier from
-        // the on-chain oracle (decentralized) rather than the keeper tier arg.
-        sig = mindshareFeedEnabled()
-          ? await launchFromFeed(program, mint)
-          : await program.methods
-              .launchToken(tierArg)
-              .accounts({ creator, mint: mint.publicKey })
-              .signers([mint])
-              .rpc();
+        // launchFromFeed picks the best path automatically:
+        //  - oracle path if a Switchboard feed is configured for this handle
+        //  - keeper-tier path (launchToken) otherwise, or on any oracle failure
+        // Both paths produce the same on-chain result; the oracle path just
+        // derives the tier trustlessly on-chain rather than from this argument.
+        const result = await launchFromFeed(program, mint, metadataArg, tierArg, handle);
+        if (result.path === "oracle") {
+          console.log("[launch] Oracle path used. sig:", result.sig);
+        } else {
+          console.log("[launch] Keeper-tier path used. sig:", result.sig);
+        }
+        sig = result.sig;
       } else if (mech === "dutch") {
         sig = await program.methods
-          .startAuction(tierArg, new BN(price * 3), new BN(price), new BN(DEFAULT_AUCTION_DURATION_S))
-          .accounts({ creator, mint: mint.publicKey })
+          .startAuction(
+            tierArg,
+            new BN(price * 3),
+            new BN(price),
+            new BN(DEFAULT_AUCTION_DURATION_S),
+            metadataArg,
+          )
+          .accounts({ creator, mint: mint.publicKey, metadata })
           .signers([mint])
           .rpc();
       } else if (mech === "conviction") {
         sig = await program.methods
-          .launchConviction(tierArg, new BN(DEFAULT_LOCK_PERIOD_S), DEFAULT_EARLY_EXIT_PENALTY_BPS)
-          .accounts({ creator, mint: mint.publicKey })
+          .launchConviction(
+            tierArg,
+            new BN(DEFAULT_LOCK_PERIOD_S),
+            DEFAULT_EARLY_EXIT_PENALTY_BPS,
+            metadataArg,
+          )
+          .accounts({ creator, mint: mint.publicKey, metadata })
           .signers([mint])
           .rpc();
       } else {
         sig = await program.methods
-          .launchRevenue(tierArg, new BN(price))
-          .accounts({ creator, mint: mint.publicKey })
+          .launchRevenue(tierArg, new BN(price), metadataArg)
+          .accounts({ creator, mint: mint.publicKey, metadata })
           .signers([mint])
           .rpc();
       }
@@ -286,12 +390,18 @@ export function LaunchFlow() {
   // That attestation is what verifyHandle checks on-chain before minting the
   // soulbound credential NFT — no step here is mocked.
   async function signAndVerify() {
-    if (!program || !address) return setWalletOpen(true);
+    console.log("[signAndVerify] Started");
+    if (!program || !address) {
+      console.log("[signAndVerify] Aborting and opening wallet modal. program:", !!program, "address:", !!address);
+      return setWalletOpen(true);
+    }
     const signer = getSigner();
     if (!signer?.signMessage) {
+      console.log("[signAndVerify] Wallet lacks signMessage");
       setVerifyErr("This wallet doesn't support message signing.");
       return;
     }
+    console.log("[signAndVerify] Prompting for signature");
     setVerifying(true);
     setVerifyErr(null);
     try {
@@ -352,19 +462,11 @@ export function LaunchFlow() {
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <span className="text-[15px] font-bold">Launch a token</span>
-        {connected ? (
-          <span className="ml-auto inline-flex items-center gap-1.5 rounded-sm border border-signal/40 bg-signal/[0.06] px-2.5 py-1 font-mono text-[10px] font-bold text-signal">
-            <span className="h-1.5 w-1.5 rounded-full bg-signal af-pulse-dot" />
-            {shortAddress}
-          </span>
-        ) : (
-          <button
-            onClick={() => setWalletOpen(true)}
-            className="ml-auto rounded-sm bg-signal px-3 py-1 font-mono text-[10px] font-bold text-[#0A0A0A]"
-          >
-            Connect Wallet
-          </button>
-        )}
+        {/* No wallet chip here — the global nav shows the address one row up.
+            This page sits behind the connect gate, so it can only ever be read
+            by a connected wallet, and restating that pushed the row past the
+            viewport on a phone. Step 1 still offers Connect for the case where
+            a wallet drops mid-flow. */}
       </div>
       <div className="mt-4 flex gap-1">
         {STEPS.map((_, i) => (
@@ -510,8 +612,8 @@ export function LaunchFlow() {
                   Verified as <span className="text-signal">@{verifiedHandle}</span>
                 </div>
                 <p className="mx-auto mt-1.5 max-w-xs text-[11px] leading-relaxed text-[#6B6B6B]">
-                  This wallet already holds its soulbound verification credential — a one-time step.
-                  You can launch straight away.
+                  This wallet is permanently bound to <span className="text-[#F5F4F0]">@{verifiedHandle}</span> on-chain.
+                  That&apos;s the handle this token will launch under — connect a different wallet to launch as someone else.
                 </p>
               </div>
             ) : X_OAUTH_ENABLED && !xVerified ? (
@@ -569,19 +671,47 @@ export function LaunchFlow() {
           <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-5">
             <div className="text-[13px] font-bold">Seed & review</div>
             <p className="mt-1 text-[11px] text-[#6B6B6B]">
-              @{handle} sits at {mindshare}% mindshare → tier <span className="text-signal">{t.tier}</span>.
-              The curve seeds at that price instead of zero.
+              {mindshare === null ? (
+                msLoading ? (
+                  <>Reading @{handle}&apos;s mindshare…</>
+                ) : (
+                  <>
+                    @{handle}&apos;s mindshare couldn&apos;t be read, so this seeds at the{" "}
+                    <span className="text-signal">{t.tier}</span> tier — the floor. Retry rather
+                    than launch if you expect higher.
+                  </>
+                )
+              ) : (
+                <>
+                  @{handle} averaged {mindshare.toFixed(2)}% mindshare over 24h → tier{" "}
+                  <span className="text-signal">{t.tier}</span>.{" "}
+                  {flatOnly
+                    ? "There's no oracle feed for this handle yet, so it launches at the flat start; a mindshare-seeded price needs the oracle."
+                    : "The curve seeds at that price instead of zero."}
+                </>
+              )}
             </p>
+            {mindshare !== null && ms && ms.coverage24h < 0.5 && (
+              <p className="mt-2 text-[10.5px] leading-relaxed text-[#9a9a9a]">
+                History covers only {Math.round(ms.coverage24h * 100)}% of the last 24 hours, so
+                this average is drawn from a short record and may move once a full day exists.
+              </p>
+            )}
             {feedActive && (
               <p className="mt-2 inline-flex items-center gap-1.5 rounded-sm border border-signal/30 bg-signal/6 px-2 py-1 text-[10px] font-mono text-signal">
                 ◈ Tier read on-chain from the live 𝕏 mindshare oracle at launch
+              </p>
+            )}
+            {!feedActive && mech === "bonding" && (
+              <p className="mt-2 inline-flex items-center gap-1.5 rounded-sm border border-white/10 bg-white/[0.03] px-2 py-1 text-[10px] font-mono text-[#6B6B6B]">
+                ◇ Flat start — no oracle feed configured for @{handle || "this handle"}
               </p>
             )}
             <dl className="mt-4 flex flex-col gap-2.5 font-mono text-[12px]">
               {[
                 ["Token", `${name || handle} ($${ticker})`],
                 ["Mechanism", mechName],
-                ["Seed market cap", t.seed],
+                ["Seed market cap", shown.seed],
                 ["Total supply", "1,000,000,000"],
                 ["Graduation at", "$69,000"],
                 ["Creator fee", "0.5% (claimable once verified)"],
@@ -602,12 +732,18 @@ export function LaunchFlow() {
             <p className="mt-1 text-[11px] text-[#6B6B6B]">
               Launching <span className="text-[#F5F4F0]">{name || handle} (${ticker})</span>, a{" "}
               <span className="text-[#F5F4F0]">{mechName}</span> token for{" "}
-              <span className="text-[#F5F4F0]">@{handle}</span>, seeded at {t.seed}.
+              <span className="text-[#F5F4F0]">@{handle}</span>, seeded at {shown.seed}.{" "}
+              {mech === "bonding" && (
+                feedActive
+                  ? <span className="text-signal">Tier derived on-chain from the oracle.</span>
+                  : <span className="text-[#6B6B6B]">Flat start (no oracle feed for this handle).</span>
+              )}
             </p>
 
             {tx ? (
               <div className="mt-4">
                 <TxStatus
+                  onDismiss={() => setTx(null)}
                   state={tx}
                   title={
                     tx === "pending" ? "Launching…" : tx === "failed" ? "Launch failed" : "Token launched"
@@ -627,12 +763,30 @@ export function LaunchFlow() {
                 )}
               </div>
             ) : (
-              <button
-                onClick={launch}
-                className="mt-4 w-full rounded-sm bg-signal py-3 font-mono text-[13px] font-bold text-[#0A0A0A]"
-              >
-                LAUNCH ${ticker}
-              </button>
+              <>
+                <button
+                  onClick={launch}
+                  disabled={quota?.remaining === 0}
+                  className="mt-4 w-full rounded-sm bg-signal py-3 font-mono text-[13px] font-bold text-[#0A0A0A] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {quota?.remaining === 0 ? "LAUNCH LIMIT REACHED" : `LAUNCH $${ticker}`}
+                </button>
+                {quota && (
+                  <p className="mt-2 text-center font-mono text-[10.5px] text-[#6B6B6B]">
+                    {quota.remaining === 0 ? (
+                      <span className="text-noise">
+                        {quota.max} launches per {formatWindow(quota.windowSecs)} reached — next in{" "}
+                        {formatWait(quota.secondsUntilNext)}
+                      </span>
+                    ) : (
+                      <>
+                        {quota.remaining} of {quota.max} launches left this{" "}
+                        {formatWindow(quota.windowSecs)}
+                      </>
+                    )}
+                  </p>
+                )}
+              </>
             )}
           </div>
         )}

@@ -6,10 +6,7 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-attention_fi = "8fQW2JbfNytdjJ7LR8dvKWMUtpeQPRqxAa3JZvBLsVVc"
-
-[registry]
-url = "https://api.apr.dev"
+attention_fi = "2trJGYM8SWKjgpLcSeybHWPALMz2eVr9FyF4nEuhfGm2"
 
 [provider]
 cluster = "localnet"
@@ -18,12 +15,10 @@ wallet = "~/.config/solana/id.json"
 [scripts]
 test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 \"tests/**/*.ts\""
 
+[hooks]
+
 [surfpool]
 startup_wait = 10000
 shutdown_wait = 2000
 rpc_port = 8899
 host = "127.0.0.1"
-
-
-[hooks]
-

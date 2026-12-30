@@ -1,10 +1,12 @@
 use anchor_lang::prelude::*;
 use mpl_core::instructions::CreateV2CpiBuilder;
-use mpl_core::types::DataState;
+use mpl_core::types::{Attributes, DataState, Plugin, PluginAuthorityPair};
 
+use crate::auction::validate_listing;
+use crate::constants::FEATUREGATE_SEED;
 use crate::constants::{GLOBAL_SEED, NFTAUCTION_SEED};
-use crate::error::AttentionError;
 use crate::events::NftListedEvent;
+use crate::features::{self, FEATURE_NFT};
 use crate::state::{Global, NftAuction};
 
 #[derive(Accounts)]
@@ -33,6 +35,14 @@ pub struct StartNftAuction<'info> {
     pub mpl_core_program: UncheckedAccount<'info>,
 
     pub system_program: Program<'info, System>,
+
+    /// Whether this feature still accepts new entries. Unchecked because an
+    /// empty account is the legitimate "no gate installed, everything enabled"
+    /// state rather than an error.
+    ///
+    /// CHECK: seeds pin the address; `features::require_enabled` validates it.
+    #[account(seeds = [FEATUREGATE_SEED], bump)]
+    pub feature_gate: UncheckedAccount<'info>,
 }
 
 pub fn start_nft_auction_handler(
@@ -43,12 +53,23 @@ pub fn start_nft_auction_handler(
     name: String,
     uri: String,
 ) -> Result<()> {
-    require!(
-        start_price >= floor_price,
-        AttentionError::InvalidAuctionParams
-    );
-    require!(floor_price > 0, AttentionError::InvalidAuctionParams);
-    require!(duration > 0, AttentionError::InvalidAuctionParams);
+    features::require_enabled(&ctx.accounts.feature_gate.to_account_info(), FEATURE_NFT)?;
+    validate_listing(start_price, floor_price, duration)?;
+
+    // An empty Attributes plugin, so `buy_nft` has somewhere to record the
+    // clearing price. Added here rather than at sale time because AddPluginV1
+    // is authority-managed: the auction PDA is this asset's update authority
+    // now, and after the sale it will not be.
+    //
+    // `authority: None` leaves the plugin under the update authority, which is
+    // that same PDA — derived from the asset, so it is stable across the
+    // listing's whole life.
+    let plugins = vec![PluginAuthorityPair {
+        plugin: Plugin::Attributes(Attributes {
+            attribute_list: vec![],
+        }),
+        authority: None,
+    }];
 
     // Mint the NFT owned by the auction PDA (escrow); it signs the transfer on sale.
     CreateV2CpiBuilder::new(&ctx.accounts.mpl_core_program.to_account_info())
@@ -60,6 +81,7 @@ pub fn start_nft_auction_handler(
         .data_state(DataState::AccountState)
         .name(name)
         .uri(uri)
+        .plugins(plugins)
         .invoke()?;
 
     let now = Clock::get()?.unix_timestamp;

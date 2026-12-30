@@ -1,6 +1,9 @@
 use anchor_lang::prelude::*;
 
-use crate::constants::{SEED_EMERGING, SEED_NEW_ENTRANT, SEED_TOP_10, SEED_TOP_100};
+use crate::constants::{
+    MAX_GUARDIANS, MAX_LAUNCH_SLOTS, SEED_EMERGING, SEED_NEW_ENTRANT, SEED_TOP_10, SEED_TOP_100,
+};
+use crate::fee_scheduler::FeeScheduleParams;
 
 /// Protocol-wide configuration, created once at `initialize`.
 #[account]
@@ -24,6 +27,26 @@ pub struct Global {
     pub token_decimals: u8,
     /// Number of tokens launched through the program.
     pub tokens_launched: u64,
+    pub bump: u8,
+}
+
+/// The NFT market's own fee schedule, tunable without a redeploy.
+///
+/// Lives beside `Global` rather than inside it because `Global` is already
+/// on-chain at a fixed length (see `FEECONFIG_SEED`), and it holds the NFT
+/// numbers specifically: a trading fee and a marketplace fee answer different
+/// questions and were never the same number, they were just stored as one.
+///
+/// Required by the instructions that charge it, never optional. An optional
+/// override would let a buyer omit the account and pay the old, lower number —
+/// the opposite of the perk discount, where omitting it only costs the caller.
+#[account]
+#[derive(InitSpace)]
+pub struct FeeConfig {
+    /// Fee on an NFT or collection sale, in bps of the sale price.
+    pub nft_fee_bps: u16,
+    /// Cost of one day of promoted placement, lamports.
+    pub promo_lamports_per_day: u64,
     pub bump: u8,
 }
 
@@ -184,6 +207,41 @@ pub struct IssuerConfig {
     pub bump: u8,
 }
 
+/// Per-curve fee settings: an optional Meteora-style anti-sniper fee schedule
+/// and optional Meteora Dynamic Fee Sharing. One PDA per mint
+/// (`["curvefees", mint]`), kept apart from `BondingCurve` so curves launched
+/// before it existed keep their layout and their flat fee.
+///
+/// When fee sharing is on, this account is also the fee pot (trading fees
+/// accrue here as lamports until swept), the `base` that signs for the DFS fee
+/// vault PDA, and the vault's first recipient, holding the X account's share
+/// until that account verifies its handle and claims.
+#[account]
+#[derive(InitSpace)]
+pub struct CurveFees {
+    pub mint: Pubkey,
+    /// True once a fee schedule is set (it can't be changed afterwards).
+    pub has_schedule: bool,
+    pub schedule: FeeScheduleParams,
+    /// Unix time the schedule started counting from.
+    pub schedule_activation: i64,
+    /// True once fees route to the Meteora fee vault.
+    pub fee_sharing_enabled: bool,
+    /// The DFS fee vault PDA (`["fee_vault", this, wSOL]` under DFS).
+    pub fee_vault: Pubkey,
+    /// X handle the curve trades, lowercase, without `@`. Its verified owner
+    /// claims the subject share.
+    #[max_len(32)]
+    pub subject_handle: String,
+    /// Fees (lamports) held here, waiting to be swept into the fee vault.
+    pub pending_fees: u64,
+    /// Lifetime lamports swept into the fee vault.
+    pub total_swept: u64,
+    /// Lifetime wSOL paid out to the verified X account.
+    pub subject_claimed: u64,
+    pub bump: u8,
+}
+
 /// On-chain snapshot of a token's mindshare, sourced from the Switchboard feed.
 /// Keyed by mint (works for any launch mechanism) and kept fresh by an
 /// oracle-gated `update_mindshare` crank. Instructions that want to react to
@@ -327,6 +385,60 @@ pub struct GenesisPool {
     pub bump: u8,
 }
 
+/// A token's fixed-price run of genesis fee-share NFTs. One PDA per subject mint.
+///
+/// Where `mint_genesis` issues one NFT to a named recipient on terms the creator
+/// negotiated off-chain, a group is a public offer: N identical units, a fixed
+/// price, one collection, and a cap on how many any single wallet may take.
+///
+/// The PDA is the collection's update authority for the group's whole life,
+/// which is what makes `total_units` mean anything. If the creator kept it they
+/// could mint extra units into the same collection at any time, and every
+/// existing holder's share of the fee stream would quietly shrink — the buyer
+/// would have no way to tell a five-unit run from a five-hundred-unit one. With
+/// the authority escrowed here, the only path to a new unit is
+/// `mint_genesis_batch`, which counts.
+#[account]
+#[derive(InitSpace)]
+pub struct GenesisGroup {
+    /// The token whose fee stream every unit shares.
+    pub subject_mint: Pubkey,
+    /// Seller of the units, and the collection's authority on a reclaim.
+    pub creator: Pubkey,
+    /// Core collection holding the units; its update authority is escrowed here.
+    pub collection: Pubkey,
+    /// Fixed price per unit, lamports. Protocol fee is charged on top.
+    pub price: u64,
+    /// Slice of the creator's fee stream each unit carries, in bps.
+    pub share_bps: u16,
+    /// Units this group will ever contain.
+    pub total_units: u16,
+    /// Units minted into the collection so far (<= `total_units`).
+    pub minted_units: u16,
+    /// Units sold so far (<= `minted_units`).
+    pub sold_units: u16,
+    /// Most units one wallet may buy.
+    pub per_wallet_cap: u16,
+    pub bump: u8,
+}
+
+/// How many units one wallet has taken from one token's genesis group.
+///
+/// Keyed by (subject mint, buyer) rather than counted on the buyer's NFTs: the
+/// units are transferable, so a buyer who sold theirs on would otherwise be
+/// free to come back and buy the cap again. What the cap limits is how much of
+/// the run one wallet may take from the group, which is a fact about purchases,
+/// not about current holdings.
+#[account]
+#[derive(InitSpace)]
+pub struct GenesisAllocation {
+    pub subject_mint: Pubkey,
+    pub buyer: Pubkey,
+    /// Units bought from this group, ever.
+    pub units: u16,
+    pub bump: u8,
+}
+
 /// A Dutch auction for a single 1-of-1 Metaplex Core NFT (art/music verticals).
 /// The asset is escrowed under this PDA (which owns it) until sold; price
 /// descends from `start_price` to `floor_price`. One PDA per asset.
@@ -344,6 +456,53 @@ pub struct NftAuction {
     pub start_time: i64,
     pub duration: i64,
     pub complete: bool,
+    pub bump: u8,
+}
+
+/// A whole mpl-core collection listed as a descending auction.
+///
+/// Deliberately not reusing `NftAuction`. A collection has no owner — only an
+/// update authority — so it cannot be escrowed with a transfer the way an
+/// asset is. This PDA takes the update authority instead, which means the
+/// escrow, the sale and the reclaim are all authority reassignments rather
+/// than transfers, and the two lifecycles never share an instruction.
+#[account]
+#[derive(InitSpace)]
+pub struct CollectionAuction {
+    /// The Core collection being sold.
+    pub collection: Pubkey,
+    /// Seller, who gets the update authority back on a reclaim.
+    pub creator: Pubkey,
+    /// Ceiling price in lamports.
+    pub start_price: u64,
+    /// Floor price in lamports.
+    pub floor_price: u64,
+    pub start_time: i64,
+    pub duration: i64,
+    pub complete: bool,
+    pub bump: u8,
+}
+
+/// Paid placement for one listing.
+///
+/// Kept in its own PDA rather than as fields on `NftAuction` and
+/// `CollectionAuction`. Adding fields to either would lengthen an account that
+/// already exists on-chain, and every listing created before the change would
+/// fail to deserialize against the longer struct. A separate account also lets
+/// one instruction promote both kinds, since it keys off the subject rather
+/// than the listing type.
+#[account]
+#[derive(InitSpace)]
+pub struct Promotion {
+    /// The asset or collection whose listing is promoted.
+    pub subject: Pubkey,
+    /// Most recent payer. Informational — anyone may top up a listing.
+    pub payer: Pubkey,
+    /// Unix seconds through which this listing ranks as promoted.
+    pub promoted_until: i64,
+    /// Lifetime lamports spent here, for breaking ties between listings whose
+    /// promotion is otherwise equal.
+    pub total_paid: u64,
     pub bump: u8,
 }
 
@@ -394,4 +553,168 @@ impl MindshareTier {
             MindshareTier::Top10 => 3,
         }
     }
+}
+
+/// The emergency stop, and the people who may pull it.
+///
+/// A singleton beside `Global` rather than fields inside it, for the reason
+/// `FeeConfig` is also its own account: `Global` is live on-chain at a fixed
+/// length, and Anchor sizes accounts exactly, so lengthening it would fail to
+/// deserialise on every instruction that reads it.
+///
+/// Pausing takes one guardian and resuming takes `threshold` of them — see
+/// `guardians.rs` for why those two numbers are deliberately different.
+#[account]
+#[derive(InitSpace)]
+pub struct Guardians {
+    /// May rotate the set. The protocol authority.
+    pub authority: Pubkey,
+    /// Guardian slots. Everything past `count` is the default key.
+    pub members: [Pubkey; MAX_GUARDIANS],
+    /// How many slots are live.
+    pub count: u8,
+    /// Approvals required to resume. Pausing always takes exactly one.
+    pub threshold: u8,
+    /// Whether gated instructions are currently refused.
+    pub paused: bool,
+    /// When the current pause began, for the record.
+    pub paused_at: i64,
+    /// Guardians who have approved the *current* resume attempt. Cleared on
+    /// every pause, so approvals can never carry over from an older incident.
+    pub resume_approvals: [Pubkey; MAX_GUARDIANS],
+    pub resume_count: u8,
+    pub bump: u8,
+}
+
+/// How often any one wallet may launch. Singleton, authority-set.
+///
+/// Its own account rather than fields on `Global` or `FeeConfig`, both of which
+/// are live on-chain at a fixed length — Anchor sizes accounts exactly, so
+/// lengthening either fails to deserialise on every instruction that reads it.
+///
+/// Absent means the defaults in `launch_quota.rs` apply, so a deploy never
+/// leaves launching unbounded while waiting for a config transaction.
+#[account]
+#[derive(InitSpace)]
+pub struct LaunchPolicy {
+    pub authority: Pubkey,
+    /// Launches allowed per window, per wallet.
+    pub max_launches: u8,
+    /// Length of the window in seconds.
+    pub window_secs: i64,
+    pub bump: u8,
+}
+
+/// One wallet's recent launches, as a ring of unix timestamps.
+///
+/// Timestamps rather than a counter: a counter needs a reset, and a reset means
+/// a boundary a script can launch across twice. See `launch_quota.rs`.
+#[account]
+#[derive(InitSpace)]
+pub struct LaunchQuota {
+    pub creator: Pubkey,
+    /// Recent launch times; zeroed slots are unused.
+    pub stamps: [i64; MAX_LAUNCH_SLOTS],
+    pub bump: u8,
+}
+
+/// A token the subject it names has disowned.
+///
+/// Keyed by mint rather than by handle, because a handle is not something the
+/// program can check. No launch instruction receives one: the association
+/// between "@alice" and a mint lives entirely in the token's metadata and the
+/// off-chain registry, so a handle blocklist could only ever be enforced by the
+/// app, and anyone calling the program directly would walk past it. A mint is
+/// unambiguous, and a flag on a mint is enforceable.
+///
+/// The judgement that a token misrepresents someone is inherently off-chain for
+/// the same reason — the claim being judged is a string in metadata. So this
+/// records *that* a decision was taken and by whom, and leaves the deciding to
+/// people. What it buys is that the decision then binds the program.
+#[account]
+#[derive(InitSpace)]
+pub struct TokenDisavowal {
+    pub mint: Pubkey,
+    /// Who flagged it — the authority or a guardian.
+    pub disavowed_by: Pubkey,
+    /// Short machine-readable reason, for the UI to phrase.
+    pub reason: DisavowReason,
+    pub at: i64,
+    pub bump: u8,
+}
+
+/// Why a token was disowned. Deliberately coarse: a free-text field would grow
+/// into an unmoderated message shown on someone's token page.
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, Debug, InitSpace)]
+pub enum DisavowReason {
+    /// The named subject says it is not theirs and objects to it.
+    Disowned,
+    /// The subject's account is gone — deleted, banned, or deceased.
+    SubjectGone,
+    /// Impersonation, harassment, or another policy breach.
+    Abuse,
+}
+
+/// Which product features accept new entries; see `features.rs`.
+///
+/// Its own account for the reason `LaunchPolicy` is: `Global` is on-chain at a
+/// fixed length. Absent means every feature is enabled.
+#[account]
+#[derive(InitSpace)]
+pub struct FeatureGate {
+    /// Bitmask of disabled features (`features::FEATURE_*`).
+    pub disabled: u32,
+    pub bump: u8,
+}
+
+/// A startup token's marketing treasury; see `marketing.rs`.
+///
+/// Holds the creator fee share as lamports above its rent-exempt minimum.
+/// Once it exists, `claim_creator_fee` refuses to pay the founder: fees can
+/// only leave through a campaign escrow.
+#[account]
+#[derive(InitSpace)]
+pub struct MarketingTreasury {
+    pub mint: Pubkey,
+    /// The token's creator, the verified startup account that runs campaigns.
+    pub startup: Pubkey,
+    /// Creator fees swept in, all time.
+    pub total_received: u64,
+    /// Paid to creators, all time.
+    pub total_paid: u64,
+    /// Id the next campaign will take; also the count of campaigns created.
+    pub next_campaign_id: u64,
+    pub bump: u8,
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, Debug, InitSpace)]
+pub enum CampaignState {
+    /// Funded and waiting for a creator.
+    Open,
+    /// A verified creator has taken it.
+    Accepted,
+    /// The startup approved the work; the budget went to the creator.
+    Paid,
+    /// The budget went back to the treasury.
+    Refunded,
+}
+
+/// One campaign's escrow. Holds `budget` lamports above its rent-exempt
+/// minimum until it is paid out or refunded.
+#[account]
+#[derive(InitSpace)]
+pub struct Campaign {
+    pub mint: Pubkey,
+    pub treasury: Pubkey,
+    pub id: u64,
+    pub startup: Pubkey,
+    /// The creator who accepted; the default key while open.
+    pub creator: Pubkey,
+    pub budget: u64,
+    /// Hash of the off-chain brief, so the terms can't be swapped later.
+    pub brief_hash: [u8; 32],
+    pub deadline: i64,
+    pub created_at: i64,
+    pub state: CampaignState,
+    pub bump: u8,
 }

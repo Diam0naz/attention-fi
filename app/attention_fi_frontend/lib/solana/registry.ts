@@ -1,16 +1,16 @@
 import { PublicKey } from "@solana/web3.js";
+import { staticRegistry } from "./static-registry";
+import { mechanismInScope } from "@/lib/scope";
 
 /**
- * Maps an X handle to its on-chain token mint. Seeded from DEFAULTS +
- * NEXT_PUBLIC_TOKEN_REGISTRY, and extended at runtime as tokens are launched
- * from the UI (persisted to localStorage). Until an entry exists, the UI falls
- * back to mock data for that token.
+ * Maps an X handle to its on-chain token mint. Seeded from the shared static
+ * registry (DEFAULTS + NEXT_PUBLIC_TOKEN_REGISTRY), and extended at runtime as
+ * tokens are launched from the UI (persisted to localStorage). Until an entry
+ * exists, the UI falls back to mock data for that token.
+ *
+ * The static seeds live in ./static-registry so server-rendered surfaces can
+ * read them too — see the note there.
  */
-const DEFAULTS: Record<string, string> = {
-  // Live demo token launched on devnet (Top100 tier). Opening /token/solana_kol
-  // reads this curve on-chain and flips the terminal to LIVE.
-  solana_kol: "FmYyWGtpvBEpyrY5JJhLkhWH1aiWdnVxzivJcBcfis4B",
-};
 
 /** Display metadata a launcher can attach — there's no on-chain metadata
  *  account for launched tokens (bare SPL mints), so this rides alongside the
@@ -19,20 +19,19 @@ export interface LaunchedTokenMeta {
   name?: string;
   symbol?: string;
   image?: string;
+  /**
+   * Who launched it, and under which mechanism — kept so a registration that
+   * failed to reach the server can be replayed later from this record alone.
+   * Absent on entries written before that mattered.
+   */
+  creator?: string;
+  mechanism?: string;
 }
 
 type RegistryEntry = string | ({ mint: string } & LaunchedTokenMeta);
 
 const LS_KEY = "af.registry";
 
-function staticRegistry(): Record<string, string> {
-  try {
-    const fromEnv = JSON.parse(process.env.NEXT_PUBLIC_TOKEN_REGISTRY ?? "{}") as Record<string, string>;
-    return { ...DEFAULTS, ...fromEnv };
-  } catch {
-    return DEFAULTS;
-  }
-}
 
 /**
  * Tokens the server knows about, from /api/tokens.
@@ -60,12 +59,30 @@ export function syncRegistry(force = false): Promise<void> {
       const res = await fetch("/api/tokens");
       if (!res.ok) return;
       const body = (await res.json()) as {
-        tokens?: { handle: string; mint: string; name?: string; symbol?: string; image?: string }[];
+        tokens?: {
+          handle: string;
+          mint: string;
+          name?: string;
+          symbol?: string;
+          image?: string;
+          mechanism?: string | null;
+        }[];
       };
       const next: Record<string, RegistryEntry> = {};
       for (const t of body.tokens ?? []) {
         if (!t?.handle || !t?.mint) continue;
-        next[norm(t.handle)] = {
+        // Tokens launched under a mechanism outside the current scope
+        // (lib/scope.ts) aren't listed. Skipping them here also lets an older
+        // in-scope launch under the same handle be the one a search finds.
+        if (t.mechanism && !mechanismInScope(t.mechanism)) continue;
+        const key = norm(t.handle);
+        // A handle can carry several launches, and this map holds one. The
+        // server returns them newest-first, so the first sighting wins and the
+        // rest are skipped — assigning unconditionally would have let the
+        // OLDEST token win, which is the opposite of what a reader expects
+        // when they search a handle and get "its" token.
+        if (key in next) continue;
+        next[key] = {
           mint: t.mint,
           ...(t.name ? { name: t.name } : {}),
           ...(t.symbol ? { symbol: t.symbol } : {}),
@@ -73,12 +90,64 @@ export function syncRegistry(force = false): Promise<void> {
         };
       }
       remote = next;
+      void replayUnsynced();
     } catch {
       // Offline or no registry configured — the local view still works.
       remoteLoaded = null;
     }
   })();
   return remoteLoaded;
+}
+
+/**
+ * Re-POST launches this browser recorded but the server doesn't have.
+ *
+ * The write in `registerToken` is fire-and-forget so a slow registry never
+ * blocks a launch confirmation — but nothing retried it, so a single failed
+ * request stranded a token permanently: live on-chain, absent from search, the
+ * watchlist and `mintToToken`. That last one is why a genesis NFT ends up
+ * saying "0.3% of Fee-share" instead of naming the token paying it — the NFT
+ * stores only `subject_mint`, and the name it needs exists nowhere else.
+ *
+ * The launcher's own browser is the only place that still holds the name and
+ * symbol, since launched tokens are bare SPL mints with no on-chain metadata
+ * account. So the recovery has to happen here, from this record, rather than by
+ * reconciling against the chain — the chain knows the mint but never knew the
+ * name.
+ *
+ * Best-effort and idempotent: `/api/tokens` upserts on mint, so replaying an
+ * entry the server already has is a no-op. It used to upsert on handle, which
+ * made replay actively harmful — a second launch under the same handle
+ * overwrote the first rather than joining it.
+ */
+async function replayUnsynced(): Promise<void> {
+  const local = launchedRegistry();
+  const knownMints = new Set(Object.values(remote).map(mintOf));
+
+  for (const [handle, entry] of Object.entries(local)) {
+    if (typeof entry === "string") continue; // no metadata worth replaying
+    if (knownMints.has(entry.mint)) continue;
+    // Without a creator this predates the field; the server requires one, and
+    // guessing the connected wallet would attribute someone else's launch.
+    if (!entry.creator) continue;
+    try {
+      await fetch("/api/tokens", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          handle: norm(handle),
+          mint: entry.mint,
+          creator: entry.creator,
+          name: entry.name ?? null,
+          symbol: entry.symbol ?? null,
+          image: entry.image ?? null,
+          mechanism: entry.mechanism ?? null,
+        }),
+      });
+    } catch {
+      // Still unreachable — the entry stays local and the next sync tries again.
+    }
+  }
 }
 
 function launchedRegistry(): Record<string, RegistryEntry> {
@@ -101,9 +170,30 @@ export function handleToMint(handle: string): PublicKey | null {
   // This browser's own launches win, then the server registry, then statics.
   const entry = launchedRegistry()[key] ?? remoteRegistry()[key];
   const mint = (entry && mintOf(entry)) ?? staticRegistry()[key];
-  if (!mint) return null;
+  if (!mint) {
+    // Nothing in the registry — but the argument may already *be* a mint.
+    //
+    // Every trading surface routes by handle, so a token missing from the
+    // registry became untradeable in the app even while the wallet plainly
+    // held it and the profile priced it correctly. The registry is a naming
+    // convenience; the mint is the thing that actually identifies a token, and
+    // refusing to accept one made a lookup failure look like a broken market.
+    return asMint(handle);
+  }
   try {
     return new PublicKey(mint);
+  } catch {
+    return null;
+  }
+}
+
+/** Parse a string as a mint address, or null if it isn't one. */
+function asMint(value: string): PublicKey | null {
+  // Base58 pubkeys are 32–44 chars; anything shorter is a handle and would
+  // only make PublicKey throw.
+  if (value.length < 32 || value.length > 44) return null;
+  try {
+    return new PublicKey(value);
   } catch {
     return null;
   }
@@ -119,6 +209,35 @@ export function launchedMeta(handle: string): LaunchedTokenMeta | null {
 }
 
 /**
+ * The token a mint belongs to — the reverse of {@link handleToMint}.
+ *
+ * Genesis NFTs are a claim on a *specific* token's fee stream and store only
+ * `subject_mint` on-chain, so a card that can't turn that back into a handle
+ * can only say "0.3% of something". Same precedence as handleToMint: this
+ * browser's launches, then the server registry, then statics.
+ *
+ * Synchronous like its neighbours, so it reflects whatever `syncRegistry()`
+ * has already cached.
+ */
+export function mintToToken(
+  mint: string,
+): { handle: string; name?: string; symbol?: string } | null {
+  const sources = [launchedRegistry(), remoteRegistry()];
+  for (const source of sources) {
+    for (const [handle, entry] of Object.entries(source)) {
+      if (mintOf(entry) !== mint) continue;
+      if (typeof entry === "string") return { handle };
+      const { name, symbol } = entry;
+      return { handle, ...(name ? { name } : {}), ...(symbol ? { symbol } : {}) };
+    }
+  }
+  for (const [handle, addr] of Object.entries(staticRegistry())) {
+    if (addr === mint) return { handle };
+  }
+  return null;
+}
+
+/**
  * Every known handle — statics + env + the server registry + this browser's
  * own launches — for symbol listings, search and the watchlist.
  *
@@ -127,7 +246,14 @@ export function launchedMeta(handle: string): LaunchedTokenMeta | null {
  * that first.
  */
 export function allTokenHandles(): string[] {
-  return Object.keys({ ...staticRegistry(), ...remoteRegistry(), ...launchedRegistry() });
+  // This browser's own launches carry their mechanism; out-of-scope ones stay
+  // out of listings, as they do in the server registry (see syncRegistry).
+  const local = Object.fromEntries(
+    Object.entries(launchedRegistry()).filter(
+      ([, e]) => typeof e === "string" || !e.mechanism || mechanismInScope(e.mechanism),
+    ),
+  );
+  return Object.keys({ ...staticRegistry(), ...remoteRegistry(), ...local });
 }
 
 /** Handles launched from this browser (i.e. tokens the user created). */
@@ -147,7 +273,15 @@ export function registerToken(
 ): void {
   if (typeof window === "undefined") return;
   const current = launchedRegistry();
-  current[norm(handle)] = meta ? { mint, ...meta } : mint;
+  // The creator and mechanism ride along so a failed server write can be
+  // replayed later — see replayUnsynced. Without them the local record is a
+  // dead end and the launch never reaches the registry.
+  const record = {
+    mint,
+    ...meta,
+    ...(db ? { creator: db.creator, ...(db.mechanism ? { mechanism: db.mechanism } : {}) } : {}),
+  };
+  current[norm(handle)] = meta || db ? record : mint;
   try {
     window.localStorage.setItem(LS_KEY, JSON.stringify(current));
   } catch {
@@ -157,13 +291,17 @@ export function registerToken(
     const { image: _image, ...rest } = (typeof current[norm(handle)] === "object"
       ? (current[norm(handle)] as { mint: string } & LaunchedTokenMeta)
       : { mint }) as { mint: string } & LaunchedTokenMeta;
-    current[norm(handle)] = rest.name || rest.symbol ? rest : mint;
+    // Collapsing to a bare mint string would throw away the creator, and with
+    // it the ability to replay this registration — so keep the object whenever
+    // it still carries anything the server needs.
+    current[norm(handle)] = rest.name || rest.symbol || rest.creator ? rest : mint;
     window.localStorage.setItem(LS_KEY, JSON.stringify(current));
   }
 
   if (db) {
-    // Fire-and-forget: a failed sync just means this launch stays local until
-    // the next successful write; never block the launch confirmation on it.
+    // Fire-and-forget so a slow registry never delays the launch confirmation.
+    // A failure isn't final: the record above carries the creator, and the next
+    // syncRegistry replays anything the server turns out not to have.
     void fetch("/api/tokens", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -218,14 +356,25 @@ async function fetchCreatedFromDb(creator: string): Promise<DbToken[]> {
 export async function myCreatedTokens(creator: string): Promise<CreatedToken[]> {
   const byHandle = new Map<string, CreatedToken>();
   const local = launchedRegistry();
+  // Local entries are this *browser's* launches, not this *wallet's*. Adding
+  // them unfiltered meant "Tokens you created" showed the same list no matter
+  // which wallet was connected — it couldn't change, because nothing in it
+  // depended on the wallet. Only entries that name this creator qualify.
+  //
+  // Entries written before the creator was recorded can't be attributed, so
+  // they're left to the database lookup below, which is creator-scoped and
+  // authoritative. That can hide a legacy launch that never synced; showing
+  // someone else's launch as yours is the worse of the two errors.
   for (const handle of Object.keys(local)) {
     const entry = local[handle]!;
-    byHandle.set(
+    if (typeof entry === "string" || entry.creator !== creator) continue;
+    byHandle.set(handle, {
       handle,
-      typeof entry === "string"
-        ? { handle, mint: entry }
-        : { handle, mint: entry.mint, name: entry.name, symbol: entry.symbol, image: entry.image },
-    );
+      mint: entry.mint,
+      name: entry.name,
+      symbol: entry.symbol,
+      image: entry.image,
+    });
   }
   for (const t of await fetchCreatedFromDb(creator)) {
     byHandle.set(t.handle, {

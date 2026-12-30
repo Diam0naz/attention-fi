@@ -37,7 +37,7 @@ const { PublicKey, Keypair, Connection, Transaction, TransactionInstruction, Sys
 type Pubkey = InstanceType<typeof PublicKey>;
 
 const MPL_CORE_ID = new PublicKey("CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d");
-const PROGRAM_ID = new PublicKey("8fQW2JbfNytdjJ7LR8dvKWMUtpeQPRqxAa3JZvBLsVVc");
+const PROGRAM_ID = new PublicKey("2trJGYM8SWKjgpLcSeybHWPALMz2eVr9FyF4nEuhfGm2");
 
 /** mpl-core `Key::AssetV1`. */
 const KEY_ASSET_V1 = 1;
