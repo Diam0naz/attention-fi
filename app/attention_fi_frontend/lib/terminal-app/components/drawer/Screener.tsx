@@ -58,20 +58,20 @@ export function Screener() {
   return (
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 items-center gap-2 border-b border-edge px-2 py-1">
-        <div className="flex items-center rounded border border-edge bg-tinput p-0.5">
+        <div className="flex items-center rounded-full bg-tinput p-0.5">
           {(["all", "gainers", "losers"] as const).map((d) => (
             <button
               key={d}
               type="button"
               className={cn(
-                "rounded-sm px-1.5 py-0.5 text-2xs capitalize transition-colors duration-150",
+                "rounded-full px-1.5 py-0.5 text-2xs transition-colors duration-150",
                 d === direction
-                  ? "bg-tacc-muted text-tacc"
+                  ? "bg-hi text-canvas"
                   : "text-mid hover:bg-hover hover:text-hi",
               )}
               onClick={() => setDirection(d)}
             >
-              {d}
+              {d === "all" ? "All" : d === "gainers" ? "Gainers" : "Losers"}
             </button>
           ))}
         </div>
@@ -82,7 +82,7 @@ export function Screener() {
             value={minVolume}
             step={500_000}
             min={0}
-            className="num h-5 w-24 rounded border border-edge bg-tinput px-1 text-right text-2xs text-hi transition-colors duration-150 focus:border-focus focus:outline-none"
+            className="num h-5 w-24 rounded-sm bg-tinput px-1 text-right text-2xs text-hi transition-colors duration-150 focus:border-focus focus:outline-none"
             onChange={(e) => setMinVolume(parseFloat(e.target.value) || 0)}
           />
         </label>

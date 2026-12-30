@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { fetchAllCurves, fetchGlobal, marketCapSol, spotPriceSol, type CurveState } from "@/lib/solana/curve";
+import { fetchAllCurves, fetchGlobal, LAMPORTS_PER_SOL, marketCapSol, spotPriceSol, type CurveState } from "@/lib/solana/curve";
 import { getReadonlyProgram } from "@/lib/solana/program";
 import { allTokenHandles, handleToMint, launchedMeta } from "@/lib/solana/registry";
 import { solUsd } from "@/lib/solana/sol-usd";
@@ -24,6 +24,12 @@ export interface IndexedToken extends Token {
   spotSol?: number;
   /** mint address (live entries only) */
   mint?: string;
+  /** SOL raised on the curve so far (live entries only) */
+  raisedSol?: number;
+  /** SOL the curve closes at (live entries only) */
+  graduationSol?: number;
+  /** true once the curve has filled and closed (live entries only) */
+  graduated?: boolean;
   /**
    * Where this entry's mindshare came from. "engine" means a simulated value
    * for an illustrative handle; anything else was measured from a real social
@@ -100,8 +106,14 @@ async function fetchMindshareMap(): Promise<Map<string, MindshareEntry>> {
 function buildIndex(
   curves: CurveState[],
   decimals: number,
+  graduationSol: number,
   mindshareMap: Map<string, MindshareEntry>,
 ): IndexState {
+  const progress = (curve: CurveState) => ({
+    raisedSol: Number(curve.realSolReserves) / LAMPORTS_PER_SOL,
+    graduationSol,
+    graduated: curve.complete,
+  });
   const mintToHandle = new Map<string, string>();
   for (const handle of allTokenHandles()) {
     const mint = handleToMint(handle);
@@ -129,6 +141,7 @@ function buildIndex(
       ...base,
       live: true,
       mint: curve.mint,
+      ...progress(curve),
       spotSol: spotPriceSol(curve, decimals),
       marketCap: Math.max(1, Math.round(marketCapSol(curve, decimals) * solUsd())),
       tier: TIER_BY_INDEX[curve.tier] ?? base.tier,
@@ -154,6 +167,7 @@ function buildIndex(
       image: meta?.image,
       live: true,
       mint: curve.mint,
+      ...progress(curve),
       spotSol: spotPriceSol(curve, decimals),
     });
   }
@@ -194,7 +208,12 @@ export function fetchTokenIndex(force = false): Promise<IndexState> {
     // Rebuild when either source has data — live attention should upgrade the
     // feed even before any token is launched on-chain.
     if (curves.length > 0 || mindshareMap.size > 0) {
-      cache = buildIndex(curves, global?.tokenDecimals ?? 6, mindshareMap);
+      cache = buildIndex(
+        curves,
+        global?.tokenDecimals ?? 6,
+        Number(global?.graduationSol ?? 85_000_000_000n) / LAMPORTS_PER_SOL,
+        mindshareMap,
+      );
       for (const cb of listeners) cb(cache);
     }
     return cache;

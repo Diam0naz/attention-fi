@@ -39,14 +39,14 @@ export function NftView() {
       <div className="flex min-h-screen flex-col">
         <TopBar />
         <div className="flex flex-1 items-center justify-center px-5">
-          <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-8 text-center">
-            <div className="text-[15px] font-bold">Connect a wallet to manage NFTs</div>
-            <p className="mx-auto mt-2 max-w-xs text-[12px] leading-relaxed text-[#6B6B6B]">
+          <div className="bg-surface p-8 text-center">
+            <div className="text-[18px] font-semibold">Connect a wallet to manage NFTs</div>
+            <p className="mx-auto mt-2 max-w-xs text-[14px] leading-relaxed text-dim">
               Verification, perks, fee-share genesis NFTs, and 1-of-1 auctions live here.
             </p>
             <button
               onClick={() => setWalletOpen(true)}
-              className="mt-5 rounded-sm bg-signal px-6 py-2.5 font-mono text-[12px] font-bold text-[#0A0A0A]"
+              className="mt-5 rounded-full bg-signal px-6 py-2.5 text-[14px] font-semibold text-matte"
             >
               Connect Wallet
             </button>
@@ -65,7 +65,7 @@ export function NftView() {
       href: "/nft/verification",
       icon: <Lock className="h-4 w-4" />,
       title: "Verification",
-      tag: "SOULBOUND",
+      tag: "Soulbound",
       // "Checking…" rather than "Not verified" until the read lands — the
       // latter is a claim about the wallet, and it would be wrong half a
       // second later for anyone who is verified.
@@ -76,7 +76,7 @@ export function NftView() {
       href: "/nft/perk",
       icon: <TrendingUp className="h-4 w-4" />,
       title: "Perk NFT",
-      tag: "UPGRADEABLE",
+      tag: "Upgradeable",
       status: loadingPortfolio
         ? "Checking…"
         : level > 0
@@ -88,7 +88,7 @@ export function NftView() {
       href: "/nft/genesis",
       icon: <Gift className="h-4 w-4" />,
       title: "Genesis (fee-share)",
-      tag: "TRANSFERABLE",
+      tag: "Transferable",
       status: loadingPortfolio ? "Checking…" : genesisCount ? `${genesisCount} held` : "None held",
       ok: genesisCount > 0,
     },
@@ -96,7 +96,7 @@ export function NftView() {
       href: "/nft/runs",
       icon: <Rocket className="h-4 w-4" />,
       title: "Genesis runs",
-      tag: "FIXED PRICE",
+      tag: "Fixed price",
       status: "Open a run or buy a unit",
       ok: false,
     },
@@ -104,7 +104,7 @@ export function NftView() {
       href: "/nft/auctions",
       icon: <Gavel className="h-4 w-4" />,
       title: "1-of-1 auctions",
-      tag: "DUTCH",
+      tag: "Dutch",
       status: "Browse & list",
       ok: false,
     },
@@ -112,7 +112,7 @@ export function NftView() {
       href: "/nft/collectibles",
       icon: <Boxes className="h-4 w-4" />,
       title: "Collectibles",
-      tag: "BURNABLE",
+      tag: "Burnable",
       status: "Review & clear out",
       ok: false,
     },
@@ -120,7 +120,7 @@ export function NftView() {
       href: "/nft/collections",
       icon: <Layers className="h-4 w-4" />,
       title: "Collections",
-      tag: "GROUPED",
+      tag: "Grouped",
       status: "Create & organise",
       ok: false,
     },
@@ -133,15 +133,15 @@ export function NftView() {
       <div className="mx-auto w-full max-w-4xl flex-1 px-5 py-7">
         <div className="flex items-start gap-4">
           <div>
-            <h1 className="text-[18px] font-bold">NFTs</h1>
-            <p className="mt-1 max-w-lg text-[12px] leading-relaxed text-[#6B6B6B]">
+            <h1 className="text-[18px] font-semibold">NFTs</h1>
+            <p className="mt-1 max-w-lg text-[14px] leading-relaxed text-dim">
               Four on-chain roles: a soulbound verification credential, upgradeable trading perks,
               fee-share genesis NFTs, and 1-of-1 asset auctions.
             </p>
           </div>
           <Link
             href="/nft/create"
-            className="ml-auto shrink-0 whitespace-nowrap rounded-sm bg-signal px-4 py-2 font-mono text-[11px] font-bold text-[#0A0A0A]"
+            className="ml-auto shrink-0 whitespace-nowrap rounded-full bg-signal px-4 py-2 text-[14px] font-semibold text-matte"
           >
             + Create
           </Link>
@@ -149,15 +149,15 @@ export function NftView() {
 
         {/* your collection — the actually-issued NFTs */}
         <div className="mt-6">
-          <h2 className="text-[14px] font-bold">Your collection</h2>
+          <h2 className="text-[16px] font-semibold">Your collection</h2>
           {owned.status === "loading" ? (
             <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {Array.from({ length: 4 }, (_, i) => (
-                <div key={i} className="aspect-3/4 animate-pulse rounded-sm bg-white/4" />
+                <div key={i} className="aspect-3/4 animate-pulse rounded-sm bg-raised" />
               ))}
             </div>
           ) : owned.status === "error" ? (
-            <p className="mt-2 text-[12px] text-noise">
+            <p className="mt-2 text-[14px] text-noise">
               Couldn&apos;t reach the chain to load your NFTs — check your connection and reload.
             </p>
           ) : collection.length > 0 ? (
@@ -167,34 +167,34 @@ export function NftView() {
               ))}
             </div>
           ) : (
-            <p className="mt-2 text-[12px] text-[#6B6B6B]">
+            <p className="mt-2 text-[14px] text-dim">
               You don&apos;t hold any AttentionFi NFTs yet — open a role below to mint your first.
             </p>
           )}
         </div>
 
         {/* manage — each card opens a dedicated management screen */}
-        <h2 className="mt-9 text-[14px] font-bold">Manage</h2>
+        <h2 className="mt-9 text-[16px] font-semibold">Manage</h2>
         <div className="mt-3 grid gap-3 md:grid-cols-2">
           {manage.map((c) => (
             <Link
               key={c.href}
               href={c.href}
-              className="group flex items-center gap-3 rounded-sm border border-white/[0.08] bg-[#0f1620] p-4 transition-colors hover:border-signal/30"
+              className="group flex items-center gap-3 bg-surface p-4 transition-colors hover:border-signal/30"
             >
               <span className="text-signal">{c.icon}</span>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-[13px] font-bold">{c.title}</span>
-                  <span className="rounded-full border border-white/15 px-2 py-0.5 font-mono text-[8px] tracking-[0.08em] text-[#6B6B6B]">
+                  <span className="text-[15px] font-semibold">{c.title}</span>
+                  <span className="rounded-full border border-line px-2 py-0.5 text-[13px] text-dim">
                     {c.tag}
                   </span>
                 </div>
-                <div className={cn("mt-0.5 truncate font-mono text-[11px]", c.ok ? "text-signal" : "text-[#6B6B6B]")}>
+                <div className={cn("mt-0.5 truncate text-[14px]", c.ok ? "text-signal" : "text-dim")}>
                   {c.status}
                 </div>
               </div>
-              <ChevronRight className="ml-auto h-4 w-4 shrink-0 text-[#4b5563] transition-colors group-hover:text-signal" />
+              <ChevronRight className="ml-auto h-4 w-4 shrink-0 text-dim transition-colors group-hover:text-signal" />
             </Link>
           ))}
         </div>
@@ -210,13 +210,13 @@ export function NftView() {
 /** Breadcrumb only — the wallet chip and Disconnect belong to the global nav. */
 function TopBar() {
   return (
-    <nav className="flex items-center gap-4 border-b border-white/[0.08] px-5 py-3">
-      <Link href="/profile" className="inline-flex items-center gap-1.5 text-[#6B6B6B] hover:text-[#F5F4F0]">
+    <nav className="flex items-center gap-4 border-b border-line px-5 py-3">
+      <Link href="/profile" className="inline-flex items-center gap-1.5 text-dim hover:text-ink">
         <ArrowLeft className="h-3.5 w-3.5" />
-        <span className="font-mono text-[11px]">Profile</span>
+        <span className="text-[14px]">Profile</span>
       </Link>
-      <span className="text-[#4b5563]">/</span>
-      <span className="font-mono text-[12px]">NFTs</span>
+      <span className="text-dim">/</span>
+      <span className="text-[14px]">NFTs</span>
     </nav>
   );
 }

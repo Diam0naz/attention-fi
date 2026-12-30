@@ -2,64 +2,58 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, BadgeCheck, ExternalLink } from "lucide-react";
+import { BadgeCheck } from "lucide-react";
+import { PublicKey } from "@solana/web3.js";
 import { cn } from "@/lib/utils";
 import { type TokenDetail } from "@/lib/mock-data";
-import { X_URL } from "@/lib/config";
-import { PriceChart } from "@/components/token/price-chart";
-import { MindshareView } from "@/components/token/mindshare-view";
-import { OnchainMindshare } from "@/components/token/onchain-mindshare";
-import { RiskDisclaimer } from "@/components/ui/risk-disclaimer";
-import { DisavowBanner } from "@/components/token/disavow-banner";
+import { shortKey, signed, usd } from "@/lib/format";
+import { POINTS_PER_DAY, pointsOver, recorded } from "@/lib/mindshare-history";
+import { useMindshareHistory } from "@/lib/use-mindshare-history";
 import { Avatar } from "@/components/feed/avatar";
 import { Footer } from "@/components/feed/footer";
-import { WalletConnectModal } from "@/components/wallet/wallet-connect-modal";
-import { PublicKey } from "@solana/web3.js";
-import { useWallet } from "@/components/wallet/wallet-provider";
-import { useLiveTokenDetail } from "@/components/token/use-live-token";
-import { MindshareSourceBadge } from "@/components/feed/mindshare-source";
+import { isMeasured, MindshareDot, sourceTitle } from "@/components/feed/mindshare-source";
+import { PriceChart } from "@/components/token/price-chart";
+import { TokenCharts } from "@/components/token/token-charts";
+import { Ticket, type Side } from "@/components/token/ticket";
+import { Mentions } from "@/components/token/mentions";
+import { OnchainMindshare } from "@/components/token/onchain-mindshare";
+import { DisavowBanner } from "@/components/token/disavow-banner";
 import { AuctionPanel } from "@/components/token/auction-panel";
-import { RefreshButton } from "@/components/ui/refresh-button";
-import { Notice } from "@/components/ui/notice";
 import { ConvictionPanel } from "@/components/token/conviction-panel";
 import { RevenuePanel } from "@/components/token/revenue-panel";
+import { useLiveTokenDetail } from "@/components/token/use-live-token";
+import { MarketingPanel } from "@/components/marketing/marketing-panel";
+import { buttonVariants } from "@/components/ui/button";
+import { Figure, Rolling, RollingUsd } from "@/components/ui/figure";
+import { Notice } from "@/components/ui/notice";
+import { RefreshButton } from "@/components/ui/refresh-button";
+import { RiskDisclaimer } from "@/components/ui/risk-disclaimer";
+import { WalletConnectModal } from "@/components/wallet/wallet-connect-modal";
+import { useWallet } from "@/components/wallet/wallet-provider";
+import { type TxState } from "@/components/wallet/tx-status";
 import { useTokenIndex } from "@/lib/token-index";
 import { useProgram } from "@/lib/solana/use-program";
 import { useSolBalance } from "@/lib/solana/use-sol-balance";
-import { useSolUsd } from "@/lib/solana/sol-usd";
 import { useTokenBalance } from "@/lib/solana/use-token-balance";
 import { handleToMint } from "@/lib/solana/registry";
 import { useVenue } from "@/lib/solana/use-venue";
 import { mechanismInScope, SCOPE } from "@/lib/scope";
-import { MarketingPanel } from "@/components/marketing/marketing-panel";
-import { useTokenHolders, useTokenTrades } from "@/lib/solana/use-token-activity";
-import {
-  graduateToken,
-  graduationOutlook,
-  tradeOnVenue,
-  venueQuote,
-  venueSpot,
-} from "@/lib/solana/venue";
+import { useTokenHolders, useTokenTrades, type TradeRow } from "@/lib/solana/use-token-activity";
+import type { HolderRow } from "@/lib/solana/holders";
+import { graduateToken, graduationOutlook, tradeOnVenue, venueQuote } from "@/lib/solana/venue";
 import { explorerTx } from "@/lib/solana/config";
-import { TxStatus, type TxState } from "@/components/wallet/tx-status";
 
-const TABS = ["chart", "trades", "holders", "about"] as const;
+const TABS = ["Trades", "Holders", "Attention", "Campaigns", "About"] as const;
 type Tab = (typeof TABS)[number];
 
-/** Compact "how long ago", from a block time. Null block times read as "—". */
+/** Compact "how long ago", from a block time. */
 function sinceLabel(blockTime: number | null): string {
-  if (!blockTime) return "—";
+  if (!blockTime) return "Unknown";
   const s = Math.max(0, Math.floor(Date.now() / 1000) - blockTime);
   if (s < 60) return `${s}s`;
   if (s < 3600) return `${Math.floor(s / 60)}m`;
   if (s < 86_400) return `${Math.floor(s / 3600)}h`;
   return `${Math.floor(s / 86_400)}d`;
-}
-
-function usd(n: number): string {
-  if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `$${Math.round(n / 1_000)}K`;
-  return `$${n}`;
 }
 
 export function TokenDetailTerminal({ token: tokenProp }: { token: TokenDetail }) {
@@ -68,7 +62,6 @@ export function TokenDetailTerminal({ token: tokenProp }: { token: TokenDetail }
   const { connected, address } = useWallet();
   const program = useProgram();
   const solBalance = useSolBalance();
-  const solUsdRate = useSolUsd();
   const mintKey = handleToMint(token.handle);
   const tokenMint = mintKey?.toBase58() ?? "";
   // Which venue is live decides both the quote and where the order goes.
@@ -81,17 +74,18 @@ export function TokenDetailTerminal({ token: tokenProp }: { token: TokenDetail }
   } = useVenue(mintKey);
   // How many of THIS token the wallet holds (null when none / unregistered).
   const heldTokens = useTokenBalance(tokenMint);
-  // Real wallet SOL when connected; mock as a preview fallback.
-  const walletSol = solBalance ?? token.balanceSol;
-  const [side, setSide] = useState<"buy" | "sell">("buy");
+  const [side, setSide] = useState<Side>("buy");
   const [amount, setAmount] = useState("");
   const [walletOpen, setWalletOpen] = useState(false);
   const [tx, setTx] = useState<TxState | null>(null);
   const [txSig, setTxSig] = useState<string | null>(null);
   const [txErr, setTxErr] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("chart");
-  // 1a "Trading Terminal" (data-dense) vs 1b "Mindshare-First" (social proof).
-  const [view, setView] = useState<"terminal" | "mindshare">("terminal");
+  const [tab, setTab] = useState<Tab>("Trades");
+
+  const { data: history } = useMindshareHistory();
+  const attention = history?.series.find((h) => h.handle === token.handle.toLowerCase());
+  const line = recorded(attention);
+  const today = line.length > POINTS_PER_DAY ? pointsOver(line, line.length - 1, 1) : null;
 
   // Take mindshare from the shared index rather than the static catalog, so the
   // number and its measured/simulated label always describe the same thing.
@@ -100,7 +94,15 @@ export function TokenDetailTerminal({ token: tokenProp }: { token: TokenDetail }
     () => indexed.find((t) => t.handle.toLowerCase() === token.handle.toLowerCase()),
     [indexed, token.handle],
   );
-  const mindshareValue = indexEntry?.mindshare ?? token.mindshare;
+  const mindshareValue = line[line.length - 1] ?? indexEntry?.mindshare ?? token.mindshare;
+  const mindshareSource = attention?.source ?? indexEntry?.mindshareSource;
+  const vertical = indexEntry?.vertical ?? token.vertical;
+  // Place among accounts whose share comes from the same kind of source.
+  const place =
+    1 +
+    (history?.series ?? []).filter(
+      (s) => isMeasured(s.source) === isMeasured(mindshareSource) && (s.values[s.values.length - 1] ?? 0) > mindshareValue,
+    ).length;
 
   // Real activity, from the indexer and the token's own accounts. Both used to
   // be generated from a hash of the handle — stable across reloads, plausibly
@@ -112,33 +114,10 @@ export function TokenDetailTerminal({ token: tokenProp }: { token: TokenDetail }
     loaded: holdersLoaded,
   } = useTokenHolders(tokenMint, { creator: venue?.curve?.creator ?? null, viewer: address });
 
-  const up = token.delta24h >= 0;
-  // Mock fallback for catalog tokens that aren't on-chain; the live figure
-  // below comes from the curve's own reserves once a venue resolves.
-  const gradPct = Math.min(100, Math.round((token.raisedUsd / token.targetUsd) * 100));
-  // Every mechanism now has its own panel, so this one is only ever reached for
-  // a bonding curve (or a catalog token that isn't launched yet) — it
-  // implements the constant-product buy/sell and nothing else.
-  const MECH_LABEL: Record<NonNullable<TokenDetail["mechanism"]>, string> = {
-    bonding: "Bonding curve · constant-product",
-    conviction: "Conviction curve · time-locked",
-    dutch: "Dutch auction · descending price",
-    revenue: "Revenue share · fixed price",
-  };
-  const mechLabel = token.mechanism ? MECH_LABEL[token.mechanism] : MECH_LABEL.bonding;
   const amt = parseFloat(amount) || 0;
-  // Quote from the venue that will actually fill the order. The market-cap
-  // estimate below is the fallback for catalog tokens that aren't on-chain at
-  // all; using it for a live token would price a trade against a number derived
-  // from a different source than the one executing it.
-  const fallbackPriceSol = token.marketCap / solUsdRate / 1_000_000_000;
-  const receive = venue
-    ? venueQuote(venue, side, amt, venueDecimals, feeBps)
-    : side === "buy"
-      ? fallbackPriceSol > 0
-        ? amt / fallbackPriceSol
-        : 0
-      : amt * fallbackPriceSol;
+  // Quoted from the venue that will actually fill the order. With no venue
+  // there is no order, so there is nothing to estimate.
+  const receive = venue ? venueQuote(venue, side, amt, venueDecimals, feeBps) : 0;
   // Between completion and migration the token trades nowhere — the curve
   // refuses and the pool doesn't exist yet.
   const stranded = venue?.kind === "stranded";
@@ -150,7 +129,7 @@ export function TokenDetailTerminal({ token: tokenProp }: { token: TokenDetail }
       : null;
   const wouldGraduate = side === "buy" && !stranded && outlook?.crosses === true;
   // Balance for the active side: SOL when buying, token holdings when selling.
-  const sideBalance = side === "buy" ? walletSol : heldTokens ?? 0;
+  const sideBalance = side === "buy" ? (solBalance ?? 0) : (heldTokens ?? 0);
   const balLoading = connected && (side === "buy" ? solBalance == null : heldTokens == null);
 
   async function submit() {
@@ -162,9 +141,9 @@ export function TokenDetailTerminal({ token: tokenProp }: { token: TokenDetail }
     setTxSig(null);
     setTxErr(null);
 
-    // Mock path for tokens that aren't on-chain (or no signer available).
     if (!program || !mint || !address) {
-      setTimeout(() => setTx("confirmed"), 1600);
+      setTxErr("Your wallet isn't ready to sign. Reconnect it and try again.");
+      setTx("failed");
       return;
     }
 
@@ -202,596 +181,327 @@ export function TokenDetailTerminal({ token: tokenProp }: { token: TokenDetail }
     }
   }
 
+  const launched = mintKey !== null;
+  const graduated = venue?.kind === "pool";
+  const wallets = holders.filter((h) => h.tag !== "curve" && h.tag !== "pool" && h.tag !== "others").length;
+  const tabs = TABS.filter((t) => t !== "Campaigns" || (SCOPE.marketing && venue?.curve && tokenMint));
+
   return (
-    <div className="flex min-h-screen flex-col bg-[#0A0A0A] text-[#F5F4F0]">
-      {/* top bar */}
-      <nav className="flex items-center gap-4 border-b border-white/[0.08] px-5 py-3">
-        <Link href="/" className="inline-flex items-center gap-1.5 text-[#6B6B6B] hover:text-[#F5F4F0]">
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span className="font-mono text-[11px]">Feed</span>
-        </Link>
-        <span className="text-[#4b5563]">/</span>
-        <span className="font-mono text-[12px]">@{token.handle}</span>
-        <div className="ml-auto flex items-center gap-3">
-          <RefreshButton onRefresh={refresh} label="" />
-          <span
-            className={cn(
-              "rounded-sm px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-wide",
-              source === "onchain"
-                ? "bg-signal/15 text-signal"
-                : "border border-white/10 text-[#6B6B6B]",
-            )}
-            title={source === "onchain" ? "Live on-chain data" : "Preview — mock data until the token is on-chain"}
-          >
-            {source === "onchain" ? "● LIVE" : "PREVIEW"}
-          </span>
-          <Link
-            href={`/terminal?symbol=${token.handle}`}
-            title="Open in the pro terminal: full chart, indicators, order book"
-            className="hidden items-center gap-1 rounded-sm border border-white/10 px-2 py-1 font-mono text-[10px] font-bold text-[#9aa4af] transition-colors hover:border-signal/40 hover:text-signal sm:inline-flex"
-          >
-            TERMINAL ↗
-          </Link>
-          <span className="hidden font-mono text-[10px] text-[#6B6B6B] sm:inline">
-            SOL/USD ${solUsdRate.toFixed(2)}
-          </span>
-          {/* No wallet control here. The global nav carries the address and the
-              disconnect menu one row above, and repeating them put two copies
-              of the same state on screen — which on a phone pushed this row
-              wide enough to overflow. The trade panel still opens the connect
-              modal on demand, so nothing is lost by not restating it. */}
-        </div>
-      </nav>
+    <div>
+      <main className="px-4 pb-10 lg:px-6.5 lg:pt-6.5">
+        {/* Before anything about price. A raw TokenDisavowed at the moment of
+            signing is the worst place to learn this. */}
+        <DisavowBanner mint={mintKey?.toBase58() ?? null} />
 
-      <div className="grid flex-1 lg:grid-cols-[1fr_380px]">
-        {/* left: chart + info */}
-        <div className="border-white/[0.08] p-5 sm:p-7 lg:border-r">
-          {/* Before anything about price. A raw TokenDisavowed at the moment of
-              signing is the worst place to learn this. */}
-          <DisavowBanner mint={handleToMint(token.handle)?.toBase58() ?? null} />
-
-          {/* Graduation status, live from the curve where there is one. The
-              three states are genuinely different and used to collapse into
-              one optimistic banner. */}
-          {venue?.kind === "pool" ? (
-            <div className="mb-4 flex items-center gap-3 rounded-sm border border-white/[0.1] bg-white/[0.03] px-3.5 py-2.5">
-              <span className="text-[14px]">🎓</span>
-              <span className="flex-1 text-[12px]">
-                ${token.symbol} has graduated. It trades on its own AMM pool now
-                — the bonding curve is closed for good.
-              </span>
-            </div>
-          ) : stranded ? (
-            <div className="mb-4 flex items-center gap-3 rounded-sm border border-noise/40 bg-noise/[0.07] px-3.5 py-2.5">
-              <span className="text-[14px]">⏳</span>
-              <span className="flex-1 text-[12px]">
-                ${token.symbol} graduated but hasn&apos;t been migrated yet, so
-                it can&apos;t be traded at all until someone runs it. Anyone
-                can — the panel on the right has the button.
-              </span>
-            </div>
-          ) : (outlook ? outlook.progress < 1 : gradPct < 100) ? (
-            <div className="mb-4 flex items-center gap-3 rounded-sm border border-signal/30 bg-signal/[0.07] px-3.5 py-2.5">
-              <span className="text-[14px]">🎓</span>
-              <span className="flex-1 text-[12px]">
-                ${token.symbol} is{" "}
-                <span className="font-bold text-signal">
-                  {outlook ? Math.round(outlook.progress * 100) : gradPct}% to graduation
+        <header className="mb-6 flex flex-wrap items-end gap-x-10 gap-y-3">
+          <h1 className="flex flex-[1_1_320px] items-center gap-4 text-[clamp(38px,5.6vw,78px)] font-[640] tracking-[-0.035em] [overflow-wrap:anywhere]">
+            {token.image && <Avatar handle={token.handle} image={token.image} className="size-[0.95em]" />}
+            {token.handle}
+          </h1>
+          <div className="flex flex-wrap gap-x-9 gap-y-3.5">
+            <Figure
+              value={<Rolling value={mindshareValue} decimals={2} suffix="%" className="text-signal" />}
+              label={
+                <span className="flex items-center gap-2" title={sourceTitle(mindshareSource)}>
+                  <MindshareDot source={mindshareSource} />
+                  {isMeasured(mindshareSource) ? "of attention" : "of attention, simulated"}
+                  {today !== null && `, ${signed(today, 2)} today`}
                 </span>
-                .{" "}
-                {outlook
-                  ? `Another ${outlook.remainingSol.toFixed(2)} SOL of buying completes the curve and closes it permanently.`
-                  : "The next buys migrate liquidity to a native AMM."}
-              </span>
-              <span className="whitespace-nowrap font-mono text-[10px] text-signal">
-                {outlook
-                  ? `${outlook.reservesSol.toFixed(1)} / ${outlook.thresholdSol.toFixed(0)} SOL`
-                  : `${usd(token.raisedUsd)} / ${usd(token.targetUsd)}`}
-              </span>
-            </div>
-          ) : null}
-
-          {/* header */}
-          <div className="flex items-center gap-3">
-            <Avatar handle={token.handle} image={token.image} className="h-12 w-12" />
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="text-[20px] font-bold">@{token.handle}</span>
-                {token.verified && <BadgeCheck className="h-4 w-4 text-signal" />}
-                <span className="rounded-full border border-white/20 px-2 py-0.5 font-mono text-[9px]">
-                  {token.tier.toUpperCase()}
+              }
+            />
+            <Figure
+              value={<RollingUsd value={token.marketCap} className={launched ? undefined : "text-dim"} />}
+              label={source === "onchain" ? "market cap, live" : launched ? "market cap" : "example market cap"}
+            />
+            <Figure
+              value={history ? `#${place}` : "…"}
+              label={
+                <span className="flex items-center gap-1.5">
+                  by share, {vertical}
+                  {token.verified && <BadgeCheck aria-label="Owner verified" className="size-4 text-ink" />}
                 </span>
-              </div>
-              <div className="mt-0.5 text-[12px] text-[#6B6B6B]">
-                {token.name} · {token.vertical}
+              }
+            />
+          </div>
+        </header>
+
+        {/* On a phone: chart, then the order, then everything else. On a wide
+            screen the order sits beside both and stays in view. */}
+        <div className="grid gap-x-6 gap-y-8 lg:grid-cols-[minmax(0,1fr)_316px] xl:grid-cols-[minmax(0,1fr)_348px] xl:gap-x-8.5">
+          <div className="min-w-0 self-start">
+            <PriceChart handle={token.handle} marketCap={token.marketCap} mint={tokenMint || undefined} />
+
+            {/* Beside the price, which is the only place this does any work: at
+                the bottom of a page the buyer never scrolls to, it's worth
+                nothing. */}
+            <div className="mt-4 flex flex-wrap items-start gap-x-8 gap-y-3">
+              <RiskDisclaimer className="max-w-[80ch] flex-[1_1_360px]" />
+              <div className="flex gap-1.5">
+                <RefreshButton onRefresh={refresh} />
+                <Link href={`/terminal?symbol=${token.handle}`} className={buttonVariants({ size: "sm" })}>
+                  Open in terminal
+                </Link>
               </div>
             </div>
-            <div className="ml-auto text-right">
-              <div className="font-mono text-[24px] font-bold sm:text-[26px]">{mindshareValue.toFixed(2)}%</div>
-              <div className="font-mono text-[10px] text-[#6B6B6B]">MINDSHARE · RANK #{token.rank}</div>
-              <MindshareSourceBadge source={indexEntry?.mindshareSource} className="mt-1" />
-            </div>
           </div>
 
-          {/* price */}
-          <div className="mt-5 flex items-baseline gap-3">
-            <span className="font-mono text-[30px] font-bold sm:text-[34px]">{usd(token.marketCap)}</span>
-            <span className={cn("font-mono text-[14px] font-bold", up ? "text-signal" : "text-noise")}>
-              {up ? "+" : ""}
-              {token.delta24h.toFixed(1)}% (24h)
-            </span>
-            <span className="text-[11px] text-[#6B6B6B]">market cap</span>
-          </div>
-
-          {/* Directly under the price, which is where the checklist asks for it
-              and the only place it does any work: the argument it makes — that
-              nothing here promises a return — is worth nothing at the bottom of
-              a page the buyer never scrolls to. */}
-          <RiskDisclaimer className="mt-4 max-w-2xl" />
-
-          {/* view toggle — 1a data-dense terminal vs 1b mindshare-first */}
-          <div className="mt-4 inline-flex rounded-sm border border-white/10 p-0.5">
-            {(["terminal", "mindshare"] as const).map((v) => (
-              <button
-                key={v}
-                onClick={() => setView(v)}
-                className={cn(
-                  "rounded-sm px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.08em] transition-colors",
-                  view === v ? "bg-signal text-[#0A0A0A]" : "text-[#6B6B6B] hover:text-[#F5F4F0]",
-                )}
-              >
-                {v}
-              </button>
-            ))}
-          </div>
-
-          {view === "mindshare" && (
-            <div className="mt-4 flex flex-col gap-4">
-              {/* What the chain knows, beside what the app measures. They
-                  disagree by design — the app's figure is live, the chain's was
-                  written by whoever last cranked the oracle — and only the
-                  latter is something the protocol could act on. */}
-              <OnchainMindshare mint={handleToMint(token.handle)?.toBase58() ?? null} handle={token.handle} />
-              <MindshareView token={token} />
-            </div>
-          )}
-
-          {view === "terminal" && (
-            <>
-          {/* tabs */}
-          <div className="mt-4 flex gap-5 border-b border-white/[0.08] pb-2.5 font-mono text-[11px]">
-            {TABS.map((t) => (
-              <button
-                key={t}
-                onClick={() => setTab(t)}
-                className={cn(
-                  "pb-[9px] uppercase transition-colors",
-                  tab === t
-                    ? "border-b-2 border-signal text-signal"
-                    : "text-[#6B6B6B] hover:text-[#F5F4F0]",
-                )}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-
-          {/* tab content */}
-          <div className="mt-4">
-            {tab === "chart" && (
-              <div className="overflow-hidden rounded-sm border border-white/[0.06] bg-black">
-                <PriceChart handle={token.handle} marketCap={token.marketCap} mint={tokenMint || undefined} />
-              </div>
-            )}
-
-            {tab === "trades" && (
-              <div className="overflow-hidden rounded-sm border border-white/[0.06]">
-                <div className="grid grid-cols-[64px_1fr_1fr_72px] gap-2 bg-white/[0.03] px-3 py-2 font-mono text-[9px] uppercase tracking-[0.08em] text-[#6B6B6B]">
-                  <span>Side</span>
-                  <span className="text-right">SOL</span>
-                  <span className="text-right">Wallet</span>
-                  <span className="text-right">Time</span>
-                </div>
-                {!tradesLoaded ? (
-                  <div className="px-3 py-8 text-center font-mono text-[11px] text-[#6B6B6B]">
-                    Reading recent trades…
-                  </div>
-                ) : trades.length === 0 ? (
-                  // "No trades yet" and "we can't see trades" are different
-                  // facts, and one blank panel for both turns a deployment
-                  // problem into an apparently dead market.
-                  <div className="px-3 py-8 text-center font-mono text-[11px] leading-relaxed text-[#6B6B6B]">
-                    {tradesUnavailable
-                      ? "Trade history isn't available — no indexer is configured for this deployment."
-                      : "No trades yet. Be the first."}
-                  </div>
-                ) : (
-                  trades.map((tr) => (
-                    <a
-                      key={tr.signature}
-                      href={explorerTx(tr.signature)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="grid grid-cols-[64px_1fr_1fr_72px] items-center gap-2 border-t border-white/[0.05] px-3 py-2 font-mono text-[11px] transition-colors hover:bg-white/[0.02]"
-                    >
-                      <span className={cn("font-bold uppercase", tr.side === "buy" ? "text-signal" : "text-noise")}>
-                        {tr.side}
-                        {/* Which venue filled it. After graduation these are
-                            the same market to a trader but a different
-                            instruction on-chain. */}
-                        {tr.onPool && <span className="ml-1 text-[8px] text-[#6B6B6B]">AMM</span>}
-                      </span>
-                      <span className="text-right text-[#F5F4F0]">{tr.sol.toFixed(3)}</span>
-                      <span className="text-right text-[#6B6B6B]">
-                        {tr.wallet ? `${tr.wallet.slice(0, 4)}…${tr.wallet.slice(-4)}` : "—"}
-                      </span>
-                      <span className="text-right text-[#6B6B6B]">{sinceLabel(tr.blockTime)}</span>
-                    </a>
-                  ))
-                )}
-              </div>
-            )}
-
-            {tab === "holders" && (
-              <div className="overflow-hidden rounded-sm border border-white/[0.06]">
-                {!holdersLoaded ? (
-                  <div className="px-3 py-8 text-center font-mono text-[11px] text-[#6B6B6B]">
-                    Reading token accounts…
-                  </div>
-                ) : holders.length === 0 ? (
-                  <div className="px-3 py-8 text-center font-mono text-[11px] text-[#6B6B6B]">
-                    Nobody holds this token yet.
-                  </div>
-                ) : (
-                  <>
-                {holders.map((h) => (
-                  <div
-                    key={h.wallet}
-                    className="flex items-center gap-3 border-t border-white/[0.05] px-3 py-2.5 first:border-t-0 font-mono text-[11px]"
-                  >
-                    <span className="w-6 text-[#4b5563]">{h.rank}</span>
-                    <span className="flex items-center gap-2 text-[#F5F4F0]">
-                      {h.tag === "curve" || h.tag === "pool" || h.tag === "others"
-                        ? h.wallet
-                        : `${h.wallet.slice(0, 4)}…${h.wallet.slice(-4)}`}
-                      {h.tag === "curve" && (
-                        <span className="rounded-sm border border-pulse/40 px-1.5 py-0.5 text-[8px] text-pulse">CURVE</span>
-                      )}
-                      {h.tag === "pool" && (
-                        <span className="rounded-sm border border-pulse/40 px-1.5 py-0.5 text-[8px] text-pulse">AMM</span>
-                      )}
-                      {h.tag === "creator" && (
-                        <span className="rounded-sm border border-signal/40 px-1.5 py-0.5 text-[8px] text-signal">CREATOR</span>
-                      )}
-                      {h.tag === "you" && (
-                        <span className="rounded-sm border border-signal/40 px-1.5 py-0.5 text-[8px] text-signal">YOU</span>
-                      )}
-                    </span>
-                    <div className="ml-auto flex w-32 items-center gap-2">
-                      <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/[0.06]">
-                        <div className="h-full rounded-full bg-signal/70" style={{ width: `${Math.min(100, h.pct)}%` }} />
-                      </div>
-                      <span className="w-10 text-right text-[#9aa4af]">{h.pct.toFixed(1)}%</span>
-                    </div>
-                  </div>
-                ))}
-                {/* The RPC returns the top 20 accounts, so past that we know
-                    the remaining supply but not how many wallets hold it.
-                    Saying so beats inventing a holder count, which is exactly
-                    what the mock's "+2,431 others" did. */}
-                {holdersTruncated && (
-                  <p className="border-t border-white/[0.05] px-3 py-2 font-mono text-[9px] text-[#4b5563]">
-                    Top 20 accounts shown; the rest is aggregated.
-                  </p>
-                )}
-                  </>
-                )}
-              </div>
-            )}
-
-            {tab === "about" && (
-              <div className="rounded-sm border border-white/[0.06] bg-[#0f1620] p-5">
-                <p className="text-[13px] leading-relaxed text-[#9aa4af]">
-                  <span className="font-bold text-[#F5F4F0]">${token.symbol}</span> tokenises the
-                  mindshare of <span className="text-[#F5F4F0]">@{token.handle}</span> — a tradeable
-                  claim on their share of the {token.vertical} conversation. Price is seeded from a
-                  live mindshare oracle and follows a constant-product bonding curve until it
-                  graduates to a native AMM at $69K.
-                </p>
-                <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2.5 font-mono text-[12px]">
-                  {[
-                    ["Symbol", `$${token.symbol}`],
-                    ["Vertical", token.vertical],
-                    ["Mechanism", "Bonding curve"],
-                    ["Total supply", "1,000,000,000"],
-                    ["Graduation", usd(token.targetUsd)],
-                    ["Creator fee", `${(token.creatorFeeBps / 100).toFixed(1)}%`],
-                  ].map(([k, v]) => (
-                    <div key={k} className="flex justify-between border-b border-white/[0.06] pb-2">
-                      <span className="text-[#6B6B6B]">{k}</span>
-                      <span className="text-[#F5F4F0]">{v}</span>
-                    </div>
-                  ))}
-                </dl>
-                <a
-                  href={X_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-4 inline-flex items-center gap-1.5 font-mono text-[11px] text-signal hover:underline"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" /> @{token.handle} on X
-                </a>
-              </div>
-            )}
-          </div>
-            </>
-          )}
-        </div>
-
-        {/* right: order panel — a Dutch auction gets its own controls rather
-            than buy/sell tabs, which would misdescribe what it does. */}
-        <div className="p-5 sm:p-7">
-          {token.mechanism && !mechanismInScope(token.mechanism) ? (
-            // Launched before the scope was narrowed (lib/scope.ts). Its panel
-            // stays in the code but isn't offered, so nothing here can send one
-            // of that mechanism's instructions.
-            <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-4">
-              <div className="text-[13px] font-bold">{mechLabel}</div>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-[#9aa4af]">
-                This token uses a launch mechanism that isn&apos;t available in this
-                version of AttentionFi, so it can&apos;t be traded here.
-              </p>
-            </div>
-          ) : token.mechanism === "dutch" ? (
-            <AuctionPanel mint={tokenMint} symbol={token.symbol} />
-          ) : token.mechanism === "conviction" ? (
-            <ConvictionPanel mint={tokenMint} symbol={token.symbol} />
-          ) : token.mechanism === "revenue" ? (
-            <RevenuePanel mint={tokenMint} symbol={token.symbol} />
-          ) : (
-          <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-4">
-            {/* A token that has completed but not migrated trades nowhere. The
-                buy/sell controls stay visible but disabled, because hiding them
-                would read as "this token is gone" rather than "one step is
-                outstanding, and you can take it". */}
-            {stranded && (
-              <div className="mb-3">
-                <Notice tone="caution" title="Awaiting migration">
-                  ${token.symbol} hit its graduation threshold, so the bonding
-                  curve has stopped trading — and its AMM pool hasn&apos;t been
-                  created yet, so nothing has picked it up. Until the migration
-                  runs it can&apos;t be bought or sold. Anyone can run it: it
-                  moves the curve&apos;s SOL and remaining tokens into the pool,
-                  takes no cut, and doesn&apos;t need the creator.
+          <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <div className="lg:sticky lg:top-5">
+              {token.mechanism && !mechanismInScope(token.mechanism) ? (
+                // Launched before the scope was narrowed (lib/scope.ts). Its panel
+                // stays in the code but isn't offered, so nothing here can send one
+                // of that mechanism's instructions.
+                <Notice title="Can't be traded here">
+                  This token was launched with a mechanism that isn’t available in this version of AttentionFi.
                 </Notice>
-                <button
-                  onClick={migrate}
-                  className="mt-2 w-full rounded-sm bg-signal py-2 font-mono text-[11px] font-bold tracking-wide text-[#0A0A0A]"
-                >
-                  {connected ? "RUN MIGRATION" : "CONNECT TO MIGRATE"}
-                </button>
-              </div>
-            )}
+              ) : token.mechanism === "dutch" ? (
+                <AuctionPanel mint={tokenMint} symbol={token.symbol} />
+              ) : token.mechanism === "conviction" ? (
+                <ConvictionPanel mint={tokenMint} symbol={token.symbol} />
+              ) : token.mechanism === "revenue" ? (
+                <RevenuePanel mint={tokenMint} symbol={token.symbol} />
+              ) : (
+                <Ticket
+                  symbol={token.symbol}
+                  handle={token.handle}
+                  launched={launched}
+                  venue={venue}
+                  decimals={venueDecimals}
+                  feeBps={feeBps}
+                  outlook={outlook}
+                  wouldGraduate={wouldGraduate}
+                  side={side}
+                  onSide={(next) => {
+                    setSide(next);
+                    // The two sides are in different units, so an amount typed for
+                    // one means nothing on the other.
+                    setAmount("");
+                  }}
+                  amount={amount}
+                  onAmount={setAmount}
+                  balance={sideBalance}
+                  balanceLoading={balLoading}
+                  receive={receive}
+                  connected={connected}
+                  tx={tx}
+                  txSig={txSig}
+                  txErr={txErr}
+                  onDismissTx={() => setTx(null)}
+                  onSubmit={() => void submit()}
+                  onMigrate={() => void migrate()}
+                />
+              )}
+            </div>
+          </div>
 
-            {/* buy/sell toggle */}
-            <div className="grid grid-cols-2 gap-1 rounded-sm bg-white/[0.04] p-1">
-              {(["buy", "sell"] as const).map((s) => (
+          <div className="min-w-0 self-start">
+            <TokenCharts handle={token.handle} mint={tokenMint} graduated={graduated} outlook={outlook} />
+
+            <div role="tablist" aria-label="Details" className="af-scrollbar-x mt-10 flex gap-6.5 overflow-x-auto">
+              {tabs.map((t) => (
                 <button
-                  key={s}
-                  onClick={() => setSide(s)}
+                  key={t}
+                  role="tab"
+                  type="button"
+                  aria-selected={tab === t}
+                  onClick={() => setTab(t)}
                   className={cn(
-                    "rounded-sm py-2 font-mono text-[11px] font-bold uppercase tracking-wide transition-colors",
-                    side === s
-                      ? s === "buy"
-                        ? "bg-signal text-[#0A0A0A]"
-                        : "bg-noise text-[#0A0A0A]"
-                      : "text-[#6B6B6B] hover:text-[#F5F4F0]",
+                    "min-h-11 text-[20px] font-semibold font-stretch-[108%] transition-colors",
+                    tab === t ? "text-ink" : "text-[#8a8a86] hover:text-ink",
                   )}
                 >
-                  {s}
+                  {t}
                 </button>
               ))}
             </div>
 
-            {/* amount */}
-            <div className="mt-3 rounded-sm border border-white/[0.08] bg-[#12181f] p-3">
-              <div className="flex justify-between font-mono text-[10px] text-[#6B6B6B]">
-                <span>AMOUNT</span>
-                <span>
-                  BAL:{" "}
-                  {balLoading
-                    ? "…"
-                    : side === "buy"
-                      ? `${walletSol.toFixed(2)} SOL`
-                      : `${sideBalance.toLocaleString(undefined, { maximumFractionDigits: 0 })} ${token.symbol}`}
-                </span>
-              </div>
-              <div className="mt-2 flex items-baseline gap-1.5">
-                <input
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
-                  placeholder="0.00"
-                  inputMode="decimal"
-                  className="w-full bg-transparent font-mono text-[24px] font-bold outline-none placeholder:text-[#4b5563]"
+            <div role="tabpanel" aria-label={tab} className="mt-2">
+              {tab === "Trades" && (
+                <TradeTable
+                  trades={trades}
+                  empty={
+                    !tradesLoaded
+                      ? "Reading recent trades…"
+                      : tradesUnavailable && launched
+                        ? // "No trades yet" and "we can't see trades" are
+                          // different facts, and one blank panel for both turns
+                          // a deployment problem into a dead market.
+                          "Trade history isn’t available on this deployment."
+                        : launched
+                          ? "No trades yet. Yours could be the first."
+                          : "No token yet, so nothing has traded."
+                  }
                 />
-                <span className="text-[12px] text-[#6B6B6B]">{side === "buy" ? "SOL" : token.symbol}</span>
-              </div>
-              <div className="mt-2.5 flex gap-1.5">
-                {(["25%", "50%", "MAX"] as const).map((q) => (
-                  <button
-                    key={q}
-                    onClick={() => {
-                      const frac = q === "MAX" ? 1 : parseInt(q) / 100;
-                      setAmount(
-                        side === "buy"
-                          ? (sideBalance * frac).toFixed(3)
-                          : String(Math.floor(sideBalance * frac)),
-                      );
-                    }}
-                    className="rounded-sm border border-white/10 px-2 py-1 font-mono text-[9px] text-[#9aa4af] hover:border-white/20"
-                  >
-                    {q}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Spot from the venue that will fill the order. Shown next to the
-                estimate so the gap between them — the cost of size — is legible
-                rather than something the trader has to work out. */}
-            {venue && (
-              <div className="mt-2.5 flex justify-between font-mono text-[10px] text-[#6B6B6B]">
-                <span>Spot</span>
-                <span className="text-[#F5F4F0]">
-                  {venueSpot(venue, venueDecimals).toPrecision(4)} SOL
-                </span>
-              </div>
-            )}
-            <div className="mt-1 flex justify-between font-mono text-[10px] text-[#6B6B6B]">
-              <span>You receive</span>
-              <span className="text-[#F5F4F0]">
-                ≈ {receive.toLocaleString(undefined, { maximumFractionDigits: side === "buy" ? 0 : 4 })}{" "}
-                {side === "buy" ? token.symbol : "SOL"}
-              </span>
-            </div>
-            <div className="mt-1 flex justify-between font-mono text-[10px] text-[#6B6B6B]">
-              <span>Slippage</span>
-              <span className="text-[#F5F4F0]">1.0%</span>
-            </div>
-
-            {/* Live progress toward graduation, from the curve's own real
-                reserves — the same number the program tests. */}
-            {outlook && !stranded && (
-              <div className="mt-2.5">
-                <div className="flex justify-between font-mono text-[10px] text-[#6B6B6B]">
-                  <span>To graduation</span>
-                  <span className="text-[#F5F4F0]">
-                    {outlook.reservesSol.toFixed(2)} / {outlook.thresholdSol.toFixed(0)} SOL
-                  </span>
-                </div>
-                <div className="mt-1 h-1 overflow-hidden rounded-full bg-white/[0.06]">
-                  <div
-                    className={cn("h-full rounded-full", wouldGraduate ? "bg-noise" : "bg-signal")}
-                    style={{ width: `${Math.round(outlook.progress * 100)}%` }}
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Shown before the trade, not after. Crossing the threshold ends
-                trading on the curve inside the same instruction that crosses
-                it, and nothing can move a curve back under the line. */}
-            {wouldGraduate && (
-              <div className="mt-3">
-                <Notice tone="danger" title="This buy would graduate the token">
-                  It takes the curve past {outlook!.thresholdSol.toFixed(0)} SOL, which
-                  completes it. The bonding curve stops accepting trades
-                  immediately — including sells — and stays closed until someone
-                  runs the migration into the AMM pool. That step is
-                  permissionless, so you could run it yourself straight after.
-                  There is no way back to the curve afterwards. Buying{" "}
-                  {outlook!.remainingSol > 0.001
-                    ? `under ${outlook!.remainingSol.toFixed(3)} SOL`
-                    : "less"}{" "}
-                  keeps it trading as it is.
-                </Notice>
-              </div>
-            )}
-
-            <button
-              onClick={submit}
-              disabled={stranded}
-              className={cn(
-                "mt-4 w-full rounded-sm py-3 font-mono text-[13px] font-bold tracking-wide text-[#0A0A0A] disabled:cursor-not-allowed disabled:opacity-40",
-                side === "buy" ? "bg-signal" : "bg-noise",
               )}
-            >
-              {stranded
-                ? "MIGRATION REQUIRED"
-                : !connected
-                  ? "CONNECT TO TRADE"
-                  : wouldGraduate
-                    ? // Naming the consequence on the button itself, so it's
-                      // legible to someone who skims past the notice above.
-                      `BUY & GRADUATE $${token.symbol}`
-                    : `${side.toUpperCase()} $${token.symbol}`}
-            </button>
-            {/* Name the venue that will fill the order, not the one the token
-                launched on — after graduation they're different. */}
-            <div className="mt-2 text-center font-mono text-[10px] text-[#4b5563]">
-              {venue?.kind === "pool" ? "Graduated · constant-product AMM pool" : mechLabel}
-            </div>
-
-            {tx && (
-              <div className="mt-3">
-                <TxStatus
-                  onDismiss={() => setTx(null)}
-                  state={tx}
-                  title={
-                    tx === "pending"
-                      ? "Confirming trade…"
-                      : tx === "confirmed"
-                        ? "Trade confirmed"
-                        : "Trade failed"
-                  }
-                  detail={
-                    tx === "failed" && txErr
-                      ? txErr.slice(0, 90)
-                      : side === "buy"
-                        ? `${amt} SOL → $${token.symbol}`
-                        : `${amt} $${token.symbol} → SOL`
-                  }
-                  signature={txSig ? `${txSig.slice(0, 4)}…${txSig.slice(-4)}` : undefined}
-                  explorerUrl={txSig ? explorerTx(txSig) : undefined}
-                  onRetry={submit}
-                />
-              </div>
-            )}
-
-            {/* stats */}
-            <div className="mt-5 grid grid-cols-2 gap-3 border-t border-white/[0.08] pt-4">
-              {[
-                // Real count once the accounts are read; the catalog figure is
-                // the fallback for tokens that aren't on-chain at all.
-                {
-                  k: "HOLDERS",
-                  v: holdersLoaded && holders.length > 0
-                    ? `${holders.filter((h) => h.tag !== "curve" && h.tag !== "pool" && h.tag !== "others").length}${holdersTruncated ? "+" : ""}`
-                    : holdersLoaded
-                      ? "0"
-                      : String(token.holders),
-                },
-                { k: "LIQUIDITY", v: usd(token.liquidityUsd) },
-                { k: "VIRTUAL RESERVES", v: `${token.virtualSol} SOL` },
-                { k: "CREATOR FEE", v: `${(token.creatorFeeBps / 100).toFixed(1)}%`, ok: token.verified },
-              ].map((s) => (
-                <div key={s.k}>
-                  <div className="font-mono text-[9px] text-[#6B6B6B]">{s.k}</div>
-                  <div className={cn("mt-0.5 font-mono text-[14px]", s.ok && "text-signal")}>
-                    {s.v}
-                    {s.ok ? " ✓ verified" : ""}
-                  </div>
+              {tab === "Holders" &&
+                (!holdersLoaded ? (
+                  <p className="py-6 text-dim">Reading token accounts…</p>
+                ) : holders.length === 0 ? (
+                  <p className="py-6 text-dim">Nobody holds this token yet.</p>
+                ) : (
+                  <>
+                    <table className="w-full">
+                      <thead className="text-[14px] text-dim">
+                        <tr>
+                          <th className="py-2.5 text-left font-normal">Holder</th>
+                          <th className="py-2.5 text-right font-normal">Share of supply</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {holders.map((h) => (
+                          <tr key={h.wallet} className="border-t border-[#1c1c1c]">
+                            <td className="py-2.5">{holderName(h)}</td>
+                            <td className="py-2.5">
+                              <span className="flex items-center justify-end gap-3.5">
+                                <span className="h-1.5 w-[min(220px,34vw)] bg-raised">
+                                  <span
+                                    className={cn("block h-full", h.tag === "you" ? "bg-signal" : "bg-ink")}
+                                    style={{ width: `${Math.min(100, h.pct)}%` }}
+                                  />
+                                </span>
+                                <span className="w-14 text-right">{h.pct.toFixed(1)}%</span>
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {/* The RPC returns the top 20 accounts, so past that we know
+                        the remaining supply but not how many wallets hold it. */}
+                    {holdersTruncated && (
+                      <p className="mt-3 text-[14px] text-dim">The 20 largest accounts. The rest are counted together.</p>
+                    )}
+                  </>
+                ))}
+              {tab === "Attention" && (
+                <div className="grid gap-x-10 gap-y-8 pt-3 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+                  <Mentions handle={token.handle} />
+                  {/* What the chain knows, beside what the app measures. They
+                      disagree by design: the app's figure is live, the chain's
+                      was written by whoever last ran the oracle, and only the
+                      latter is something the protocol could act on. */}
+                  <OnchainMindshare mint={mintKey?.toBase58() ?? null} handle={token.handle} />
                 </div>
-              ))}
+              )}
+              {tab === "Campaigns" && venue?.curve && (
+                <MarketingPanel mint={tokenMint} symbol={token.symbol} creator={venue.curve.creator} />
+              )}
+              {tab === "About" && (
+                <div className="grid gap-x-10 gap-y-6 pt-3 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+                  <div className="max-w-[58ch]">
+                    <p>
+                      {token.symbol} tracks how much of the {vertical} conversation belongs to {token.handle}.{" "}
+                      {graduated
+                        ? "It has graduated, so it trades on its own pool and the curve is closed."
+                        : `It trades on a bonding curve until ${(outlook?.thresholdSol ?? 85).toFixed(0)} SOL is raised, then moves to its own pool.`}
+                    </p>
+                    <a
+                      href={`https://x.com/${token.handle}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-4 inline-block underline decoration-line underline-offset-4 hover:decoration-signal"
+                    >
+                      See {token.handle} on X
+                    </a>
+                  </div>
+                  <dl className="grid content-start gap-2 text-[15px]">
+                    {(
+                      [
+                        ["Name", token.name],
+                        ["Symbol", token.symbol],
+                        ["Supply", "1,000,000,000"],
+                        ["Trading fee", `${(feeBps / 100).toFixed(feeBps % 100 ? 1 : 0)}%`],
+                        ["Tier", token.tier],
+                        ...(launched
+                          ? ([
+                              ["Holders", holdersLoaded ? `${wallets}${holdersTruncated ? "+" : ""}` : "Reading…"],
+                              ["Liquidity", source === "onchain" ? usd(token.liquidityUsd) : "Reading…"],
+                              ["Address", <CopyAddress key="a" address={tokenMint} />],
+                            ] as [string, React.ReactNode][])
+                          : []),
+                      ] as [string, React.ReactNode][]
+                    ).map(([k, v]) => (
+                      <div key={k} className="flex justify-between gap-3">
+                        <dt className="text-dim">{k}</dt>
+                        <dd className="text-right">{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              )}
             </div>
           </div>
-          )}
-
-          {/* Only for a live bonding-curve token: the treasury is fed from the
-              curve's creator fees, which no other mechanism accrues. */}
-          {SCOPE.marketing && venue?.curve && tokenMint && (
-            <MarketingPanel
-              mint={tokenMint}
-              symbol={token.symbol}
-              creator={venue.curve.creator}
-            />
-          )}
         </div>
-      </div>
+      </main>
 
       <Footer />
-
       <WalletConnectModal open={walletOpen} onClose={() => setWalletOpen(false)} />
     </div>
+  );
+}
+
+function TradeTable({ trades, empty }: { trades: TradeRow[]; empty: string }) {
+  if (trades.length === 0) return <p className="py-6 text-dim">{empty}</p>;
+  return (
+    <table className="w-full">
+      <thead className="text-[14px] text-dim">
+        <tr>
+          <th className="py-2.5 text-left font-normal">Side</th>
+          <th className="py-2.5 text-right font-normal">SOL</th>
+          <th className="py-2.5 text-right font-normal">Wallet</th>
+          <th className="py-2.5 text-right font-normal">Ago</th>
+        </tr>
+      </thead>
+      <tbody>
+        {trades.map((t) => (
+          // Keyed by signature, so a trade that wasn't in the last poll mounts
+          // fresh and its row lights up once.
+          <tr key={t.signature} className="af-arrive border-t border-[#1c1c1c]">
+            <td className={cn("py-2.5", t.side === "sell" && "text-noise")}>
+              {t.side === "buy" ? "Buy" : "Sell"}
+              {/* Which venue filled it. After graduation these are the same
+                  market to a trader but a different instruction on-chain. */}
+              {t.onPool && <span className="text-[14px] text-dim"> on the pool</span>}
+            </td>
+            <td className="py-2.5 text-right">{t.sol.toFixed(3)}</td>
+            <td className="py-2.5 text-right text-dim">
+              <a
+                href={explorerTx(t.signature)}
+                target="_blank"
+                rel="noreferrer"
+                className="underline decoration-line underline-offset-4 hover:text-ink"
+              >
+                {t.wallet ? shortKey(t.wallet) : "See it"}
+              </a>
+            </td>
+            <td className="py-2.5 text-right text-dim">{sinceLabel(t.blockTime)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function holderName(h: HolderRow): React.ReactNode {
+  if (h.tag === "curve") return "Bonding curve";
+  if (h.tag === "pool") return "Pool";
+  if (h.tag === "others") return <span className="text-dim">Everyone else</span>;
+  if (h.tag === "you") return <b className="font-semibold">You</b>;
+  return h.tag === "creator" ? `Creator, ${shortKey(h.wallet)}` : shortKey(h.wallet);
+}
+
+function CopyAddress({ address }: { address: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        void navigator.clipboard.writeText(address).then(() => setCopied(true));
+        setTimeout(() => setCopied(false), 1500);
+      }}
+      className="underline decoration-line underline-offset-4 hover:decoration-signal"
+    >
+      {copied ? "Copied" : shortKey(address)}
+    </button>
   );
 }

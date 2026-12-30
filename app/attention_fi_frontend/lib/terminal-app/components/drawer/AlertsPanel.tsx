@@ -22,19 +22,19 @@ export function AlertsPanel() {
   return (
     <div className="flex h-full">
       <div className="flex w-64 shrink-0 flex-col gap-2 border-r border-edge p-3">
-        <span className="text-2xs font-medium uppercase tracking-wider text-low">
+        <span className="text-2xs font-medium text-low">
           New price alert
         </span>
-        <div className="num text-xs text-hi">{symbol}</div>
-        <div className="grid grid-cols-2 gap-1 rounded border border-edge bg-tinput p-0.5">
+        <div className="num text-[14px] text-hi">{symbol}</div>
+        <div className="grid grid-cols-2 gap-1 rounded-full bg-tinput p-0.5">
           {(["above", "below"] as const).map((d) => (
             <button
               key={d}
               type="button"
               className={cn(
-                "h-6 rounded-sm text-2xs capitalize transition-colors duration-150",
+                "h-7 rounded-full text-2xs transition-colors duration-150",
                 d === direction
-                  ? "bg-tacc-muted text-tacc"
+                  ? "bg-hi text-canvas"
                   : "text-mid hover:bg-hover hover:text-hi",
               )}
               onClick={() => setDirection(d)}
@@ -49,13 +49,13 @@ export function AlertsPanel() {
           step="any"
           value={price}
           placeholder={mark !== undefined ? fmtPrice(mark) : "Price"}
-          className="num h-7 rounded border border-edge bg-tinput px-2 text-right text-xs text-hi transition-colors duration-150 focus:border-focus focus:outline-none"
+          className="num h-8 rounded-sm bg-tinput px-2 text-right text-[14px] text-hi transition-colors duration-150 focus:border-focus focus:outline-none"
           onChange={(e) => setPrice(e.target.value)}
         />
         <button
           type="button"
           disabled={priceNum <= 0}
-          className="h-7 rounded bg-tacc text-xs font-medium text-white transition-opacity duration-150 hover:opacity-90"
+          className="h-8 rounded-full bg-tacc text-[14px] font-semibold text-canvas transition-opacity duration-150 hover:opacity-90"
           onClick={() => {
             addAlert(symbol, priceNum, direction);
             setPrice("");
@@ -96,7 +96,7 @@ export function AlertsPanel() {
                 )}
                 <button
                   type="button"
-                  className="h-5 rounded border border-edge px-1.5 text-2xs text-mid transition-colors duration-150 hover:border-edge-strong hover:text-down"
+                  className="h-5 rounded-full bg-elevated px-1.5 text-2xs text-mid transition-colors duration-150 hover:border-edge-strong hover:text-down"
                   onClick={() => removeAlert(a.id)}
                 >
                   Remove

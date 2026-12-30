@@ -138,10 +138,10 @@ export function NftLanyard({ data, onClose }: { data: NftCardData | null; onClos
                 </div>
                 <p className="mt-3 text-[12px] leading-relaxed text-[#d7dde3]">{v.blurb}</p>
                 <dl className="mt-auto flex flex-col gap-1.5 font-mono text-[10px]">
-                  <Row k="TIER" v={v.tier} />
+                  <Row k="Tier" v={v.tier} />
                   <Row k={v.statLabel} v={v.stat} accent={accent} />
-                  <Row k="ASSET ID" v={v.id} />
-                  <Row k="STANDARD" v="Metaplex Core" />
+                  <Row k="Asset id" v={v.id} />
+                  <Row k="Standard" v="Metaplex Core" />
                 </dl>
               </div>
             </button>

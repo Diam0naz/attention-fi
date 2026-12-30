@@ -17,6 +17,7 @@ import { useLayout } from "@/lib/terminal-app/stores/layout";
 import { useSettings, type GridLayout } from "@/lib/terminal-app/stores/settings";
 import { Select } from "@/lib/terminal-app/components/ui/Select";
 import { Tooltip } from "@/lib/terminal-app/components/ui/Tooltip";
+import { useMindshareHistory } from "@/lib/use-mindshare-history";
 import { IndicatorMenu } from "./IndicatorMenu";
 import { DrawingToolsMenu } from "./DrawingToolsMenu";
 import { SymbolSearch } from "./SymbolSearch";
@@ -29,6 +30,8 @@ const CHART_TYPES: { value: ChartType; label: string }[] = [
   { value: "area", label: "Area" },
   { value: "bars", label: "Bars" },
 ];
+
+const PROVIDER_LABEL = { attentionfi: "Devnet", binance: "Binance", mock: "Offline sample" } as const;
 
 const GRID_LAYOUTS: { value: GridLayout; label: string }[] = [
   { value: "1", label: "Single" },
@@ -58,31 +61,29 @@ export function TopBar({ onOpenGuide }: { onOpenGuide: () => void }) {
   const toggleDrawer = useLayout((s) => s.toggleDrawer);
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2 border-b border-edge bg-panel px-2">
+    <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 py-1.5 border-b border-edge bg-panel px-2">
       <Link
         href="/"
         title="Back to AttentionFi"
         className="flex shrink-0 items-center gap-2 px-1 transition-opacity duration-150 hover:opacity-80"
       >
-        <LogoMark size={16} />
-        <span style={{ color: "var(--tk-up-alert)" }} className="text-sm font-bold tracking-tight">
-          ATTENTION<span style={{ color: "var(--tk-up-alert)" }}>FI</span>
-        </span>
-        <span className="rounded-sm border border-edge bg-elevated px-1 py-px text-2xs uppercase tracking-wider text-mid">
-          Terminal
+        <LogoMark size={20} />
+        {/* The side rail carries the name wherever it's showing. */}
+        <span className="text-[16px] font-semibold tracking-[-0.01em] font-stretch-[118%] min-[1500px]:hidden">
+          AttentionFi
         </span>
       </Link>
       <SymbolSearch />
 
-      <div className="flex items-center rounded border border-edge bg-tinput p-0.5">
+      <div className="flex items-center rounded-full bg-tinput p-0.5">
         {TIMEFRAMES.map((t) => (
           <button
             key={t}
             type="button"
             className={cn(
-              "num rounded-sm px-1.5 py-0.5 text-2xs uppercase",
+              "num rounded-full px-1.5 py-0.5 text-2xs",
               "transition-colors duration-150",
-              t === tf ? "bg-tacc-muted text-tacc" : "text-mid hover:bg-hover hover:text-hi",
+              t === tf ? "bg-hi text-canvas" : "text-mid hover:bg-hover hover:text-hi",
             )}
             onClick={() => setTf(t)}
           >
@@ -95,20 +96,20 @@ export function TopBar({ onOpenGuide }: { onOpenGuide: () => void }) {
       <IndicatorMenu />
       <DrawingToolsMenu />
 
-      <div className="flex items-center rounded border border-edge bg-tinput p-0.5">
+      <div className="flex items-center rounded-full bg-tinput p-0.5">
         {(["linear", "log", "percent"] as const).map((m) => (
           <button
             key={m}
             type="button"
             className={cn(
-              "rounded-sm px-1.5 py-0.5 text-2xs capitalize transition-colors duration-150",
+              "rounded-full px-1.5 py-0.5 text-2xs transition-colors duration-150",
               m === priceScale
-                ? "bg-tacc-muted text-tacc"
+                ? "bg-hi text-canvas"
                 : "text-mid hover:bg-hover hover:text-hi",
             )}
             onClick={() => setPriceScale(m)}
           >
-            {m === "percent" ? "%" : m}
+            {m === "percent" ? "%" : m === "log" ? "Log" : "Linear"}
           </button>
         ))}
       </div>
@@ -119,9 +120,9 @@ export function TopBar({ onOpenGuide }: { onOpenGuide: () => void }) {
           <button
             type="button"
             className={cn(
-              "h-6 rounded border px-2 text-2xs transition-colors duration-150",
+              "h-7 rounded border px-2 text-2xs transition-colors duration-150",
               syncCrosshair
-                ? "border-focus bg-tacc-muted text-tacc"
+                ? "border-focus bg-hi text-canvas"
                 : "border-edge bg-tinput text-mid hover:bg-hover hover:text-hi",
             )}
             onClick={() => setSyncCrosshair(!syncCrosshair)}
@@ -136,7 +137,7 @@ export function TopBar({ onOpenGuide }: { onOpenGuide: () => void }) {
       <Tooltip label="Cycle data source: AttentionFi devnet → Binance → offline mock">
         <button
           type="button"
-          className="h-6 rounded border border-edge bg-tinput px-2 text-2xs uppercase text-mid transition-colors duration-150 hover:bg-hover hover:text-hi"
+          className="h-7 rounded-full bg-elevated px-2 text-2xs text-mid transition-colors duration-150 hover:bg-hover hover:text-hi"
           onClick={() =>
             setProvider(
               providerKind === "attentionfi"
@@ -147,7 +148,7 @@ export function TopBar({ onOpenGuide }: { onOpenGuide: () => void }) {
             )
           }
         >
-          {providerKind}
+          {PROVIDER_LABEL[providerKind]}
         </button>
       </Tooltip>
 
@@ -160,7 +161,7 @@ export function TopBar({ onOpenGuide }: { onOpenGuide: () => void }) {
       <Tooltip label="How this terminal works">
         <button
           type="button"
-          className="flex h-6 w-6 items-center justify-center rounded border border-edge bg-tinput text-2xs font-bold text-mid transition-colors duration-150 hover:bg-hover hover:text-hi"
+          className="flex h-7 w-7 items-center justify-center rounded-full bg-elevated text-2xs font-semibold text-mid transition-colors duration-150 hover:bg-hover hover:text-hi"
           onClick={onOpenGuide}
         >
           ?
@@ -170,16 +171,36 @@ export function TopBar({ onOpenGuide }: { onOpenGuide: () => void }) {
       <Tooltip label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>
         <button
           type="button"
-          className="flex h-6 w-6 items-center justify-center rounded border border-edge bg-tinput text-mid transition-colors duration-150 hover:bg-hover hover:text-hi"
+          className="flex h-7 w-7 items-center justify-center rounded-full bg-elevated text-mid transition-colors duration-150 hover:bg-hover hover:text-hi"
           onClick={toggleTheme}
         >
           {theme === "dark" ? <SunIcon /> : <MoonIcon />}
         </button>
       </Tooltip>
 
+      <AttentionFigure />
       <WalletCluster />
       <StatusLed />
     </header>
+  );
+}
+
+/** The active market's share of attention, in the one colour that means it. */
+function AttentionFigure() {
+  const symbol = useSettings((s) => s.symbol);
+  const onChain = useSettings((s) => s.provider) === "attentionfi";
+  const { data } = useMindshareHistory();
+  const series = data?.series.find((s) => s.handle === symbol);
+  const now = series?.values[series.values.length - 1];
+  if (!onChain || !series || now === null || now === undefined) return null;
+  const measured = series.source !== "engine";
+  return (
+    <span
+      className="shrink-0 px-1 text-2xs text-tacc"
+      title={measured ? "Share of attention, measured from live posts" : "Share of attention, simulated"}
+    >
+      Attention {now.toFixed(2)}%{!measured && <span className="text-low"> simulated</span>}
+    </span>
   );
 }
 
@@ -199,7 +220,7 @@ function WalletCluster() {
     <div className="flex shrink-0 items-center gap-1.5">
       {connected && mint && tokenBalance !== null && (
         <span
-          className="num rounded border border-edge bg-tinput px-2 py-1 text-2xs text-mid"
+          className="num rounded-sm bg-tinput px-2 py-1 text-2xs text-mid"
           // The ticker is what's being counted; the handle says whose attention
           // it tracks. Showing the handle here read as a balance of a token
           // that doesn't exist under that name.
@@ -210,13 +231,14 @@ function WalletCluster() {
       )}
       {connected && sol !== null && (
         <span
-          className="num rounded border border-edge bg-tinput px-2 py-1 text-2xs text-mid"
+          className="num min-[1500px]:hidden rounded-sm bg-tinput px-2 py-1 text-2xs text-mid"
           title="Wallet SOL balance (devnet)"
         >
           {sol.toFixed(3)} SOL
         </span>
       )}
-      <WalletButton />
+      {/* The side rail has the wallet and the SOL balance when it's showing. */}
+      <WalletButton className="min-[1500px]:hidden" />
     </div>
   );
 }
@@ -234,7 +256,7 @@ function PanelToggle({
     <Tooltip label={label}>
       <button
         type="button"
-        className="flex h-6 w-6 items-center justify-center rounded border border-edge bg-tinput text-mid transition-colors duration-150 hover:bg-hover hover:text-hi"
+        className="flex h-7 w-7 items-center justify-center rounded-full bg-elevated text-mid transition-colors duration-150 hover:bg-hover hover:text-hi"
         onClick={onClick}
       >
         <svg width="12" height="12" viewBox="0 0 12 12">
@@ -256,7 +278,7 @@ function StatusLed() {
     status === "live" ? "Feed connected" : status === "connecting" ? "Connecting…" : "Feed idle";
   return (
     <Tooltip label={label}>
-      <span className="flex h-6 w-6 items-center justify-center">
+      <span className="flex h-7 w-7 items-center justify-center">
         <span
           className={cn(
             "led",

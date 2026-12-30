@@ -55,49 +55,47 @@ export function OrderEntry() {
 
   return (
     <div className="flex h-full flex-col gap-3 p-3">
-      <div className="grid grid-cols-2 gap-1 rounded border border-edge bg-tinput p-0.5">
+      <div className="grid grid-cols-2 gap-1 rounded-full bg-tinput p-0.5">
         {(["buy", "sell"] as const).map((s) => (
           <button
             key={s}
             type="button"
             className={cn(
-              "h-7 rounded-sm text-xs font-medium uppercase tracking-wide transition-colors duration-150",
+              "h-8 rounded-full text-[14px] font-semibold transition-colors duration-150",
               s === side
-                ? s === "buy"
-                  ? "bg-up-muted text-up"
-                  : "bg-down-muted text-down"
+                ? "bg-hi text-canvas"
                 : "text-mid hover:bg-hover hover:text-hi",
             )}
             onClick={() => setSide(s)}
           >
-            {s}
+            {s === "buy" ? "Buy" : "Sell"}
           </button>
         ))}
       </div>
 
-      <div className="grid grid-cols-2 gap-1 rounded border border-edge bg-tinput p-0.5">
+      <div className="grid grid-cols-2 gap-1 rounded-full bg-tinput p-0.5">
         {(["limit", "market"] as const).map((t) => (
           <button
             key={t}
             type="button"
             className={cn(
-              "h-6 rounded-sm text-2xs capitalize transition-colors duration-150",
-              t === type ? "bg-tacc-muted text-tacc" : "text-mid hover:bg-hover hover:text-hi",
+              "h-7 rounded-full text-2xs transition-colors duration-150",
+              t === type ? "bg-hi text-canvas" : "text-mid hover:bg-hover hover:text-hi",
             )}
             onClick={() => setType(t)}
           >
-            {t}
+            {t === "limit" ? "Limit" : "Market"}
           </button>
         ))}
       </div>
 
-      <Field label="Quantity (also used by hotkeys and DOM Alt+click)">
+      <Field label="Quantity (hotkeys use it too)">
         <input
           type="number"
           min="0"
           step="any"
           value={qty}
-          className="num h-7 w-full rounded border border-edge bg-tinput px-2 text-right text-xs text-hi transition-colors duration-150 focus:border-focus focus:outline-none"
+          className="num h-8 w-full rounded-sm bg-tinput px-2 text-right text-[14px] text-hi transition-colors duration-150 focus:border-focus focus:outline-none"
           onChange={(e) => {
             setQty(e.target.value);
             const v = parseFloat(e.target.value);
@@ -114,7 +112,7 @@ export function OrderEntry() {
             step="any"
             value={price}
             placeholder={mark !== undefined ? fmtPrice(mark) : ""}
-            className="num h-7 w-full rounded border border-edge bg-tinput px-2 text-right text-xs text-hi transition-colors duration-150 focus:border-focus focus:outline-none"
+            className="num h-8 w-full rounded-sm bg-tinput px-2 text-right text-[14px] text-hi transition-colors duration-150 focus:border-focus focus:outline-none"
             onChange={(e) => setPrice(e.target.value)}
           />
         </Field>
@@ -133,8 +131,8 @@ export function OrderEntry() {
         type="button"
         disabled={!canSubmit}
         className={cn(
-          "h-8 rounded text-xs font-semibold uppercase tracking-wide text-white transition-opacity duration-150",
-          side === "buy" ? "bg-up hover:opacity-90" : "bg-down hover:opacity-90",
+          "h-10 rounded-full text-[14px] font-semibold text-canvas transition-opacity duration-150",
+          side === "buy" ? "bg-tacc hover:opacity-90" : "bg-down hover:opacity-90",
         )}
         onClick={submit}
       >

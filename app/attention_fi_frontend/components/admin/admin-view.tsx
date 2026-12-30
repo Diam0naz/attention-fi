@@ -362,14 +362,14 @@ export function AdminView() {
     return (
       <Shell>
         <Panel>
-          <div className="text-[15px] font-bold">Connect the protocol authority</div>
-          <p className="mt-2 max-w-md text-[12px] leading-relaxed text-[#6B6B6B]">
+          <div className="text-[18px] font-semibold">Connect the protocol authority</div>
+          <p className="mt-2 max-w-md text-[14px] leading-relaxed text-dim">
             This console is gated on-chain: every action here requires the wallet recorded as
-            <code className="mx-1 text-[#F5F4F0]">Global.authority</code>.
+            <code className="mx-1 text-ink">Global.authority</code>.
           </p>
           <button
             onClick={() => setWalletOpen(true)}
-            className="mt-5 rounded-sm bg-signal px-6 py-2.5 font-mono text-[12px] font-bold text-[#0A0A0A]"
+            className="mt-5 rounded-full bg-signal px-6 py-2.5 text-[14px] font-semibold text-matte"
           >
             Connect Wallet
           </button>
@@ -383,13 +383,13 @@ export function AdminView() {
     return (
       <Shell>
         <Panel>
-          <div className="text-[15px] font-bold">Not the protocol authority</div>
-          <p className="mt-2 max-w-md text-[12px] leading-relaxed text-[#6B6B6B]">
+          <div className="text-[18px] font-semibold">Not the protocol authority</div>
+          <p className="mt-2 max-w-md text-[14px] leading-relaxed text-dim">
             {shortAddress} isn&apos;t the wallet recorded as <code>Global.authority</code>. Nothing
             here would succeed — the program rejects these instructions from any other signer, so
             this page simply doesn&apos;t render them.
           </p>
-          <Link href="/" className="mt-5 inline-block font-mono text-[11px] font-bold text-signal">
+          <Link href="/" className="mt-5 inline-block text-[14px] font-semibold text-signal">
             ← Back to the feed
           </Link>
         </Panel>
@@ -431,31 +431,31 @@ export function AdminView() {
 
       <div className="flex items-center gap-2">
         <ShieldCheck className="h-5 w-5 text-signal" />
-        <h1 className="text-[18px] font-bold">Protocol console</h1>
+        <h1 className="text-[18px] font-semibold">Protocol console</h1>
       </div>
-      <p className="mt-1 max-w-2xl text-[12px] leading-relaxed text-[#6B6B6B]">
+      <p className="mt-1 max-w-2xl text-[14px] leading-relaxed text-dim">
         Authority-only actions. Everything on this page is enforced on-chain, not by this UI.
       </p>
 
       {/* ── config ─────────────────────────────────────────────── */}
-      <h2 className="mt-7 text-[13px] font-bold">Configuration</h2>
+      <h2 className="mt-7 text-[15px] font-semibold">Configuration</h2>
       {status === "loading" ? (
-        <p className="mt-2 font-mono text-[11px] text-[#6B6B6B]">Reading Global…</p>
+        <p className="mt-2 text-[14px] text-dim">Reading Global…</p>
       ) : config ? (
-        <dl className="mt-3 grid gap-2 font-mono text-[11px] sm:grid-cols-2">
-          <Row k="AUTHORITY" v={short(config.authority)} href={explorerAddress(config.authority)} />
-          <Row k="TREASURY" v={short(config.treasury)} href={explorerAddress(config.treasury)} />
-          <Row k="PROTOCOL FEE" v={`${(config.feeBps / 100).toFixed(2)}%`} accent />
-          <Row k="CREATOR SHARE" v={`${(config.creatorFeeShareBps / 100).toFixed(2)}%`} />
+        <dl className="mt-3 grid gap-2 text-[14px] sm:grid-cols-2">
+          <Row k="Authority" v={short(config.authority)} href={explorerAddress(config.authority)} />
+          <Row k="Treasury" v={short(config.treasury)} href={explorerAddress(config.treasury)} />
+          <Row k="Protocol fee" v={`${(config.feeBps / 100).toFixed(2)}%`} accent />
+          <Row k="Creator share" v={`${(config.creatorFeeShareBps / 100).toFixed(2)}%`} />
           <Row
-            k="GRADUATION"
+            k="Graduation"
             v={`${(Number(config.graduationSol) / LAMPORTS_PER_SOL).toFixed(2)} SOL`}
           />
-          <Row k="TOKENS LAUNCHED" v={config.tokensLaunched.toString()} />
+          <Row k="Tokens launched" v={config.tokensLaunched.toString()} />
           {SCOPE.nft && (
           <>
           <Row
-            k="NFT SALE FEE"
+            k="Nft sale fee"
             v={fees ? `${(fees.nftFeeBps / 100).toFixed(2)}%` : "not set"}
             accent={fees !== null}
           />
@@ -471,11 +471,11 @@ export function AdminView() {
           )}
         </dl>
       ) : (
-        <p className="mt-2 font-mono text-[11px] text-noise">Couldn&apos;t read Global.</p>
+        <p className="mt-2 text-[14px] text-noise">Couldn&apos;t read Global.</p>
       )}
 
       {/* The one privileged action that deliberately isn't a button here. */}
-      <Notice tone="info" title="AUTHORITY TRANSFER IS NOT A BUTTON" className="mt-3 max-w-2xl">
+      <Notice tone="info" title="Authority transfer is not a button" className="mt-3 max-w-2xl">
         The program requires the incoming wallet to sign as well, so a handover runs from{" "}
         <code>scripts/set-authority.ts</code> where both signatures can be collected. That
         requirement is the thing stopping authority being sent to a mistyped address nobody
@@ -483,7 +483,7 @@ export function AdminView() {
       </Notice>
 
       {SCOPE.nft && !fees && (
-        <Notice tone="caution" title="THE NFT MARKET HAS NO FEE SCHEDULE YET" className="mt-2 max-w-2xl">
+        <Notice tone="caution" title="The NFT market has no fee schedule yet" className="mt-2 max-w-2xl">
           <code>FeeConfig</code> doesn&apos;t exist on this deployment, and the instructions that
           charge it — buying an asset or a collection, buying a genesis unit, promoting a listing
           — cannot run until it does. Saving below creates it.
@@ -491,8 +491,8 @@ export function AdminView() {
       )}
 
       {/* ── economics ──────────────────────────────────────────── */}
-      <h2 className="mt-8 text-[13px] font-bold">Trading economics</h2>
-      <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-[#6B6B6B]">
+      <h2 className="mt-8 text-[15px] font-semibold">Trading economics</h2>
+      <p className="mt-1 max-w-2xl text-[14px] leading-relaxed text-dim">
         Live values, editable. A change applies to the next trade on every token — no redeploy.
         Anything left as it is gets sent as &ldquo;unchanged&rdquo; rather than rewritten, so a
         stale reading of this page can&apos;t revert something you altered elsewhere.
@@ -520,7 +520,7 @@ export function AdminView() {
           hint="raised before the AMM"
         />
       </div>
-      <Notice tone="caution" title="LOWERING GRADUATION GRADUATES CURVES IMMEDIATELY" className="mt-2 max-w-2xl">
+      <Notice tone="caution" title="Lowering graduation graduates curves immediately" className="mt-2 max-w-2xl">
         The threshold is read live on every buy, so any curve already past a new, lower line
         migrates on its next trade. That is the point of it being tunable — but it is not
         reversible for the curves it catches.
@@ -528,16 +528,16 @@ export function AdminView() {
       <button
         onClick={() => void saveEconomics()}
         disabled={savingConfig || !config}
-        className="mt-3 rounded-sm border border-signal/40 bg-signal/10 px-4 py-2 font-mono text-[11px] font-bold text-signal disabled:cursor-not-allowed disabled:opacity-40"
+        className="mt-3 rounded-full bg-raised px-4 py-2 text-[14px] font-semibold text-ink hover:bg-line disabled:cursor-not-allowed disabled:opacity-40"
       >
-        {savingConfig ? "SAVING…" : "SAVE ECONOMICS"}
+        {savingConfig ? "Saving…" : "Save economics"}
       </button>
 
       {/* ── nft market ── outside the current scope (lib/scope.ts) ── */}
       {SCOPE.nft && (
       <>
-      <h2 className="mt-8 text-[13px] font-bold">NFT market</h2>
-      <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-[#6B6B6B]">
+      <h2 className="mt-8 text-[15px] font-semibold">NFT market</h2>
+      <p className="mt-1 max-w-2xl text-[14px] leading-relaxed text-dim">
         Priced apart from trading on purpose. A trading fee is charged over and over on the same
         capital as it moves along a curve; a marketplace fee is charged once, when a piece changes
         hands. They were one number only because they shared a field.
@@ -561,15 +561,15 @@ export function AdminView() {
       <button
         onClick={() => void saveFees()}
         disabled={savingFees}
-        className="mt-3 rounded-sm border border-signal/40 bg-signal/10 px-4 py-2 font-mono text-[11px] font-bold text-signal disabled:cursor-not-allowed disabled:opacity-40"
+        className="mt-3 rounded-full bg-raised px-4 py-2 text-[14px] font-semibold text-ink hover:bg-line disabled:cursor-not-allowed disabled:opacity-40"
       >
-        {savingFees ? "SAVING…" : fees ? "SAVE NFT FEES" : "CREATE FEE SCHEDULE"}
+        {savingFees ? "Saving…" : fees ? "Save NFT fees" : "Create fee schedule"}
       </button>
       </>
       )}
 
       {config && config.authority === config.treasury && (
-        <Notice tone="caution" title="AUTHORITY AND TREASURY ARE THE SAME WALLET" className="mt-2 max-w-2xl">
+        <Notice tone="caution" title="Authority and treasury are the same wallet" className="mt-2 max-w-2xl">
           Protocol fees accrue to the key that can also change protocol settings. Workable for
           testing; worth separating before real money moves, so a compromised operator key
           doesn&apos;t also drain the treasury.
@@ -579,8 +579,8 @@ export function AdminView() {
       {/* ── perk grants ── outside the current scope (lib/scope.ts) ── */}
       {SCOPE.perks && (
       <>
-      <h2 className="mt-8 text-[13px] font-bold">Grant perks</h2>
-      <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-[#6B6B6B]">
+      <h2 className="mt-8 text-[15px] font-semibold">Grant perks</h2>
+      <p className="mt-1 max-w-2xl text-[14px] leading-relaxed text-dim">
         Authorises each wallet to claim a perk at the chosen level. You pay only for the small
         grant record; the recipient funds their own NFT when they claim. Perks are soulbound, so a
         granted discount can&apos;t be resold.
@@ -588,7 +588,7 @@ export function AdminView() {
 
       <div className="mt-3 grid gap-3 lg:grid-cols-[1fr_240px]">
         <div>
-          <label className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#6B6B6B]">
+          <label className="text-[13px] text-dim">
             Recipient wallets
           </label>
           <textarea
@@ -596,9 +596,9 @@ export function AdminView() {
             onChange={(e) => setRecipientsRaw(e.target.value)}
             rows={7}
             placeholder={"One address per line — commas and spaces work too.\nPaste straight from your task sheet."}
-            className="mt-1 w-full resize-y rounded-sm border border-white/10 bg-[#12181f] px-3 py-2.5 font-mono text-[11px] outline-none placeholder:text-[#4b5563] focus:border-signal/50"
+            className="mt-1 w-full resize-y rounded-sm bg-raised px-3 py-2.5 text-[14px] outline-none placeholder:text-dim focus:border-signal/50"
           />
-          <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[10px]">
+          <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
             <span className="text-signal">{grantable.length} to grant</span>
             {duplicates.length > 0 && (
               <span className="text-[#FFB020]">
@@ -615,7 +615,7 @@ export function AdminView() {
         </div>
 
         <div>
-          <label className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#6B6B6B]">
+          <label className="text-[13px] text-dim">
             Level
           </label>
           <div className="mt-1 flex flex-wrap gap-1.5">
@@ -624,33 +624,33 @@ export function AdminView() {
                 key={l}
                 onClick={() => setLevel(l)}
                 className={cn(
-                  "rounded-sm border px-3 py-2 font-mono text-[11px] transition-colors",
+                  "rounded-sm border px-3 py-2 text-[14px] transition-colors",
                   level === l
                     ? "border-signal bg-signal/10 text-signal"
-                    : "border-white/10 text-[#6B6B6B] hover:border-white/25",
+                    : "border-line text-dim hover:border-line",
                 )}
               >
                 {l}
               </button>
             ))}
           </div>
-          <p className="mt-1.5 font-mono text-[10px] text-[#6B6B6B]">
+          <p className="mt-1.5 text-[13px] text-dim">
             {level}% off every trade, forever.
           </p>
 
           <button
             onClick={() => void grantPerks()}
             disabled={granting || grantable.length === 0}
-            className="mt-3 w-full rounded-sm bg-signal py-2.5 font-mono text-[11px] font-bold text-[#0A0A0A] disabled:cursor-not-allowed disabled:opacity-40"
+            className="mt-3 w-full rounded-full bg-signal py-2.5 text-[14px] font-semibold text-matte disabled:cursor-not-allowed disabled:opacity-40"
           >
             {granting
               ? progress
-                ? `SIGNING ${progress.done + 1}/${progress.total}…`
-                : "GRANTING…"
-              : `GRANT ${grantable.length || ""}`.trim()}
+                ? `Signing ${progress.done + 1}/${progress.total}…`
+                : "Granting…"
+              : `Grant ${grantable.length || ""}`.trim()}
           </button>
           {grantable.length > GRANTS_PER_TX && (
-            <p className="mt-1.5 font-mono text-[10px] text-[#6B6B6B]">
+            <p className="mt-1.5 text-[13px] text-dim">
               {Math.ceil(grantable.length / GRANTS_PER_TX)} transactions — you&apos;ll be asked to
               sign each.
             </p>
@@ -661,14 +661,14 @@ export function AdminView() {
       {/* ── outstanding vs claimed ─────────────────────────────── */}
       <div className="mt-8 grid gap-5 lg:grid-cols-2">
         <div>
-          <h2 className="text-[13px] font-bold">
-            Unclaimed grants <span className="text-[#6B6B6B]">({grants.length})</span>
+          <h2 className="text-[15px] font-semibold">
+            Unclaimed grants <span className="text-dim">({grants.length})</span>
           </h2>
-          <p className="mt-1 font-mono text-[10px] text-[#6B6B6B]">
+          <p className="mt-1 text-[13px] text-dim">
             Promised discounts not yet minted.
           </p>
           {grants.length === 0 ? (
-            <p className="mt-2 rounded-sm border border-dashed border-white/12 p-4 text-center font-mono text-[11px] text-[#6B6B6B]">
+            <p className="mt-2 rounded-sm border border-dashed border-line p-4 text-center text-[14px] text-dim">
               Nothing outstanding.
             </p>
           ) : (
@@ -676,13 +676,13 @@ export function AdminView() {
               {grants.map((g) => (
                 <div
                   key={g.address}
-                  className="flex items-center justify-between rounded-sm border border-white/[0.08] bg-[#0f1620] px-3 py-2 font-mono text-[11px]"
+                  className="flex items-center justify-between bg-surface px-3 py-2 text-[14px]"
                 >
                   <a
                     href={explorerAddress(g.recipient)}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-[#F5F4F0] hover:text-signal"
+                    className="text-ink hover:text-signal"
                   >
                     {short(g.recipient)}
                   </a>
@@ -694,14 +694,14 @@ export function AdminView() {
         </div>
 
         <div>
-          <h2 className="text-[13px] font-bold">
-            Claimed perks <span className="text-[#6B6B6B]">({claimed.length})</span>
+          <h2 className="text-[15px] font-semibold">
+            Claimed perks <span className="text-dim">({claimed.length})</span>
           </h2>
-          <p className="mt-1 font-mono text-[10px] text-[#6B6B6B]">
+          <p className="mt-1 text-[13px] text-dim">
             Live discounts against protocol revenue.
           </p>
           {claimed.length === 0 ? (
-            <p className="mt-2 rounded-sm border border-dashed border-white/12 p-4 text-center font-mono text-[11px] text-[#6B6B6B]">
+            <p className="mt-2 rounded-sm border border-dashed border-line p-4 text-center text-[14px] text-dim">
               None claimed yet.
             </p>
           ) : (
@@ -709,13 +709,13 @@ export function AdminView() {
               {claimed.map((p) => (
                 <div
                   key={p.owner + p.level}
-                  className="flex items-center justify-between rounded-sm border border-white/[0.08] bg-[#0f1620] px-3 py-2 font-mono text-[11px]"
+                  className="flex items-center justify-between bg-surface px-3 py-2 text-[14px]"
                 >
                   <a
                     href={explorerAddress(p.owner)}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-[#F5F4F0] hover:text-signal"
+                    className="text-ink hover:text-signal"
                   >
                     {short(p.owner)}
                   </a>
@@ -732,11 +732,11 @@ export function AdminView() {
       )}
 
       {/* ── issuer ─────────────────────────────────────────────── */}
-      <h2 className="mt-8 text-[13px] font-bold">Attestation issuer</h2>
-      <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-[#6B6B6B]">
+      <h2 className="mt-8 text-[15px] font-semibold">Attestation issuer</h2>
+      <p className="mt-1 max-w-2xl text-[14px] leading-relaxed text-dim">
         The key whose SAS attestations <code>verify_handle</code> will accept.
       </p>
-      <Notice tone="danger" title="ROTATING THIS BREAKS VERIFICATION IN FLIGHT" className="mt-2 max-w-2xl">
+      <Notice tone="danger" title="Rotating this breaks verification in flight" className="mt-2 max-w-2xl">
         Attestations signed by the previous issuer stop being accepted the moment this lands.
         Anyone mid-verification has to start over, and the backend holding the old key can no
         longer issue badges until it is updated to match. Rotate the key and the backend together.
@@ -746,14 +746,14 @@ export function AdminView() {
           value={issuer}
           onChange={(e) => setIssuer(e.target.value)}
           placeholder="Issuer public key"
-          className="min-w-0 flex-1 rounded-sm border border-white/10 bg-[#12181f] px-3 py-2 font-mono text-[11px] outline-none placeholder:text-[#4b5563] focus:border-signal/50"
+          className="min-w-0 flex-1 rounded-sm bg-raised px-3 py-2 text-[14px] outline-none placeholder:text-dim focus:border-signal/50"
         />
         <button
           onClick={() => void saveIssuer()}
           disabled={settingIssuer || issuer.trim() === ""}
-          className="shrink-0 rounded-sm border border-signal/40 bg-signal/10 px-4 py-2 font-mono text-[11px] font-bold text-signal disabled:cursor-not-allowed disabled:opacity-40"
+          className="shrink-0 rounded-full bg-raised px-4 py-2 text-[14px] font-semibold text-ink hover:bg-line disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {settingIssuer ? "SETTING…" : "SET ISSUER"}
+          {settingIssuer ? "Setting…" : "Set issuer"}
         </button>
       </div>
 
@@ -777,33 +777,33 @@ function Field({
 }) {
   return (
     <div>
-      <label className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#6B6B6B]">
+      <label className="text-[13px] text-dim">
         {label}
       </label>
-      <div className="mt-1 flex items-center gap-1.5 rounded-sm border border-white/10 bg-[#12181f] px-3 focus-within:border-signal/50">
+      <div className="mt-1 flex items-center gap-1.5 rounded-sm bg-raised px-3 focus-within:border-signal/50">
         <input
           value={value}
           onChange={(e) => onChange(e.target.value)}
           inputMode="decimal"
-          className="min-w-0 flex-1 bg-transparent py-2 font-mono text-[11px] outline-none placeholder:text-[#4b5563]"
+          className="min-w-0 flex-1 bg-transparent py-2 text-[14px] outline-none placeholder:text-dim"
         />
-        <span className="shrink-0 font-mono text-[10px] text-[#6B6B6B]">{suffix}</span>
+        <span className="shrink-0 text-[13px] text-dim">{suffix}</span>
       </div>
-      <p className="mt-1 font-mono text-[10px] text-[#4b5563]">{hint}</p>
+      <p className="mt-1 text-[13px] text-dim">{hint}</p>
     </div>
   );
 }
 
 function Row({ k, v, accent, href }: { k: string; v: string; accent?: boolean; href?: string }) {
   return (
-    <div className="flex justify-between border-b border-white/[0.06] pb-2">
-      <span className="text-[#6B6B6B]">{k}</span>
+    <div className="flex justify-between border-b border-line pb-2">
+      <span className="text-dim">{k}</span>
       {href ? (
-        <a href={href} target="_blank" rel="noreferrer" className="text-[#F5F4F0] hover:text-signal">
+        <a href={href} target="_blank" rel="noreferrer" className="text-ink hover:text-signal">
           {v}
         </a>
       ) : (
-        <span className={accent ? "text-signal" : "text-[#F5F4F0]"}>{v}</span>
+        <span className={accent ? "text-signal" : "text-ink"}>{v}</span>
       )}
     </div>
   );
@@ -811,20 +811,20 @@ function Row({ k, v, accent, href }: { k: string; v: string; accent?: boolean; h
 
 function Panel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-8">{children}</div>
+    <div className="bg-surface p-8">{children}</div>
   );
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col">
-      <nav className="flex items-center gap-3 border-b border-white/[0.08] px-5 py-3">
-        <Link href="/" className="inline-flex items-center gap-1.5 text-[#6B6B6B] hover:text-[#F5F4F0]">
+      <nav className="flex items-center gap-3 border-b border-line px-5 py-3">
+        <Link href="/" className="inline-flex items-center gap-1.5 text-dim hover:text-ink">
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span className="font-mono text-[11px]">Feed</span>
+          <span className="text-[14px]">Feed</span>
         </Link>
-        <span className="text-[#4b5563]">/</span>
-        <span className="font-mono text-[12px] text-signal">Admin</span>
+        <span className="text-dim">/</span>
+        <span className="text-[14px] text-signal">Admin</span>
         {/* Address and Disconnect live in the global nav above. */}
       </nav>
       <div className="mx-auto w-full max-w-4xl flex-1 px-5 py-7">{children}</div>

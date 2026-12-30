@@ -64,7 +64,7 @@ export function CollectionDeck({
           {[0, 1, 2].map((i) => (
             <div
               key={i}
-              className="af-skeleton absolute inset-0 rounded-xl border border-white/[0.06]"
+              className="af-skeleton absolute inset-0 rounded-xl border border-line"
               style={{
                 transform: `translate3d(${i * 3}px, ${i * -2}px, 0) rotate(${(i - 1) * 2.5}deg)`,
                 zIndex: 3 - i,
@@ -74,16 +74,16 @@ export function CollectionDeck({
           ))}
         </>
       ) : cover.length === 0 ? (
-        <div className="af-pack-empty flex h-full w-full flex-col items-center justify-center gap-1 rounded-md border border-dashed border-white/12 group-hover:border-signal/40">
+        <div className="af-pack-empty flex h-full w-full flex-col items-center justify-center gap-1 rounded-md border border-dashed border-line group-hover:border-signal/40">
           {emptyAction ? (
             <>
-              <Plus className="h-4 w-4 text-[#4b5563] transition-colors group-hover:text-signal" />
-              <span className="font-mono text-[8px] tracking-[0.12em] text-[#4b5563] transition-colors group-hover:text-signal">
+              <Plus className="h-4 w-4 text-dim transition-colors group-hover:text-signal" />
+              <span className="text-[13px] text-dim transition-colors group-hover:text-signal">
                 ADD
               </span>
             </>
           ) : (
-            <span className="font-mono text-[8px] tracking-[0.12em] text-[#4b5563]">EMPTY</span>
+            <span className="text-[13px] text-dim">Empty</span>
           )}
         </div>
       ) : (
@@ -106,7 +106,7 @@ export function CollectionDeck({
       {/* The count rides on the artwork rather than only in the text column, so
           the pack carries its own label at a glance. */}
       {size > 0 && (
-        <span className="pointer-events-none absolute -bottom-1 -right-1 z-10 rounded-full border border-white/15 bg-[#0A0A0A] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#F5F4F0]">
+        <span className="pointer-events-none absolute -bottom-1 -right-1 z-10 rounded-full border border-line bg-matte px-1.5 py-0.5 text-[13px] font-semibold text-ink">
           {size}
         </span>
       )}

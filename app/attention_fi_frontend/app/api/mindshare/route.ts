@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ALL_TOKENS, LIVE_HANDLES } from "@/lib/mock-data";
+import { LIVE_HANDLES } from "@/lib/mock-data";
 import {
   currentMindshare,
   curatedVertical,
@@ -15,7 +15,7 @@ import {
   mindshareDbConfigured,
   newestAgeForHandle,
 } from "@/lib/mindshare-db";
-import { allTokens, tokenDbConfigured } from "@/lib/token-db";
+import { mindshareUniverse } from "@/lib/mindshare-universe";
 import { TWAP_WINDOW_SEC, timeWeightedMindshare, windowCoverage } from "@/lib/mindshare-twap";
 
 export const dynamic = "force-dynamic";
@@ -23,26 +23,6 @@ export const dynamic = "force-dynamic";
 /** Don't rewrite a handle's history more often than this. */
 const WRITE_INTERVAL_S = 300;
 const HOUR = 3600;
-
-/** Every handle the app knows: curated catalog + tokens launched on-chain. */
-async function universe(): Promise<{ handle: string; vertical: string }[]> {
-  const map = new Map<string, { handle: string; vertical: string }>();
-  for (const t of ALL_TOKENS) {
-    const h = norm(t.handle);
-    if (!map.has(h)) map.set(h, { handle: h, vertical: t.vertical });
-  }
-  if (tokenDbConfigured()) {
-    try {
-      for (const t of await allTokens()) {
-        const h = norm(t.handle);
-        if (!map.has(h)) map.set(h, { handle: h, vertical: curatedVertical(h) });
-      }
-    } catch {
-      // DB unreachable — curated universe is enough
-    }
-  }
-  return [...map.values()];
-}
 
 /** Synthetic 24-point sparkline from the engine, for handles without history. */
 function syntheticSpark(handle: string): number[] {
@@ -140,7 +120,7 @@ async function writeIfStale(row: {
 
 export async function GET(req: NextRequest) {
   const handleParam = req.nextUrl.searchParams.get("handle");
-  const all = await universe();
+  const all = await mindshareUniverse();
 
   // Sweep ONLY the handles backed by real accounts. Mindshare is a share of a
   // normalized set, so folding illustrative handles (which measure zero) into

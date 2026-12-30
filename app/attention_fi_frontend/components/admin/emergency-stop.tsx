@@ -117,7 +117,7 @@ export function EmergencyStop({ isAdmin }: { isAdmin: boolean }) {
     <div
       className={cn(
         "rounded-sm border p-4",
-        state?.paused ? "border-noise/40 bg-noise/[0.06]" : "border-white/[0.08] bg-[#0f1620]",
+        state?.paused ? "border-noise/40 bg-noise/[0.06]" : "border-line bg-surface",
       )}
     >
       <div className="flex items-center gap-2">
@@ -126,23 +126,23 @@ export function EmergencyStop({ isAdmin }: { isAdmin: boolean }) {
         ) : (
           <ShieldCheck className="h-4 w-4 text-signal" />
         )}
-        <span className="text-[13px] font-bold">Emergency stop</span>
+        <span className="text-[15px] font-semibold">Emergency stop</span>
         <span
           className={cn(
-            "ml-auto rounded-sm px-2 py-0.5 font-mono text-[10px] font-bold tracking-wide",
+            "ml-auto rounded-sm px-2 py-0.5 text-[13px] font-semibold",
             status === "loading"
-              ? "text-[#6B6B6B]"
+              ? "text-dim"
               : state?.paused
                 ? "bg-noise/20 text-noise"
                 : "bg-signal/15 text-signal",
           )}
         >
-          {status === "loading" ? "READING…" : state?.paused ? "PAUSED" : "LIVE"}
+          {status === "loading" ? "Reading…" : state?.paused ? "Paused" : "Live"}
         </span>
       </div>
 
       {status === "none" ? (
-        <Notice tone="danger" title="NO GUARDIANS INSTALLED" className="mt-3">
+        <Notice tone="danger" title="No guardians installed" className="mt-3">
           Nothing can stop the protocol right now. Trades, swaps, migrations and market
           purchases all run unguarded, and there is no key that can halt them. Install a set
           below — the program treats an empty guardian account as &ldquo;not paused&rdquo;, which
@@ -156,10 +156,10 @@ export function EmergencyStop({ isAdmin }: { isAdmin: boolean }) {
                 <span
                   key={m}
                   className={cn(
-                    "rounded-sm border px-2 py-1 font-mono text-[10px]",
+                    "rounded-sm border px-2 py-1 text-[13px]",
                     state.approvals.includes(m)
                       ? "border-signal/40 bg-signal/[0.08] text-signal"
-                      : "border-white/10 text-[#6B6B6B]",
+                      : "border-line text-dim",
                     m === address && "ring-1 ring-signal/40",
                   )}
                   title={m}
@@ -169,7 +169,7 @@ export function EmergencyStop({ isAdmin }: { isAdmin: boolean }) {
                 </span>
               ))}
             </div>
-            <div className="mt-2 font-mono text-[10px] text-[#6B6B6B]">
+            <div className="mt-2 text-[13px] text-dim">
               {state.threshold} of {state.members.length} to resume · one to pause
               {state.paused && ` · ${state.approvals.length}/${state.threshold} approved`}
             </div>
@@ -179,10 +179,10 @@ export function EmergencyStop({ isAdmin }: { isAdmin: boolean }) {
 
       {/* Guardian actions */}
       {iAmGuardian && state && (
-        <div className="mt-4 border-t border-white/[0.06] pt-3">
+        <div className="mt-4 border-t border-line pt-3">
           {state.paused ? (
             <>
-              <p className="text-[11.5px] leading-relaxed text-[#9a9a9a]">
+              <p className="text-[14px] leading-relaxed text-soft">
                 Resuming needs {state.threshold} guardians. Yours is one signature; the call
                 that reaches the threshold lifts the pause.
               </p>
@@ -193,14 +193,14 @@ export function EmergencyStop({ isAdmin }: { isAdmin: boolean }) {
                   )
                 }
                 disabled={busy || alreadyApproved}
-                className="mt-2 rounded-sm border border-signal/40 bg-signal/10 px-4 py-2 font-mono text-[11px] font-bold text-signal disabled:opacity-40"
+                className="mt-2 rounded-full bg-raised px-4 py-2 text-[14px] font-semibold text-ink hover:bg-line disabled:opacity-40"
               >
-                {alreadyApproved ? "YOU'VE APPROVED" : "APPROVE RESUME"}
+                {alreadyApproved ? "YOU'VE APPROVED" : "Approve resume"}
               </button>
             </>
           ) : (
             <>
-              <p className="text-[11.5px] leading-relaxed text-[#9a9a9a]">
+              <p className="text-[14px] leading-relaxed text-soft">
                 You can stop the protocol alone and immediately. It halts trades, swaps,
                 graduations and market purchases. It does <em>not</em> stop claims — money
                 already owed stays withdrawable, because freezing that turns an incident into
@@ -213,9 +213,9 @@ export function EmergencyStop({ isAdmin }: { isAdmin: boolean }) {
                   )
                 }
                 disabled={busy}
-                className="mt-2 rounded-sm border border-noise/50 bg-noise/10 px-4 py-2 font-mono text-[11px] font-bold text-noise disabled:opacity-40"
+                className="mt-2 rounded-full border border-noise/50 bg-noise/10 px-4 py-2 text-[14px] font-semibold text-noise disabled:opacity-40"
               >
-                PAUSE EVERYTHING
+                Pause everything
               </button>
             </>
           )}
@@ -224,33 +224,33 @@ export function EmergencyStop({ isAdmin }: { isAdmin: boolean }) {
 
       {/* Authority actions */}
       {isAdmin && (
-        <div className="mt-4 border-t border-white/[0.06] pt-3">
-          <div className="font-mono text-[10px] font-bold tracking-[0.08em] text-[#6B6B6B]">
-            {status === "none" ? "INSTALL A SET" : "ROTATE THE SET"}
+        <div className="mt-4 border-t border-line pt-3">
+          <div className="text-[13px] font-semibold text-dim">
+            {status === "none" ? "Install a set" : "Rotate the set"}
           </div>
           <textarea
             value={raw}
             onChange={(e) => setRaw(e.target.value)}
             rows={3}
             placeholder="One guardian address per line (max 5)"
-            className="mt-2 w-full resize-y rounded-sm border border-white/[0.08] bg-[#0A0A0A] px-3 py-2 font-mono text-[11px] outline-none focus:border-signal/50"
+            className="mt-2 w-full resize-y rounded-sm border border-line bg-matte px-3 py-2 text-[14px] outline-none focus:border-signal/50"
           />
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[10px] text-[#6B6B6B]">Approvals to resume</span>
+            <span className="text-[13px] text-dim">Approvals to resume</span>
             <input
               type="number"
               min={1}
               max={Math.max(1, parsed.valid.length || MAX_GUARDIANS)}
               value={threshold}
               onChange={(e) => setThreshold(Number(e.target.value))}
-              className="w-16 rounded-sm border border-white/[0.08] bg-[#0A0A0A] px-2 py-1 font-mono text-[11px] outline-none focus:border-signal/50"
+              className="w-16 rounded-sm border border-line bg-matte px-2 py-1 text-[14px] outline-none focus:border-signal/50"
             />
-            <span className="font-mono text-[10px] text-[#4b5563]">
+            <span className="text-[13px] text-dim">
               of {parsed.valid.length || "—"}
             </span>
           </div>
           {parsed.invalid.length > 0 && (
-            <p className="mt-2 font-mono text-[10px] text-noise">
+            <p className="mt-2 text-[13px] text-noise">
               Not valid addresses: {parsed.invalid.slice(0, 3).join(", ")}
             </p>
           )}
@@ -269,9 +269,9 @@ export function EmergencyStop({ isAdmin }: { isAdmin: boolean }) {
               )
             }
             disabled={busy || !canInstall || !signProgram}
-            className="mt-3 rounded-sm bg-signal px-4 py-2 font-mono text-[11px] font-bold text-[#0A0A0A] disabled:opacity-40"
+            className="mt-3 rounded-full bg-signal px-4 py-2 text-[14px] font-semibold text-matte disabled:opacity-40"
           >
-            {status === "none" ? "INSTALL GUARDIANS" : "ROTATE GUARDIANS"}
+            {status === "none" ? "Install guardians" : "Rotate guardians"}
           </button>
         </div>
       )}

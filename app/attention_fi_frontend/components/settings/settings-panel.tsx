@@ -26,12 +26,12 @@ function Toggle({ enabled, onClick }: { enabled: boolean; onClick: () => void })
       onClick={onClick}
       className={cn(
         "relative h-4 w-[30px] shrink-0 rounded-full transition-colors",
-        enabled ? "bg-signal" : "bg-white/10",
+        enabled ? "bg-signal" : "bg-raised",
       )}
     >
       <span
         className={cn(
-          "absolute top-0.5 h-3 w-3 rounded-full bg-[#0A0A0A] transition-all",
+          "absolute top-0.5 h-3 w-3 rounded-full bg-matte transition-all",
           enabled ? "left-[15px]" : "left-0.5",
         )}
       />
@@ -49,29 +49,29 @@ export function SettingsPanel({
   onDisconnect,
 }: SettingsPanelProps) {
   return (
-    <div className="rounded-sm border border-white/[0.08] bg-[#0f1620]">
-      <div className="flex items-center gap-3.5 border-b border-white/[0.06] px-6 py-5">
-        <div className="h-11 w-11 shrink-0 rounded-full bg-white/10" aria-hidden />
+    <div className="bg-surface">
+      <div className="flex items-center gap-3.5 border-b border-line px-6 py-5">
+        <div className="h-11 w-11 shrink-0 rounded-full bg-raised" aria-hidden />
         <div>
           <div className="flex items-center gap-1.5">
-            <span className="text-[15px] font-bold">@{handle}</span>
+            <span className="text-[18px] font-semibold">@{handle}</span>
             {verified && (
-              <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-signal text-[8px] font-bold text-[#0A0A0A]">
+              <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-signal text-[13px] font-semibold text-matte">
                 ✓
               </span>
             )}
           </div>
-          <div className="mt-0.5 font-mono text-[10px] text-[#6B6B6B]">
+          <div className="mt-0.5 text-[13px] text-dim">
             {verified ? "SAS-verified" : "Unverified"} · fee tier {feeTier}
           </div>
         </div>
       </div>
 
-      <div className="border-b border-white/[0.06] px-6 py-5">
-        <div className="mb-3 font-mono text-[10px] tracking-[0.1em] text-[#6B6B6B]">NOTIFICATIONS</div>
+      <div className="border-b border-line px-6 py-5">
+        <div className="mb-3 text-[13px] text-dim">Notifications</div>
         <div className="flex flex-col gap-3">
           {prefs.map((p) => (
-            <div key={p.id} className="flex items-center justify-between text-[13px]">
+            <div key={p.id} className="flex items-center justify-between text-[15px]">
               <span>{p.label}</span>
               <Toggle enabled={p.enabled} onClick={() => onTogglePref(p.id)} />
             </div>
@@ -80,11 +80,11 @@ export function SettingsPanel({
       </div>
 
       <div className="px-6 py-5">
-        <div className="mb-3 font-mono text-[10px] tracking-[0.1em] text-[#6B6B6B]">CONNECTED WALLET</div>
-        <div className="flex items-center gap-2.5 rounded-sm border border-white/[0.08] px-3.5 py-3">
+        <div className="mb-3 text-[13px] text-dim">Connected wallet</div>
+        <div className="flex items-center gap-2.5 rounded-sm border border-line px-3.5 py-3">
           <span className="h-2 w-2 shrink-0 rounded-full bg-signal" />
-          <span className="flex-1 font-mono text-[12px]">{walletAddress}</span>
-          <button onClick={onDisconnect} className="font-mono text-[10.5px] text-noise">
+          <span className="flex-1 text-[14px]">{walletAddress}</span>
+          <button onClick={onDisconnect} className="text-[13px] text-noise">
             Disconnect
           </button>
         </div>

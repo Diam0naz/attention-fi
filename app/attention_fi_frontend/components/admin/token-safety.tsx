@@ -111,14 +111,14 @@ export function TokenSafety({ isAdmin }: { isAdmin: boolean }) {
     windowSecs >= 1;
 
   return (
-    <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-4">
+    <div className="bg-surface p-4">
       <div className="flex items-center gap-2">
         <ShieldOff className="h-4 w-4 text-noise" />
-        <span className="text-[13px] font-bold">Token safety</span>
+        <span className="text-[15px] font-semibold">Token safety</span>
       </div>
 
       {/* ── disavowal ─────────────────────────────────────────── */}
-      <p className="mt-2 max-w-2xl text-[11.5px] leading-relaxed text-[#9a9a9a]">
+      <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-soft">
         Disowning a token closes buying and leaves selling and claiming open. Holders are not
         trapped — they just can&apos;t be joined by new ones. Any guardian can flag; only the
         authority can clear.
@@ -126,20 +126,20 @@ export function TokenSafety({ isAdmin }: { isAdmin: boolean }) {
 
       <div className="mt-3 flex flex-wrap items-end gap-2">
         <div className="min-w-[260px] flex-1">
-          <label className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#6B6B6B]">
+          <label className="text-[13px] text-dim">
             Token mint
           </label>
           <input
             value={mintInput}
             onChange={(e) => setMintInput(e.target.value)}
             placeholder="Mint address"
-            className="mt-1 w-full rounded-sm border border-white/[0.08] bg-[#0A0A0A] px-3 py-2 font-mono text-[11px] outline-none focus:border-signal/50"
+            className="mt-1 w-full rounded-sm border border-line bg-matte px-3 py-2 text-[14px] outline-none focus:border-signal/50"
           />
         </div>
         <select
           value={reason}
           onChange={(e) => setReason(e.target.value as DisavowReason)}
-          className="rounded-sm border border-white/[0.08] bg-[#0A0A0A] px-3 py-2 font-mono text-[11px] outline-none focus:border-signal/50"
+          className="rounded-sm border border-line bg-matte px-3 py-2 text-[14px] outline-none focus:border-signal/50"
         >
           {REASONS.map((r) => (
             <option key={r} value={r}>
@@ -154,18 +154,18 @@ export function TokenSafety({ isAdmin }: { isAdmin: boolean }) {
             )
           }
           disabled={busy || !parsedMint || !signProgram}
-          className="rounded-sm border border-noise/50 bg-noise/10 px-4 py-2 font-mono text-[11px] font-bold text-noise disabled:opacity-40"
+          className="rounded-full border border-noise/50 bg-noise/10 px-4 py-2 text-[14px] font-semibold text-noise disabled:opacity-40"
         >
-          DISOWN
+          Disown
         </button>
       </div>
       {mintInput.trim() && !parsedMint && (
-        <p className="mt-1 font-mono text-[10px] text-noise">Not a valid address.</p>
+        <p className="mt-1 text-[13px] text-noise">Not a valid address.</p>
       )}
 
       {flagged.length > 0 && (
         <div className="mt-4">
-          <div className="font-mono text-[10px] font-bold tracking-[0.08em] text-[#6B6B6B]">
+          <div className="text-[13px] font-semibold text-dim">
             CURRENTLY DISOWNED ({flagged.length})
           </div>
           <div className="mt-2 flex flex-col gap-1.5">
@@ -175,10 +175,10 @@ export function TokenSafety({ isAdmin }: { isAdmin: boolean }) {
                 className="flex flex-wrap items-center gap-3 rounded-sm border border-noise/25 bg-noise/[0.04] px-3 py-2"
               >
                 <OctagonAlert className="h-3.5 w-3.5 shrink-0 text-noise" />
-                <span className="font-mono text-[11px]" title={f.mint}>
+                <span className="text-[14px]" title={f.mint}>
                   {short(f.mint)}
                 </span>
-                <span className="font-mono text-[10px] text-[#6B6B6B]">
+                <span className="text-[13px] text-dim">
                   {REASON_COPY[f.reason].label} · by {short(f.disavowedBy)}
                 </span>
                 {isAdmin && (
@@ -189,9 +189,9 @@ export function TokenSafety({ isAdmin }: { isAdmin: boolean }) {
                       )
                     }
                     disabled={busy}
-                    className="ml-auto rounded-sm border border-white/15 px-2.5 py-1 font-mono text-[10px] text-[#9a9a9a] transition-colors hover:text-[#F5F4F0] disabled:opacity-40"
+                    className="ml-auto rounded-sm border border-line px-2.5 py-1 text-[13px] text-soft transition-colors hover:text-ink disabled:opacity-40"
                   >
-                    RESTORE
+                    Restore
                   </button>
                 )}
               </div>
@@ -202,30 +202,30 @@ export function TokenSafety({ isAdmin }: { isAdmin: boolean }) {
 
       {/* ── launch rate limit ─────────────────────────────────── */}
       {isAdmin && (
-        <div className="mt-5 border-t border-white/[0.06] pt-4">
-          <div className="font-mono text-[10px] font-bold tracking-[0.08em] text-[#6B6B6B]">
-            LAUNCH RATE LIMIT
+        <div className="mt-5 border-t border-line pt-4">
+          <div className="text-[13px] font-semibold text-dim">
+            Launch rate limit
           </div>
           <div className="mt-2 flex flex-wrap items-end gap-2">
             <div>
-              <label className="font-mono text-[10px] text-[#6B6B6B]">Launches</label>
+              <label className="text-[13px] text-dim">Launches</label>
               <input
                 type="number"
                 min={1}
                 max={MAX_LAUNCHES}
                 value={policy.max}
                 onChange={(e) => setPolicy((p) => ({ ...p, max: e.target.value }))}
-                className="mt-1 w-20 rounded-sm border border-white/[0.08] bg-[#0A0A0A] px-2 py-1.5 font-mono text-[11px] outline-none focus:border-signal/50"
+                className="mt-1 w-20 rounded-sm border border-line bg-matte px-2 py-1.5 text-[14px] outline-none focus:border-signal/50"
               />
             </div>
             <div>
-              <label className="font-mono text-[10px] text-[#6B6B6B]">per (hours)</label>
+              <label className="text-[13px] text-dim">per (hours)</label>
               <input
                 type="number"
                 min={0.01}
                 value={policy.hours}
                 onChange={(e) => setPolicy((p) => ({ ...p, hours: e.target.value }))}
-                className="mt-1 w-24 rounded-sm border border-white/[0.08] bg-[#0A0A0A] px-2 py-1.5 font-mono text-[11px] outline-none focus:border-signal/50"
+                className="mt-1 w-24 rounded-sm border border-line bg-matte px-2 py-1.5 text-[14px] outline-none focus:border-signal/50"
               />
             </div>
             <button
@@ -241,12 +241,12 @@ export function TokenSafety({ isAdmin }: { isAdmin: boolean }) {
                 )
               }
               disabled={busy || !policyValid || !signProgram}
-              className="rounded-sm bg-signal px-4 py-2 font-mono text-[11px] font-bold text-[#0A0A0A] disabled:opacity-40"
+              className="rounded-full bg-signal px-4 py-2 text-[14px] font-semibold text-matte disabled:opacity-40"
             >
-              SET POLICY
+              Set policy
             </button>
           </div>
-          <Notice tone="info" title="THE CAP CANNOT EXCEED WHAT IS REMEMBERED" className="mt-3">
+          <Notice tone="info" title="The cap cannot exceed what is remembered" className="mt-3">
             Each wallet keeps its last {MAX_LAUNCHES} launch times, and the window counts the
             ones inside it — so a cap above {MAX_LAUNCHES} could allow more launches than the
             record can hold and the limit would quietly stop binding. The program refuses that

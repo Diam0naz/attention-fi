@@ -47,12 +47,12 @@ export function RefreshButton({
       title={label}
       aria-label={label}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-sm border border-white/10 px-2 py-1 font-mono text-[10px] text-[#6B6B6B] transition-colors hover:border-white/25 hover:text-[#F5F4F0] disabled:opacity-60",
+        "inline-flex min-h-9 items-center gap-2 rounded-full bg-raised px-4 text-[14px] font-semibold text-ink transition-colors hover:bg-line disabled:opacity-60",
         className,
       )}
     >
       <RotateCw className={cn("h-3 w-3", spinning && "animate-spin")} />
-      {spinning ? "…" : label}
+      {label}
     </button>
   );
 }

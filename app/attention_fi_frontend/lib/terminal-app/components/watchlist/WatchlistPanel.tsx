@@ -88,7 +88,7 @@ export function WatchlistPanel() {
         <button
           type="button"
           title="New list"
-          className="flex h-6 w-6 items-center justify-center rounded border border-edge bg-tinput text-mid transition-colors duration-150 hover:bg-hover hover:text-hi"
+          className="flex h-7 w-7 items-center justify-center rounded-full bg-elevated text-mid transition-colors duration-150 hover:bg-hover hover:text-hi"
           onClick={() => {
             const name = window.prompt("List name");
             if (name) createList(name.trim());
@@ -100,7 +100,7 @@ export function WatchlistPanel() {
           type="button"
           title="Delete list"
           disabled={Object.keys(lists).length <= 1}
-          className="flex h-6 w-6 items-center justify-center rounded border border-edge bg-tinput text-mid transition-colors duration-150 hover:bg-hover hover:text-down"
+          className="flex h-7 w-7 items-center justify-center rounded-full bg-elevated text-mid transition-colors duration-150 hover:bg-hover hover:text-down"
           onClick={() => deleteList(activeList)}
         >
           −
@@ -151,7 +151,7 @@ export function WatchlistPanel() {
           <input
             autoFocus
             placeholder={onChain ? "Add handle, e.g. king_diamonaz" : "Add symbol, e.g. BTCUSDT"}
-            className="num h-6 w-full rounded border border-focus bg-tinput px-2 text-2xs text-hi outline-none"
+            className="num h-7 w-full rounded border border-focus bg-tinput px-2 text-2xs text-hi outline-none"
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 const v = (e.target as HTMLInputElement).value.trim();
@@ -165,7 +165,7 @@ export function WatchlistPanel() {
         ) : (
           <button
             type="button"
-            className="h-6 w-full rounded border border-edge text-2xs text-low transition-colors duration-150 hover:border-edge-strong hover:bg-hover hover:text-hi"
+            className="h-7 w-full rounded-full bg-elevated text-2xs text-low transition-colors duration-150 hover:border-edge-strong hover:bg-hover hover:text-hi"
             onClick={() => setAdding(true)}
           >
             + Add symbol

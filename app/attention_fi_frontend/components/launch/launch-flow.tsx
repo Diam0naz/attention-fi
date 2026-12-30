@@ -1,14 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { VerifyHandleFlow } from "@/components/onboarding/verify-handle-flow";
+import { isMeasured } from "@/components/feed/mindshare-source";
+import { Footer } from "@/components/feed/footer";
+import { AttentionField } from "@/components/market/attention-field";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
+import { useField } from "@/lib/use-mindshare-history";
+import type { MindshareSource } from "@/lib/mindshare-engine";
+import { valueAt, type FieldEntry } from "@/lib/mindshare-history";
 import { WalletConnectModal } from "@/components/wallet/wallet-connect-modal";
 import { useWallet } from "@/components/wallet/wallet-provider";
 import { TxStatus, type TxState } from "@/components/wallet/tx-status";
-import { PageBackground } from "@/components/reactbits/page-background";
 import { Keypair, PublicKey } from "@solana/web3.js";
 import { BN } from "@anchor-lang/core";
 import { useProgram, useReadonlyProgram } from "@/lib/solana/use-program";
@@ -31,11 +36,11 @@ import { mechanismInScope, type MechanismId } from "@/lib/scope";
 
 type MechId = MechanismId;
 
-const ALL_MECHANISMS: { id: MechId; name: string; badge?: string; desc: string }[] = [
-  { id: "bonding", name: "Bonding Curve", badge: "DEFAULT", desc: "Mindshare-seeded price, graduates to a native AMM." },
-  { id: "dutch", name: "Dutch Auction", desc: "Price starts high and descends until the allocation fills — no front-running edge." },
-  { id: "conviction", name: "Conviction Curve", desc: "Slower rise with a time-lock; early exits forfeit a penalty." },
-  { id: "revenue", name: "Revenue Share", desc: "The token is a pro-rata claim on the subject's fee stream." },
+const ALL_MECHANISMS: { id: MechId; name: string; desc: string }[] = [
+  { id: "bonding", name: "Bonding curve", desc: "The price rises with every buy. At 85 SOL raised it moves to its own pool." },
+  { id: "dutch", name: "Dutch auction", desc: "Price starts high and descends until the allocation fills." },
+  { id: "conviction", name: "Conviction curve", desc: "Slower rise with a time-lock; early exits forfeit a penalty." },
+  { id: "revenue", name: "Revenue share", desc: "The token is a pro-rata claim on the subject's fee stream." },
 ];
 
 // Only the mechanisms in the current product scope are offered (lib/scope.ts).
@@ -97,7 +102,7 @@ function readImageFile(
 ): void {
   if (!file.type.startsWith("image/")) return onErr("That file isn't an image.");
   if (file.size > IMAGE_MAX_FILE_BYTES) {
-    return onErr(`Image is too large (${Math.round(file.size / 1024)} KB) — pick one under ~350 KB.`);
+    return onErr(`Image is too large (${Math.round(file.size / 1024)} KB). Pick one under ~350 KB.`);
   }
   const reader = new FileReader();
   reader.onload = () => onDone(typeof reader.result === "string" ? reader.result : "");
@@ -105,10 +110,10 @@ function readImageFile(
   reader.readAsDataURL(file);
 }
 
-const STEPS = ["Mechanism", "Verify", "Seed & review", "Confirm"];
+const STEPS = ["Account", "Prove it’s yours", "Opening price", "Launch"];
 
 export function LaunchFlow() {
-  const { connected, shortAddress, address, getSigner } = useWallet();
+  const { connected, address, getSigner } = useWallet();
   const program = useProgram();
   const queryClient = useQueryClient();
   const [step, setStep] = useState(0); // 0..3
@@ -173,7 +178,7 @@ export function LaunchFlow() {
       setXError(
         xErr === "denied"
           ? "X authorization was cancelled."
-          : "Couldn't verify with X — please try again.",
+          : "X didn't confirm it. Try again.",
       );
       setStep(1);
     }
@@ -274,9 +279,7 @@ export function LaunchFlow() {
   }
 
   async function launch() {
-    console.log("[launch] Started. mech:", mech, "ticker:", ticker);
     if (!program || !address) {
-      console.log("[launch] Aborting and opening wallet modal. program:", !!program, "address:", !!address);
       return setWalletOpen(true);
     }
     // The picker only offers in-scope mechanisms; this stops anything else from
@@ -318,11 +321,6 @@ export function LaunchFlow() {
         // Both paths produce the same on-chain result; the oracle path just
         // derives the tier trustlessly on-chain rather than from this argument.
         const result = await launchFromFeed(program, mint, metadataArg, tierArg, handle);
-        if (result.path === "oracle") {
-          console.log("[launch] Oracle path used. sig:", result.sig);
-        } else {
-          console.log("[launch] Keeper-tier path used. sig:", result.sig);
-        }
         sig = result.sig;
       } else if (mech === "dutch") {
         sig = await program.methods
@@ -390,18 +388,14 @@ export function LaunchFlow() {
   // That attestation is what verifyHandle checks on-chain before minting the
   // soulbound credential NFT — no step here is mocked.
   async function signAndVerify() {
-    console.log("[signAndVerify] Started");
     if (!program || !address) {
-      console.log("[signAndVerify] Aborting and opening wallet modal. program:", !!program, "address:", !!address);
       return setWalletOpen(true);
     }
     const signer = getSigner();
     if (!signer?.signMessage) {
-      console.log("[signAndVerify] Wallet lacks signMessage");
       setVerifyErr("This wallet doesn't support message signing.");
       return;
     }
-    console.log("[signAndVerify] Prompting for signature");
     setVerifying(true);
     setVerifyErr(null);
     try {
@@ -419,7 +413,7 @@ export function LaunchFlow() {
       if (res.status === 403 && json.needsX) {
         // The X proof expired (10-min window) — send them back through OAuth.
         setXVerified(null);
-        throw new Error("Your X verification expired — verify with X again.");
+        throw new Error("Your X sign-in expired. Sign in with X again.");
       }
       if (!res.ok || !json.attestation) throw new Error(json.error ?? "verification failed");
 
@@ -450,375 +444,412 @@ export function LaunchFlow() {
     }
   }
 
-  return (
-    <>
-      <div className="pointer-events-none fixed inset-0 -z-10 opacity-80 [mask-image:radial-gradient(ellipse_at_center,#000_25%,transparent_85%)]">
-        <PageBackground />
-      </div>
-      <div className="relative mx-auto min-h-screen max-w-lg px-5 py-6">
-      {/* header + progress */}
-      <div className="flex items-center gap-2">
-        <Link href="/" className="text-[#6B6B6B] hover:text-[#F5F4F0]">
-          <ArrowLeft className="h-4 w-4" />
-        </Link>
-        <span className="text-[15px] font-bold">Launch a token</span>
-        {/* No wallet chip here — the global nav shows the address one row up.
-            This page sits behind the connect gate, so it can only ever be read
-            by a connected wallet, and restating that pushed the row past the
-            viewport on a phone. Step 1 still offers Connect for the case where
-            a wallet drops mid-flow. */}
-      </div>
-      <div className="mt-4 flex gap-1">
-        {STEPS.map((_, i) => (
-          <div
-            key={i}
-            className={cn("h-[3px] flex-1 rounded-full", i <= step ? "bg-signal" : "bg-white/10")}
-          />
-        ))}
-      </div>
-      <div className="mt-4 font-mono text-[9px] uppercase tracking-[0.1em] text-[#6B6B6B]">
-        Step {step + 1} · {STEPS[step]}
-      </div>
+  const { field } = useField(10);
+  // Where this account would sit among the others. Only placed when its share
+  // comes from the same kind of source as the field's, since a simulated share
+  // next to measured ones would mean nothing.
+  const slot = useMemo(() => {
+    if (!field) return null;
+    const h = handle.trim();
+    const known = field.entries.some((e) => e.handle === h);
+    const comparable = ms && isMeasured(ms.source as MindshareSource) === field.measured;
+    let entries: FieldEntry[] = field.entries;
+    if (h && !known && comparable) {
+      const mine: FieldEntry = { handle: h, vertical: "", values: field.times.map(() => ms.mindshare) };
+      const last = (e: FieldEntry) => valueAt(e.values, e.values.length - 1);
+      entries = [...field.entries.filter((e) => !e.others), mine].sort((a, b) => last(b) - last(a));
+      entries.push(...field.entries.filter((e) => e.others));
+    }
+    return { entries, placed: known || entries !== field.entries };
+  }, [field, handle, ms]);
 
-      <div className="mt-4">
-        {/* Step 1 — mechanism + handle */}
-        {step === 0 && (
-          <div className="flex flex-col gap-2.5">
-            {MECHANISMS.map((m) => (
-              <button
-                key={m.id}
-                onClick={() => setMech(m.id)}
-                className={cn(
-                  "rounded-sm border p-3.5 text-left transition-colors",
-                  mech === m.id ? "border-signal bg-signal/[0.06]" : "border-white/[0.08] hover:border-white/20",
-                )}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[13px] font-bold">{m.name}</span>
-                  {m.badge && (
-                    <span className="rounded-sm bg-signal px-1.5 py-0.5 font-mono text-[8px] font-bold text-[#0A0A0A]">
-                      {m.badge}
-                    </span>
-                  )}
-                </div>
-                <p className="mt-1.5 text-[11px] leading-relaxed text-[#9aa4af]">{m.desc}</p>
-              </button>
-            ))}
-            <label className="mt-2 font-mono text-[10px] uppercase tracking-[0.1em] text-[#6B6B6B]">
-              X account this token represents
-            </label>
-            <div className="flex items-center rounded-sm border border-white/10 bg-[#12181f] px-3">
-              <span className="text-[#6B6B6B]">@</span>
+  const summary = [`@${handle}`, verifiedHandle ? `Verified as @${verifiedHandle}` : "", shown.seed, ""];
+
+  return (
+    <div>
+      <main className="px-4 pb-12 lg:px-6.5 lg:pt-6.5">
+        <h1 className="text-[clamp(32px,3.6vw,46px)] font-semibold">Launch a token</h1>
+
+        <div className="mt-6 grid items-start gap-x-14 gap-y-10 xl:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
+          <ol>
+            {STEPS.map((title, i) => {
+              const done = i < step;
+              const current = i === step;
+              return (
+                <li key={title} aria-current={current ? "step" : undefined} className="border-t border-raised py-4">
+                  <h2
+                    className={cn(
+                      "flex flex-wrap items-baseline justify-between gap-x-4 text-[24px] font-semibold",
+                      !done && !current && "text-[#8a8a86]",
+                    )}
+                  >
+                    {title}
+                    {done && tx !== "confirmed" && (
+                      <span className="text-[16px] font-normal tracking-normal text-dim font-stretch-normal">
+                        {summary[i]}{" "}
+                        <button
+                          type="button"
+                          onClick={() => setStep(i)}
+                          className="underline decoration-line underline-offset-4 hover:text-ink"
+                        >
+                          {i === 1 ? "See" : "Change"}
+                        </button>
+                      </span>
+                    )}
+                  </h2>
+                  {current && <div className="grid gap-4 pt-4 pb-2.5">{renderStep()}</div>}
+                </li>
+              );
+            })}
+          </ol>
+
+          <aside className="xl:sticky xl:top-6.5">
+            {slot ? (
+              <AttentionField
+                entries={slot.entries}
+                times={field!.times}
+                position={field!.times.length - 1}
+                focus={handle.trim() || null}
+                linked={false}
+                split={0.4}
+                digits={field!.whole ? 1 : 2}
+                className="h-[clamp(380px,62vh,640px)]"
+              />
+            ) : (
+              <div className="h-[clamp(380px,62vh,640px)] bg-surface" />
+            )}
+            <p className="mt-3 max-w-[60ch] text-[14px] text-dim">
+              {!handle.trim()
+                ? "Type an account and its place shows up here."
+                : slot?.placed
+                  ? `@${handle} has ${(mindshare ?? ms?.mindshare ?? 0).toFixed(2)}% of attention, averaged over the last 24 hours.`
+                  : msLoading
+                    ? `Reading @${handle}…`
+                    : `@${handle} isn’t among the accounts measured from live posts, so it can’t be placed next to them yet.`}
+              {field && !field.measured && " These numbers are simulated."}
+            </p>
+          </aside>
+        </div>
+      </main>
+      <Footer />
+      <WalletConnectModal open={walletOpen} onClose={() => setWalletOpen(false)} />
+    </div>
+  );
+
+  function renderStep() {
+    if (step === 0) {
+      return (
+        <form
+          className="grid gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (canContinue) next();
+          }}
+        >
+          {/* With one mechanism in scope there is nothing to choose. */}
+          {MECHANISMS.length > 1 && (
+            <fieldset className="grid gap-1.5">
+              <legend className="mb-1.5 text-[15px] text-dim">How it’s sold</legend>
+              {MECHANISMS.map((m) => (
+                <label key={m.id} className="flex cursor-pointer items-start gap-3 bg-surface p-4 has-checked:bg-raised">
+                  <input
+                    type="radio"
+                    name="mechanism"
+                    checked={mech === m.id}
+                    onChange={() => setMech(m.id)}
+                    className="mt-1.5 accent-signal"
+                  />
+                  <span>
+                    <b className="font-semibold">{m.name}</b>
+                    <span className="block text-[14px] text-dim">{m.desc}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+          <label className="grid gap-1.5 text-[15px] text-dim">
+            X account
+            <span className="flex items-center rounded-sm bg-surface px-3.5 text-[16px]">
+              @
               <input
                 value={handle}
-                // X handles are case-insensitive and ≤15 chars — normalize to
+                // X handles are case-insensitive and ≤15 chars: normalize to
                 // lowercase so the attestation, registry, and PDA all agree.
                 onChange={(e) => setHandle(e.target.value.replace(/[^a-zA-Z0-9_]/g, "").toLowerCase().slice(0, 15))}
                 placeholder="handle"
-                className="w-full bg-transparent px-1.5 py-2.5 text-[13px] outline-none placeholder:text-[#4b5563]"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                className="min-h-[46px] w-full bg-transparent pl-1 text-ink outline-none placeholder:text-[#8f8f8b]"
               />
-            </div>
-
-            <div className="mt-1 grid grid-cols-[1fr_120px] gap-2">
-              <div>
-                <label className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#6B6B6B]">
-                  Token name
-                </label>
-                <input
-                  value={name}
-                  onChange={(e) => setName(e.target.value.slice(0, 32))}
-                  placeholder="e.g. Solana KOL"
-                  className="mt-1 w-full rounded-sm border border-white/10 bg-[#12181f] px-3 py-2.5 text-[13px] outline-none placeholder:text-[#4b5563]"
-                />
-              </div>
-              <div>
-                <label className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#6B6B6B]">
-                  Symbol
-                </label>
-                <div className="mt-1 flex items-center rounded-sm border border-white/10 bg-[#12181f] px-3">
-                  <span className="text-[#6B6B6B]">$</span>
-                  <input
-                    value={symbol}
-                    onChange={(e) => setSymbol(e.target.value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 6))}
-                    placeholder={ticker || "TICKER"}
-                    className="w-full bg-transparent px-1 py-2.5 font-mono text-[13px] uppercase outline-none placeholder:text-[#4b5563]"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-1">
-              <div className="flex items-center justify-between">
-                <label className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#6B6B6B]">
-                  Image (optional)
-                </label>
-                <label className="cursor-pointer font-mono text-[10px] uppercase tracking-[0.1em] text-signal hover:underline">
-                  Upload
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        setImageErr(null);
-                        readImageFile(file, setImage, setImageErr);
-                      }
-                      e.target.value = ""; // allow re-picking the same file
-                    }}
-                  />
-                </label>
-              </div>
-              <textarea
-                value={image}
-                rows={2}
+            </span>
+          </label>
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_130px]">
+            <label className="grid gap-1.5 text-[15px] text-dim">
+              Token name
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value.slice(0, 32))}
+                placeholder="Token name"
+                autoComplete="off"
+                className={FIELD}
+              />
+            </label>
+            <label className="grid gap-1.5 text-[15px] text-dim">
+              Symbol
+              <input
+                value={symbol}
+                onChange={(e) => setSymbol(e.target.value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 6))}
+                placeholder={ticker || "Symbol"}
+                autoComplete="off"
+                className={FIELD}
+              />
+            </label>
+          </div>
+          <div className="grid gap-1.5 text-[15px] text-dim">
+            <label htmlFor="launch-image">Image, optional</label>
+            <div className="flex gap-2">
+              <input
+                id="launch-image"
+                // An uploaded file is held as a data URI, which nobody needs to
+                // read back as text.
+                value={image.startsWith("data:") ? "" : image}
                 onChange={(e) => {
-                  const v = e.target.value;
-                  if (v.length > IMAGE_MAX_CHARS) {
-                    setImageErr("Image data is too large — upload a smaller file instead.");
-                    return;
-                  }
+                  const v = e.target.value.trim();
+                  if (v.length > IMAGE_MAX_CHARS) return setImageErr("That image is too large. Upload a smaller file instead.");
                   setImageErr(null);
                   setImage(v);
                 }}
-                placeholder="https://…/art.png  ·  or paste an image URL / data URI, or Upload"
-                className="mt-1 w-full resize-y break-all rounded-sm border border-white/10 bg-[#12181f] px-3 py-2.5 font-mono text-[12px] outline-none placeholder:text-[#4b5563]"
+                placeholder={image.startsWith("data:") ? "Uploaded" : "Paste a link"}
+                autoComplete="off"
+                className={cn(FIELD, "min-w-0 flex-1")}
               />
-              {imageErr && <p className="mt-1 font-mono text-[10px] text-noise">{imageErr}</p>}
-              {image && !imageErr && (
-                <div className="mt-3 flex justify-center">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={image}
-                    alt="preview"
-                    onError={() => setImageErr("That image didn't load — check the URL.")}
-                    className="h-20 w-20 rounded-full border border-white/10 object-cover"
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Step 2 — verify handle */}
-        {step === 1 &&
-          (connected ? (
-            verifiedHandle ? (
-              <div className="rounded-sm border border-signal/30 bg-signal/[0.05] p-6 text-center">
-                <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-signal/15">
-                  <Check className="h-5 w-5 text-signal" />
-                </div>
-                <div className="mt-3 text-[13px] font-bold">
-                  Verified as <span className="text-signal">@{verifiedHandle}</span>
-                </div>
-                <p className="mx-auto mt-1.5 max-w-xs text-[11px] leading-relaxed text-[#6B6B6B]">
-                  This wallet is permanently bound to <span className="text-[#F5F4F0]">@{verifiedHandle}</span> on-chain.
-                  That&apos;s the handle this token will launch under — connect a different wallet to launch as someone else.
-                </p>
-              </div>
-            ) : X_OAUTH_ENABLED && !xVerified ? (
-              <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-6 text-center">
-                <div className="text-[13px] font-bold">Prove you own the X account</div>
-                <p className="mx-auto mt-1.5 max-w-xs text-[11px] leading-relaxed text-[#6B6B6B]">
-                  Sign in with X to prove you control @{handle || "your handle"}, then confirm with
-                  your wallet. Only the real account owner can launch its token and claim creator fees.
-                </p>
-                <button
-                  onClick={verifyWithX}
-                  className="mt-4 inline-flex items-center gap-2 rounded-sm bg-[#F5F4F0] px-5 py-2.5 font-mono text-[12px] font-bold text-[#0A0A0A]"
-                >
-                  Verify with 𝕏
-                </button>
-                {xError && <p className="mt-2 font-mono text-[10px] text-noise">{xError}</p>}
-              </div>
-            ) : (
-              <div>
-                {xVerified && (
-                  <div className="mb-3 flex items-center gap-2 rounded-sm border border-signal/30 bg-signal/[0.05] px-3 py-2 font-mono text-[10px] text-signal">
-                    <Check className="h-3.5 w-3.5" /> X verified as @{xVerified} — now confirm with your wallet.
-                  </div>
-                )}
-                <VerifyHandleFlow
-                  handle={handle || "handle"}
-                  walletAddress={shortAddress ?? ""}
-                  step={verifyStep}
-                  onSign={signAndVerify}
-                  disabled={verifying}
+              <label className={cn(buttonVariants(), "cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-signal")}>
+                Upload
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      setImageErr(null);
+                      readImageFile(file, setImage, setImageErr);
+                    }
+                    e.target.value = ""; // allow re-picking the same file
+                  }}
                 />
-                {verifyErr && (
-                  <p className="mt-2 font-mono text-[10px] text-noise">{verifyErr}</p>
-                )}
-              </div>
-            )
-          ) : (
-            <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-6 text-center">
-              <div className="text-[13px] font-bold">Connect a wallet to verify</div>
-              <p className="mx-auto mt-1.5 max-w-xs text-[11px] leading-relaxed text-[#6B6B6B]">
-                Verification binds @{handle || "your handle"} to your wallet on-chain — connect the
-                wallet that will own the creator-fee address.
-              </p>
-              <button
-                onClick={() => setWalletOpen(true)}
-                className="mt-4 rounded-sm bg-signal px-5 py-2.5 font-mono text-[12px] font-bold text-[#0A0A0A]"
-              >
-                Connect Wallet
-              </button>
+              </label>
             </div>
-          ))}
+            {imageErr && <p className="text-[14px] text-noise">{imageErr}</p>}
+            {image && !imageErr && (
+              <div className="mt-1 flex items-center gap-4">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={image}
+                  alt="The token's image"
+                  onError={() => setImageErr("That image didn't load. Check the link.")}
+                  className="size-18 rounded-full object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => setImage("")}
+                  className="text-[14px] underline decoration-line underline-offset-4 hover:text-ink"
+                >
+                  Remove it
+                </button>
+              </div>
+            )}
+          </div>
+          <Button type="submit" variant="go" disabled={!canContinue} className="justify-self-start">
+            Continue
+          </Button>
+        </form>
+      );
+    }
 
-        {/* Step 3 — seed & review */}
-        {step === 2 && (
-          <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-5">
-            <div className="text-[13px] font-bold">Seed & review</div>
-            <p className="mt-1 text-[11px] text-[#6B6B6B]">
-              {mindshare === null ? (
-                msLoading ? (
-                  <>Reading @{handle}&apos;s mindshare…</>
-                ) : (
-                  <>
-                    @{handle}&apos;s mindshare couldn&apos;t be read, so this seeds at the{" "}
-                    <span className="text-signal">{t.tier}</span> tier — the floor. Retry rather
-                    than launch if you expect higher.
-                  </>
-                )
+    if (step === 1) {
+      if (!connected) {
+        return (
+          <>
+            <p>The wallet you connect gets tied to @{handle || "your account"}, and creator fees go to it.</p>
+            <Button variant="go" className="justify-self-start" onClick={() => setWalletOpen(true)}>
+              Connect wallet
+            </Button>
+          </>
+        );
+      }
+      if (verifiedHandle) {
+        return (
+          <>
+            <p>
+              This wallet is tied to <b className="font-semibold">@{verifiedHandle}</b> for good, so the token launches
+              under that account. To launch as someone else, connect a different wallet.
+            </p>
+            <Button variant="go" className="justify-self-start" onClick={next}>
+              Continue
+            </Button>
+          </>
+        );
+      }
+      if (X_OAUTH_ENABLED && !xVerified) {
+        return (
+          <>
+            <p>
+              Sign in with X to show that you control @{handle || "your account"}, then sign with your wallet. Only the
+              real owner can launch its token and claim the creator fees.
+            </p>
+            <Button variant="light" className="justify-self-start" onClick={verifyWithX}>
+              Sign in with X
+            </Button>
+            {xError && <p className="text-noise">{xError}</p>}
+          </>
+        );
+      }
+      return (
+        <>
+          {xVerified && <p>X confirmed you’re @{xVerified}. Now sign with your wallet.</p>}
+          <p>Your wallet will show this message to sign. It ties the wallet to that account for good:</p>
+          <blockquote className="bg-surface px-4 py-3 text-[15px] [overflow-wrap:anywhere] whitespace-pre-wrap text-soft">
+            {verifyMessage(handle, address ?? "")}
+          </blockquote>
+          <Button
+            variant="go"
+            className="justify-self-start"
+            onClick={() => void signAndVerify()}
+            disabled={verifying || verifyStep === 3}
+          >
+            {verifying ? "Checking…" : "Sign and verify"}
+          </Button>
+          {verifyErr && <p className="text-noise">{verifyErr}</p>}
+        </>
+      );
+    }
+
+    if (step === 2) {
+      return (
+        <>
+          <p>
+            {mindshare === null ? (
+              msLoading ? (
+                <>Reading @{handle}…</>
               ) : (
                 <>
-                  @{handle} averaged {mindshare.toFixed(2)}% mindshare over 24h → tier{" "}
-                  <span className="text-signal">{t.tier}</span>.{" "}
-                  {flatOnly
-                    ? "There's no oracle feed for this handle yet, so it launches at the flat start; a mindshare-seeded price needs the oracle."
-                    : "The curve seeds at that price instead of zero."}
+                  @{handle}’s share couldn’t be read, so this opens at the lowest tier. If you expect a higher one, wait
+                  and try again before you launch.
                 </>
-              )}
-            </p>
-            {mindshare !== null && ms && ms.coverage24h < 0.5 && (
-              <p className="mt-2 text-[10.5px] leading-relaxed text-[#9a9a9a]">
-                History covers only {Math.round(ms.coverage24h * 100)}% of the last 24 hours, so
-                this average is drawn from a short record and may move once a full day exists.
-              </p>
-            )}
-            {feedActive && (
-              <p className="mt-2 inline-flex items-center gap-1.5 rounded-sm border border-signal/30 bg-signal/6 px-2 py-1 text-[10px] font-mono text-signal">
-                ◈ Tier read on-chain from the live 𝕏 mindshare oracle at launch
-              </p>
-            )}
-            {!feedActive && mech === "bonding" && (
-              <p className="mt-2 inline-flex items-center gap-1.5 rounded-sm border border-white/10 bg-white/[0.03] px-2 py-1 text-[10px] font-mono text-[#6B6B6B]">
-                ◇ Flat start — no oracle feed configured for @{handle || "this handle"}
-              </p>
-            )}
-            <dl className="mt-4 flex flex-col gap-2.5 font-mono text-[12px]">
-              {[
-                ["Token", `${name || handle} ($${ticker})`],
-                ["Mechanism", mechName],
-                ["Seed market cap", shown.seed],
-                ["Total supply", "1,000,000,000"],
-                ["Graduation at", "$69,000"],
-                ["Creator fee", "0.5% (claimable once verified)"],
-              ].map(([k, v]) => (
-                <div key={k} className="flex justify-between border-b border-white/[0.06] pb-2 last:border-0">
-                  <span className="text-[#6B6B6B]">{k}</span>
-                  <span>{v}</span>
-                </div>
-              ))}
-            </dl>
-          </div>
-        )}
-
-        {/* Step 4 — confirm & launch */}
-        {step === 3 && (
-          <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-5">
-            <div className="text-[13px] font-bold">Confirm & launch</div>
-            <p className="mt-1 text-[11px] text-[#6B6B6B]">
-              Launching <span className="text-[#F5F4F0]">{name || handle} (${ticker})</span>, a{" "}
-              <span className="text-[#F5F4F0]">{mechName}</span> token for{" "}
-              <span className="text-[#F5F4F0]">@{handle}</span>, seeded at {shown.seed}.{" "}
-              {mech === "bonding" && (
-                feedActive
-                  ? <span className="text-signal">Tier derived on-chain from the oracle.</span>
-                  : <span className="text-[#6B6B6B]">Flat start (no oracle feed for this handle).</span>
-              )}
-            </p>
-
-            {tx ? (
-              <div className="mt-4">
-                <TxStatus
-                  onDismiss={() => setTx(null)}
-                  state={tx}
-                  title={
-                    tx === "pending" ? "Launching…" : tx === "failed" ? "Launch failed" : "Token launched"
-                  }
-                  detail={tx === "failed" && txErr ? txErr.slice(0, 90) : `$${ticker} · ${mechName}`}
-                  signature={txSig ? `${txSig.slice(0, 4)}…${txSig.slice(-4)}` : undefined}
-                  explorerUrl={txSig ? explorerTx(txSig) : undefined}
-                  onRetry={tx === "failed" ? launch : undefined}
-                />
-                {tx === "confirmed" && (
-                  <Link
-                    href={`/token/${handle}`}
-                    className="mt-3 flex items-center justify-center gap-1.5 rounded-sm border border-signal/40 py-2.5 font-mono text-[11px] font-bold text-signal"
-                  >
-                    <Check className="h-3.5 w-3.5" /> View token page
-                  </Link>
-                )}
-              </div>
+              )
             ) : (
               <>
-                <button
-                  onClick={launch}
-                  disabled={quota?.remaining === 0}
-                  className="mt-4 w-full rounded-sm bg-signal py-3 font-mono text-[13px] font-bold text-[#0A0A0A] disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  {quota?.remaining === 0 ? "LAUNCH LIMIT REACHED" : `LAUNCH $${ticker}`}
-                </button>
-                {quota && (
-                  <p className="mt-2 text-center font-mono text-[10.5px] text-[#6B6B6B]">
-                    {quota.remaining === 0 ? (
-                      <span className="text-noise">
-                        {quota.max} launches per {formatWindow(quota.windowSecs)} reached — next in{" "}
-                        {formatWait(quota.secondsUntilNext)}
-                      </span>
-                    ) : (
-                      <>
-                        {quota.remaining} of {quota.max} launches left this{" "}
-                        {formatWindow(quota.windowSecs)}
-                      </>
-                    )}
-                  </p>
-                )}
+                @{handle} averaged {mindshare.toFixed(2)}% of attention over the last 24 hours, which is the {t.tier}{" "}
+                tier.{" "}
+                {flatOnly
+                  ? "This account has no oracle feed yet, so it opens flat, at the lowest price. An opening price set by its share needs the oracle."
+                  : "It opens at that tier’s price instead of at zero."}
               </>
+            )}
+          </p>
+          {mindshare !== null && ms && ms.coverage24h < 0.5 && (
+            <p className="text-[14px] text-dim">
+              Only {Math.round(ms.coverage24h * 100)}% of the last 24 hours has been recorded, so this average can still
+              move once a full day is in.
+            </p>
+          )}
+          <div className="grid gap-1.5">
+            {TIERS.map((tier) => {
+              const mine = tier.tier === shown.tier;
+              return (
+                <div
+                  key={tier.tier}
+                  className={cn(
+                    "grid grid-cols-[96px_minmax(0,1fr)_72px] items-center gap-3 text-[15px]",
+                    mine && "font-semibold",
+                  )}
+                >
+                  <span>{tier.tier}</span>
+                  <span
+                    className={cn("block h-6.5", mine ? "bg-signal" : "bg-line")}
+                    style={{ width: `${Math.max(1.2, TIER_SEED_LAMPORTS[tier.tier]! / 1e9)}%` }}
+                  />
+                  <span className="text-right">{tier.seed}</span>
+                </div>
+              );
+            })}
+          </div>
+          {feedActive && <p className="text-[14px] text-dim">The program reads the tier from the oracle itself when you launch.</p>}
+          <Button variant="go" className="justify-self-start" onClick={next}>
+            Open at {shown.seed}
+          </Button>
+        </>
+      );
+    }
+
+    return (
+      <>
+        <dl className="grid gap-2 text-[15px]">
+          {[
+            ["Token", name || handle],
+            ["Symbol", ticker],
+            ["Account", `@${handle}`],
+            ...(MECHANISMS.length > 1 ? [["Sold by", mechName]] : []),
+            ["Opens at", `${shown.seed} market cap`],
+            ["Supply", "1,000,000,000"],
+            ["Graduates at", "85 SOL raised"],
+            ["Your cut", "Half of the 1% fee on each trade"],
+          ].map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-4">
+              <dt className="text-dim">{k}</dt>
+              <dd className="text-right [overflow-wrap:anywhere]">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        {mech === "bonding" && !feedActive && t.tier !== "New" && (
+          <Notice title="Opens at the lowest price">
+            @{handle} has no oracle feed yet, so its {t.tier} share doesn’t count towards the opening price.
+          </Notice>
+        )}
+
+        {tx ? (
+          <>
+            <TxStatus
+              onDismiss={tx === "confirmed" ? undefined : () => setTx(null)}
+              state={tx}
+              title={tx === "pending" ? "Launching…" : tx === "failed" ? "It didn’t launch" : `${name || ticker} is live`}
+              detail={
+                tx === "failed" && txErr
+                  ? txErr.slice(0, 140)
+                  : tx === "pending"
+                    ? "Approve it in your wallet if it asks."
+                    : "Anyone can trade it now."
+              }
+              signature={txSig ? `${txSig.slice(0, 4)}…${txSig.slice(-4)}` : undefined}
+              explorerUrl={txSig ? explorerTx(txSig) : undefined}
+              onRetry={tx === "failed" ? launch : undefined}
+            />
+            {tx === "confirmed" && (
+              <Link href={`/token/${handle}`} className={cn(buttonVariants({ variant: "go" }), "justify-self-start")}>
+                See your token
+              </Link>
+            )}
+          </>
+        ) : (
+          <div>
+            <Button variant="go" size="lg" onClick={() => void launch()} disabled={quota?.remaining === 0} className="w-full">
+              {quota?.remaining === 0 ? "Launch limit reached" : `Launch ${name || ticker}`}
+            </Button>
+            {quota && (
+              <p className={cn("mt-2.5 text-[14px]", quota.remaining === 0 ? "text-noise" : "text-dim")}>
+                {quota.remaining === 0
+                  ? `A wallet can launch ${quota.max} tokens per ${formatWindow(quota.windowSecs)}. You can launch again in ${formatWait(quota.secondsUntilNext)}.`
+                  : `${quota.remaining} of ${quota.max} launches left this ${formatWindow(quota.windowSecs)}.`}
+              </p>
             )}
           </div>
         )}
-      </div>
-
-      {/* nav — Back on any step past the first; CONTINUE except while awaiting the signature */}
-      {step < 3 && (
-        <div className="sticky bottom-0 mt-6 py-4">
-          <div className="flex gap-2">
-            {step > 0 && (
-              <button
-                onClick={() => setStep((s) => s - 1)}
-                className="rounded-sm border border-white/15 px-4 py-3 font-mono text-[12px] font-bold text-[#F5F4F0]"
-              >
-                Back
-              </button>
-            )}
-            {!(step === 1 && verifyStep < 3) && (
-              <button
-                onClick={next}
-                disabled={!canContinue}
-                className="flex-1 rounded-sm bg-signal py-3 font-mono text-[12px] font-bold text-[#0A0A0A] disabled:opacity-40"
-              >
-                CONTINUE
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      <WalletConnectModal open={walletOpen} onClose={() => setWalletOpen(false)} />
-      </div>
-    </>
-  );
+      </>
+    );
+  }
 }
+
+const FIELD =
+  "min-h-[46px] w-full rounded-sm bg-surface px-3.5 text-[16px] text-ink outline-none placeholder:text-[#8f8f8b] focus-visible:outline-2 focus-visible:outline-signal";

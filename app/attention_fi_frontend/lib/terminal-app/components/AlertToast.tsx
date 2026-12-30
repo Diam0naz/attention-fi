@@ -38,7 +38,7 @@ export function AlertToast() {
         }}
       />
       <div className="flex flex-col">
-        <span className="num text-xs font-medium text-hi">
+        <span className="num text-[14px] font-medium text-hi">
           {lastTriggered.symbol} crossed {lastTriggered.direction}{" "}
           {fmtPrice(lastTriggered.price)}
         </span>

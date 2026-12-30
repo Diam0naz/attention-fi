@@ -109,7 +109,7 @@ export function ListingFields({
   return (
     <div className="space-y-4">
       <div>
-        <div className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#6B6B6B]">
+        <div className="text-[13px] text-dim">
           Pricing
         </div>
         <div className="mt-2 grid grid-cols-3 gap-1.5">
@@ -119,10 +119,10 @@ export function ListingFields({
               type="button"
               onClick={() => onModeChange(m.id)}
               className={cn(
-                "flex flex-col items-center gap-1 rounded-sm border px-2 py-2.5 font-mono text-[10px] font-bold transition-colors",
+                "flex flex-col items-center gap-1 rounded-full border px-2 py-2.5 text-[13px] font-semibold transition-colors",
                 mode === m.id
                   ? "border-signal/50 bg-signal/[0.08] text-signal"
-                  : "border-white/[0.1] text-[#6B6B6B] hover:border-white/25 hover:text-[#F5F4F0]",
+                  : "border-line text-dim hover:border-line hover:text-ink",
               )}
             >
               {m.icon}
@@ -130,45 +130,45 @@ export function ListingFields({
             </button>
           ))}
         </div>
-        <p className="mt-2 font-mono text-[10px] leading-relaxed text-[#6B6B6B]">{active.hint}</p>
+        <p className="mt-2 text-[13px] leading-relaxed text-dim">{active.hint}</p>
       </div>
 
       <label className="block">
-        <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#6B6B6B]">
+        <span className="text-[13px] text-dim">
           {mode === "declining" ? "Starting price (SOL)" : "Price (SOL)"}
         </span>
         <input
           value={price}
           onChange={(e) => onPriceChange(e.target.value)}
           inputMode="decimal"
-          className="mt-1 w-full rounded-sm border border-white/[0.1] bg-[#0A0A0A] px-3 py-2 font-mono text-[13px] outline-none focus:border-signal/50"
+          className="mt-1 w-full rounded-sm border border-line bg-matte px-3 py-2 text-[15px] outline-none focus:border-signal/50"
         />
       </label>
 
       {mode === "declining" && (
         <label className="block">
-          <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#6B6B6B]">
+          <span className="text-[13px] text-dim">
             Floor price (SOL)
           </span>
           <input
             value={floor}
             onChange={(e) => onFloorChange(e.target.value)}
             inputMode="decimal"
-            className="mt-1 w-full rounded-sm border border-white/[0.1] bg-[#0A0A0A] px-3 py-2 font-mono text-[13px] outline-none focus:border-signal/50"
+            className="mt-1 w-full rounded-sm border border-line bg-matte px-3 py-2 text-[15px] outline-none focus:border-signal/50"
           />
         </label>
       )}
 
       {mode !== "perpetual" && (
         <label className="block">
-          <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#6B6B6B]">
+          <span className="text-[13px] text-dim">
             Duration (hours)
           </span>
           <input
             value={hours}
             onChange={(e) => onHoursChange(e.target.value)}
             inputMode="numeric"
-            className="mt-1 w-full rounded-sm border border-white/[0.1] bg-[#0A0A0A] px-3 py-2 font-mono text-[13px] outline-none focus:border-signal/50"
+            className="mt-1 w-full rounded-sm border border-line bg-matte px-3 py-2 text-[15px] outline-none focus:border-signal/50"
           />
         </label>
       )}

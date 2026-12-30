@@ -43,7 +43,7 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
     body: (
       <>
         Pick a layout from the grid menu, then <B>click a chart to focus it</B> — the focused pane
-        carries a blue outline and its number shows next to the search box. Search, the order
+        carries a green outline and its number shows next to the search box. Search, the order
         ticket, the book and the tape all act on that pane, so you fill a second chart by clicking
         it and searching. <B>Sync</B> is the exception: it points every pane at one market for
         comparing timeframes.
@@ -80,7 +80,7 @@ function B({ children }: { children: React.ReactNode }) {
 
 function K({ children }: { children: React.ReactNode }) {
   return (
-    <kbd className="num rounded border border-edge bg-elevated px-1 py-px text-2xs text-hi">
+    <kbd className="num rounded bg-elevated px-1 py-px text-2xs text-hi">
       {children}
     </kbd>
   );
@@ -91,7 +91,7 @@ export function TerminalGuide({ open, onClose }: { open: boolean; onClose: () =>
     <Modal open={open} onClose={onClose} top="10vh">
       <div className="flex items-center justify-between border-b border-edge px-4 py-2.5">
         <span className="text-sm font-medium text-hi">Using the terminal</span>
-        <kbd className="rounded border border-edge bg-elevated px-1.5 py-0.5 text-2xs text-low">
+        <kbd className="rounded bg-elevated px-1.5 py-0.5 text-2xs text-low">
           Esc
         </kbd>
       </div>
@@ -99,10 +99,10 @@ export function TerminalGuide({ open, onClose }: { open: boolean; onClose: () =>
         <div className="flex flex-col gap-3.5">
           {SECTIONS.map((s) => (
             <div key={s.title}>
-              <div className="mb-1 text-2xs font-medium uppercase tracking-wider text-tacc">
+              <div className="mb-1 text-[14px] font-semibold text-hi">
                 {s.title}
               </div>
-              <p className="text-xs leading-relaxed text-mid">{s.body}</p>
+              <p className="text-[14px] leading-relaxed text-mid">{s.body}</p>
             </div>
           ))}
         </div>

@@ -132,7 +132,7 @@ export function AuctionPanel({ mint, symbol }: { mint: string; symbol: string })
 
   if (!auction) {
     return (
-      <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-4 font-mono text-[11px] text-[#6B6B6B]">
+      <div className="bg-surface p-4 text-[14px] text-dim">
         Loading auction…
       </div>
     );
@@ -142,15 +142,15 @@ export function AuctionPanel({ mint, symbol }: { mint: string; symbol: string })
   const soldOut = auction.remaining === 0n;
 
   return (
-    <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-4">
+    <div className="bg-surface p-4">
       <div className="flex items-center justify-between">
-        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#6B6B6B]">
+        <span className="text-[13px] text-dim">
           Dutch auction
         </span>
         <span
           className={cn(
-            "font-mono text-[10px]",
-            ended ? "text-[#6B6B6B]" : "text-signal",
+            "text-[13px]",
+            ended ? "text-dim" : "text-signal",
           )}
         >
           {auction.complete ? "settled" : countdown(secondsLeft)}
@@ -159,23 +159,23 @@ export function AuctionPanel({ mint, symbol }: { mint: string; symbol: string })
 
       {/* descending price — the defining mechanic, so it leads */}
       <div className="mt-3">
-        <div className="font-mono text-[24px] font-bold tabular-nums">
-          {livePriceSol.toFixed(9)} <span className="text-[12px] text-[#6B6B6B]">SOL</span>
+        <div className="text-[24px] font-semibold tabular-nums">
+          {livePriceSol.toFixed(9)} <span className="text-[14px] text-dim">SOL</span>
         </div>
-        <div className="mt-0.5 font-mono text-[10px] text-[#6B6B6B]">
+        <div className="mt-0.5 text-[13px] text-dim">
           CURRENT PRICE · falls to {(Number(auction.floorPriceLamports) / 1e9).toFixed(9)}
         </div>
       </div>
 
       {/* allocation */}
       <div className="mt-3">
-        <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.08]">
+        <div className="h-1 w-full overflow-hidden rounded-full bg-raised">
           <div
             className="h-full bg-signal transition-[width] duration-500"
             style={{ width: `${Math.min(100, auction.soldPct)}%` }}
           />
         </div>
-        <div className="mt-1 flex justify-between font-mono text-[10px] text-[#6B6B6B]">
+        <div className="mt-1 flex justify-between text-[13px] text-dim">
           <span>{auction.soldPct.toFixed(1)}% sold</span>
           <span>
             {auction.remainingTokens.toLocaleString(undefined, { maximumFractionDigits: 0 })} left
@@ -185,7 +185,7 @@ export function AuctionPanel({ mint, symbol }: { mint: string; symbol: string })
 
       {!ended && !soldOut && (
         <>
-          <label className="mt-4 block font-mono text-[10px] uppercase tracking-[0.12em] text-[#6B6B6B]">
+          <label className="mt-4 block text-[13px] text-dim">
             Amount ({symbol})
           </label>
           <input
@@ -193,18 +193,18 @@ export function AuctionPanel({ mint, symbol }: { mint: string; symbol: string })
             value={amount}
             onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
             placeholder="0"
-            className="mt-1 w-full rounded-sm border border-white/[0.08] bg-[#0A0A0A] px-3 py-2 font-mono text-[13px] outline-none focus:border-signal/50"
+            className="mt-1 w-full rounded-sm border border-line bg-matte px-3 py-2 text-[15px] outline-none focus:border-signal/50"
           />
 
-          <div className="mt-2.5 flex justify-between font-mono text-[10px] text-[#6B6B6B]">
+          <div className="mt-2.5 flex justify-between text-[13px] text-dim">
             <span>Total cost</span>
-            <span className="text-[#F5F4F0]">
+            <span className="text-ink">
               {quote ? `${quote.totalSol.toFixed(6)} SOL` : "—"}
             </span>
           </div>
-          <div className="mt-1 flex justify-between font-mono text-[10px] text-[#6B6B6B]">
+          <div className="mt-1 flex justify-between text-[13px] text-dim">
             <span>Max price / token</span>
-            <span className="text-[#F5F4F0]">{livePriceSol.toFixed(9)}</span>
+            <span className="text-ink">{livePriceSol.toFixed(9)}</span>
           </div>
         </>
       )}
@@ -213,23 +213,23 @@ export function AuctionPanel({ mint, symbol }: { mint: string; symbol: string })
         onClick={submit}
         disabled={!ended && !canBid}
         className={cn(
-          "mt-4 w-full rounded-sm py-3 font-mono text-[13px] font-bold tracking-wide text-[#0A0A0A]",
-          ended ? "bg-[#6B6B6B]" : "bg-signal",
+          "mt-4 w-full rounded-sm py-3 text-[15px] font-semibold text-matte",
+          ended ? "bg-dim" : "bg-signal",
           !ended && !canBid && "cursor-not-allowed opacity-40",
         )}
       >
         {auction.complete
-          ? "AUCTION SETTLED"
+          ? "Auction settled"
           : ended
-            ? "SETTLE AUCTION"
+            ? "Settle auction"
             : soldOut
-              ? "SOLD OUT"
+              ? "Sold out"
               : connected
                 ? `BID FOR $${symbol}`
-                : "CONNECT TO BID"}
+                : "Connect to bid"}
       </button>
 
-      <p className="mt-2 text-center font-mono text-[10px] leading-relaxed text-[#4b5563]">
+      <p className="mt-2 text-center text-[13px] leading-relaxed text-dim">
         {ended
           ? "Settling is permissionless and finalizes the auction."
           : "Price descends until the allocation fills. Your bid is capped at the price shown."}

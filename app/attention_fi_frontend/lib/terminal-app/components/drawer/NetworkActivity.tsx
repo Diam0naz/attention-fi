@@ -44,7 +44,7 @@ function kindClass(e: ActivityEvent): string {
   if (e.kind === "trade" || e.kind === "swap") {
     return e.isBuy === false ? "bg-down-muted text-down" : "bg-up-muted text-up";
   }
-  if (e.kind === "launch") return "bg-tacc-muted text-tacc";
+  if (e.kind === "launch") return "bg-hi text-canvas";
   if (e.kind === "graduate") return "bg-warn-muted text-warn";
   return "bg-hover text-mid";
 }
@@ -135,7 +135,7 @@ export function NetworkActivity() {
           </span>
           <span
             className={cn(
-              "w-12 shrink-0 rounded px-1 text-center text-2xs uppercase",
+              "w-12 shrink-0 rounded px-1 text-center text-2xs",
               kindClass(e),
             )}
           >

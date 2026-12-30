@@ -1,19 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useWallet } from "@/components/wallet/wallet-provider";
 import { useNotifications } from "@/components/notifications/use-notifications";
 import { NotificationsDrawer } from "@/components/notifications/notifications-drawer";
 
 /**
- * Notification bell.
+ * The way into notifications.
  *
  * Only rendered for a connected wallet — every notification here is about
  * something that wallet owns, so there's nothing to show otherwise. Opens a
- * side panel rather than a dropdown: anchored to the right edge of the nav,
- * a dropdown had no room to grow and wrapped to a few words per line.
+ * side panel, which has room for a readable line.
  */
 export function NotificationsBell() {
   const { connected } = useWallet();
@@ -27,18 +25,12 @@ export function NotificationsBell() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={unread > 0 ? `Notifications (${unread} unread)` : "Notifications"}
         className={cn(
-          "relative flex h-7 w-7 items-center justify-center rounded-sm border border-white/10 text-[#6B6B6B] transition-colors hover:border-white/25 hover:text-[#F5F4F0]",
-          open && "border-signal/40 text-signal",
+          "py-1 text-[14px] underline decoration-line underline-offset-4 transition-colors hover:text-ink",
+          unread > 0 ? "text-ink decoration-signal" : "text-dim",
         )}
       >
-        <Bell className="h-3.5 w-3.5" />
-        {unread > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-signal px-1 font-mono text-[8px] font-bold text-[#0A0A0A]">
-            {unread > 9 ? "9+" : unread}
-          </span>
-        )}
+        {unread > 0 ? `${unread} new alert${unread === 1 ? "" : "s"}` : "Alerts"}
       </button>
 
       <NotificationsDrawer

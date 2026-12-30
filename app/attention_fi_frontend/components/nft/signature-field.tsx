@@ -39,27 +39,27 @@ export function SignatureField({
         active
           ? "border-signal/50 bg-signal/[0.06]"
           : unlocked
-            ? "border-white/12"
-            : "border-white/[0.06] bg-white/[0.02]",
+            ? "border-line"
+            : "border-line bg-raised",
       )}
     >
       <div className="flex items-center gap-2">
         {unlocked ? (
-          <Sparkles className={cn("h-3.5 w-3.5 shrink-0", active ? "text-signal" : "text-[#9aa4af]")} />
+          <Sparkles className={cn("h-3.5 w-3.5 shrink-0", active ? "text-signal" : "text-soft")} />
         ) : (
-          <Lock className="h-3.5 w-3.5 shrink-0 text-[#4b5563]" />
+          <Lock className="h-3.5 w-3.5 shrink-0 text-dim" />
         )}
         <span
           className={cn(
-            "font-mono text-[11px] font-bold",
-            unlocked ? (active ? "text-signal" : "text-[#F5F4F0]") : "text-[#6B6B6B]",
+            "text-[14px] font-semibold",
+            unlocked ? (active ? "text-signal" : "text-ink") : "text-dim",
           )}
         >
           {CUSTOM_SKIN.name}
         </span>
-        {active && <span className="font-mono text-[9px] text-signal">WEARING</span>}
+        {active && <span className="text-[13px] text-signal">Wearing</span>}
         {!unlocked && (
-          <span className="ml-auto font-mono text-[9px] text-[#4b5563]">
+          <span className="ml-auto text-[13px] text-dim">
             {remaining} of {SKINS.length} to go
           </span>
         )}
@@ -72,29 +72,29 @@ export function SignatureField({
               value={uri}
               onChange={(e) => setUri(e.target.value)}
               placeholder="https://…/art.png"
-              className="min-w-0 flex-1 rounded-sm border border-white/10 bg-[#0A0A0A] px-2.5 py-1.5 font-mono text-[11px] outline-none placeholder:text-[#4b5563] focus:border-signal/50"
+              className="min-w-0 flex-1 rounded-sm border border-line bg-matte px-2.5 py-1.5 text-[14px] outline-none placeholder:text-dim focus:border-signal/50"
             />
             <button
               type="button"
               onClick={() => onApply(uri)}
               disabled={busy || !valid}
-              className="shrink-0 rounded-sm bg-signal px-3 py-1.5 font-mono text-[10px] font-bold text-[#0A0A0A] disabled:cursor-not-allowed disabled:opacity-40"
+              className="shrink-0 rounded-full bg-signal px-3 py-1.5 text-[13px] font-semibold text-matte disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : active ? "UPDATE" : "APPLY"}
+              {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : active ? "Update" : "Apply"}
             </button>
           </div>
           {uri.trim() !== "" && !valid && (
-            <p className="mt-1.5 font-mono text-[10px] text-noise">
+            <p className="mt-1.5 text-[13px] text-noise">
               Needs an https URL, 200 characters or fewer.
             </p>
           )}
-          <p className="mt-1.5 font-mono text-[10px] leading-relaxed text-[#4b5563]">
+          <p className="mt-1.5 text-[13px] leading-relaxed text-dim">
             Wallets and explorers load this directly, so it has to stay reachable — and it
             replaces the generated card everywhere, not just here.
           </p>
         </>
       ) : (
-        <p className="mt-1.5 font-mono text-[10px] leading-relaxed text-[#4b5563]">
+        <p className="mt-1.5 text-[13px] leading-relaxed text-dim">
           {CUSTOM_SKIN.blurb} Can&apos;t be bought — collect the rest and it&apos;s yours.
         </p>
       )}

@@ -1,5 +1,7 @@
-import { CuratedFeed } from "@/components/feed/curated-feed";
+import { MarketView } from "@/components/market/market-view";
+
+export const metadata = { title: "Market | AttentionFi" };
 
 export default function DiscoverPage() {
-  return <CuratedFeed />;
+  return <MarketView />;
 }

@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { PublicKey } from "@solana/web3.js";
-import { ArrowLeft } from "lucide-react";
 import { Footer } from "@/components/feed/footer";
+import { Choice } from "@/components/ui/choice";
 import { RefreshButton } from "@/components/ui/refresh-button";
 import { TxStatus } from "@/components/wallet/tx-status";
 import { useWallet } from "@/components/wallet/wallet-provider";
@@ -18,7 +18,7 @@ import {
   isVerified,
   type CampaignView,
 } from "@/lib/solana/marketing";
-import { CampaignRow, sol, useBriefs, useNowS } from "./campaign-row";
+import { CampaignRow, trim, useBriefs, useNowS } from "./campaign-row";
 import { useCampaignActions } from "./use-campaign-actions";
 
 /**
@@ -36,6 +36,7 @@ export function CampaignBoard() {
 
   const [open, setOpen] = useState<CampaignView[] | null>(null);
   const [mine, setMine] = useState<CampaignView[]>([]);
+  const [tab, setTab] = useState<"open" | "mine">("open");
   const [verified, setVerified] = useState(false);
   const [walletOpen, setWalletOpen] = useState(false);
   const [nonce, setNonce] = useState(0);
@@ -89,76 +90,65 @@ export function CampaignBoard() {
         tokenLabel={
           handle
             ? { handle, href: `/token/${handle}` }
-            : { handle: `${c.mint.slice(0, 6)}…`, href: "#" }
+            : { handle: `${c.mint.slice(0, 6)}…`, href: "/discover" }
         }
       />
     );
   };
 
-  return (
-    <div className="flex min-h-screen flex-col">
-      <nav className="flex items-center gap-4 border-b border-white/[0.08] px-5 py-3">
-        <Link href="/" className="inline-flex items-center gap-1.5 text-[#6B6B6B] hover:text-[#F5F4F0]">
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span className="font-mono text-[11px]">Feed</span>
-        </Link>
-        <span className="text-[#4b5563]">/</span>
-        <span className="font-mono text-[12px]">Campaigns</span>
-        <div className="ml-auto">
-          <RefreshButton onRefresh={reload} />
-        </div>
-      </nav>
+  const list = tab === "open" ? takeable : mine;
 
-      <div className="mx-auto w-full max-w-3xl flex-1 px-5 py-7">
-        <h1 className="text-[20px] font-bold">Paid campaigns</h1>
-        <p className="mt-1.5 max-w-xl text-[12px] leading-relaxed text-[#9aa4af]">
-          Startups fund these from their token&apos;s trading fees. Each budget is already in
-          on-chain escrow: take one with a verified X handle, deliver the brief, and the startup
-          releases it to you. If the deadline passes first, it goes back to their treasury.
-        </p>
-        <div className="mt-3 font-mono text-[11px] text-[#6B6B6B]">
+  return (
+    <div>
+      <main className="px-4 pb-10 lg:px-6.5 lg:pt-6.5">
+        <h1 className="max-w-[20ch] text-[clamp(32px,3.6vw,46px)] font-semibold">
           {open === null
             ? "Reading campaigns…"
-            : `${takeable.length} open · ${sol(totalOpen, 3)} SOL in escrow`}
-        </div>
-
+            : takeable.length === 0
+              ? "No campaigns open right now"
+              : `${trim(totalOpen)} SOL waiting for creators`}
+        </h1>
+        <p className="mt-3 max-w-[62ch] text-dim">
+          Each budget comes from a token’s trading fees and is already in escrow. Take one, deliver the brief, and the
+          startup releases the money to you. If the deadline passes first, it goes back to them.
+        </p>
         {connected && !verified && (
-          <p className="mt-3 font-mono text-[10px] text-[#9aa4af]">
-            You&apos;ll need a verified X handle to take one.{" "}
-            <Link href="/launch" className="text-signal hover:underline">
-              Verify →
+          <p className="mt-3 text-dim">
+            You’ll need a verified X account to take one.{" "}
+            <Link href="/launch" className="text-ink underline decoration-line underline-offset-4 hover:decoration-signal">
+              Verify yours
             </Link>
           </p>
         )}
 
+        <div className="mt-6 mb-3.5 flex flex-wrap items-center justify-between gap-3">
+          <Choice
+            label="Which campaigns"
+            options={[
+              { value: "open", label: `Open ${takeable.length}` },
+              { value: "mine", label: `Yours ${mine.length}` },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
+          <RefreshButton onRefresh={reload} />
+        </div>
+
         {tx && (
-          <div className="mt-4">
+          <div className="mb-5 max-w-md">
             <TxStatus {...tx} onDismiss={() => setTx(null)} />
           </div>
         )}
 
-        {mine.length > 0 && (
-          <section className="mt-6">
-            <h2 className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#6B6B6B]">
-              Yours · {mine.length}
-            </h2>
-            <div className="mt-2 flex flex-col gap-2">{mine.map(row)}</div>
-          </section>
+        {list.map(row)}
+        {open !== null && list.length === 0 && (
+          <p className="border-t border-raised py-6 text-dim">
+            {tab === "mine"
+              ? "You haven’t taken a campaign yet. Open ones are in the other tab."
+              : "They show up here as startups fund them."}
+          </p>
         )}
-
-        <section className="mt-6">
-          <h2 className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#6B6B6B]">
-            Open · {takeable.length}
-          </h2>
-          {open !== null && takeable.length === 0 ? (
-            <p className="mt-2 text-[12px] text-[#9aa4af]">
-              No open campaigns right now. They appear here as startups fund them.
-            </p>
-          ) : (
-            <div className="mt-2 flex flex-col gap-2">{takeable.map(row)}</div>
-          )}
-        </section>
-      </div>
+      </main>
 
       <Footer />
       <WalletConnectModal open={walletOpen} onClose={() => setWalletOpen(false)} />

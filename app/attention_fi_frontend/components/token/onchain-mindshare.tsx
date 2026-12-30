@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { PublicKey } from "@solana/web3.js";
-import { Radio, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useProgram, useReadonlyProgram } from "@/lib/solana/use-program";
 import { feedEnabledForHandle } from "@/lib/solana/mindshare-feed";
@@ -76,70 +77,47 @@ export function OnchainMindshare({ mint, handle }: { mint: string | null; handle
   const feedOn = feedEnabledForHandle(handle);
 
   return (
-    <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-3.5">
-      <div className="flex items-center gap-2">
-        <Radio className="h-3.5 w-3.5 text-signal" />
-        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#6B6B6B]">
-          On-chain mindshare
-        </span>
-        {state && (
-          <span
-            className={cn(
-              "ml-auto rounded-sm px-1.5 py-0.5 font-mono text-[9px] font-bold",
-              state.fresh ? "bg-signal/15 text-signal" : "border border-white/10 text-[#6B6B6B]",
-            )}
-            title={
-              state.fresh
-                ? "Recent enough that the program would act on it"
-                : `Older than ${MAX_STALENESS_SLOTS} slots — the program treats this as stale`
-            }
-          >
-            {state.fresh ? "FRESH" : "STALE"}
-          </span>
-        )}
-      </div>
+    <section>
+      <h3 className="text-[18px] font-semibold">What Solana has on record</h3>
 
       {status === "loading" ? (
-        <p className="mt-2 font-mono text-[11px] text-[#6B6B6B]">Reading the chain…</p>
+        <p className="mt-2 text-dim">Reading the chain…</p>
       ) : status === "none" ? (
-        <p className="mt-2 text-[11.5px] leading-relaxed text-[#9a9a9a]">
-          No snapshot on-chain yet. The oracle write is permissionless — anyone can pay to
-          record this token&apos;s mindshare, and the value comes from Switchboard rather than
-          from whoever calls it.
+        <p className="mt-2 max-w-[58ch] text-dim">
+          Nothing yet. Anyone can pay to record this token’s share, and the value comes from Switchboard, not from
+          whoever records it.
         </p>
       ) : (
         state && (
           <>
-            <div className="mt-2 font-mono text-[22px] font-bold tabular-nums">
-              {state.percent.toFixed(2)}
-              <span className="text-[12px] text-[#6B6B6B]">%</span>
+            <div className="mt-2 text-[34px] leading-none font-semibold tracking-[-0.02em]">
+              {state.percent.toFixed(2)}%
             </div>
-            <div className="mt-0.5 font-mono text-[10px] text-[#6B6B6B]">
-              {state.tierName} · written at slot {state.updatedSlot.toLocaleString()} ·{" "}
-              {state.ageSlots.toLocaleString()} slots ago
-            </div>
+            <p
+              className="mt-2 text-[14px] text-dim"
+              title={
+                state.fresh
+                  ? "Recent enough that the program would act on it"
+                  : `Older than ${MAX_STALENESS_SLOTS} slots, so the program treats it as stale`
+              }
+            >
+              {state.tierName}, {state.fresh ? "up to date" : "out of date"}. Written {state.ageSlots.toLocaleString()}{" "}
+              slots ago, at slot {state.updatedSlot.toLocaleString()}.
+            </p>
           </>
         )
       )}
 
       {feedOn ? (
-        <button
-          onClick={() => void crank()}
-          disabled={busy || !signProgram}
-          className="mt-3 inline-flex items-center gap-1.5 rounded-sm border border-signal/40 px-3 py-1.5 font-mono text-[10px] font-bold text-signal transition-colors hover:bg-signal/10 disabled:opacity-40"
-        >
-          <RefreshCw className={cn("h-3 w-3", busy && "animate-spin")} />
-          {busy ? "REFRESHING…" : status === "none" ? "RECORD IT ON-CHAIN" : "REFRESH FROM ORACLE"}
-        </button>
+        <Button size="sm" className="mt-3.5" onClick={() => void crank()} disabled={busy || !signProgram}>
+          <RefreshCw className={cn(busy && "animate-spin")} />
+          {busy ? "Updating…" : status === "none" ? "Record it on Solana" : "Update from the oracle"}
+        </Button>
       ) : (
-        <p className="mt-3 font-mono text-[10px] leading-relaxed text-[#4b5563]">
-          No feed configured for @{handle} on this deployment, so nothing can write here.
-          Provision one with <code>scripts/create-feed.ts</code> and add it to{" "}
-          <code>NEXT_PUBLIC_MINDSHARE_FEEDS</code>.
-        </p>
+        <p className="mt-3 max-w-[58ch] text-[14px] text-dim">No oracle feed is set up for {handle}, so nothing can write here.</p>
       )}
 
-      {err && <p className="mt-2 font-mono text-[10px] leading-relaxed text-noise">{err}</p>}
-    </div>
+      {err && <p className="mt-2 text-[14px] text-noise">{err}</p>}
+    </section>
   );
 }

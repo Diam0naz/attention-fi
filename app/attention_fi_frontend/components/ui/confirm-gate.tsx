@@ -45,18 +45,18 @@ export function ConfirmGate({
         type="button"
         onClick={() => onChange(!checked)}
         aria-pressed={checked}
-        className="flex w-full items-start gap-2 rounded-sm border border-white/10 px-3 py-2 text-left transition-colors hover:border-white/25"
+        className="flex w-full items-start gap-2 rounded-sm border border-line px-3 py-2 text-left transition-colors hover:border-line"
       >
         <span
           aria-hidden
           className={cn(
             "mt-[1px] flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[2px] border transition-colors",
-            checked ? "border-noise bg-noise" : "border-white/25",
+            checked ? "border-noise bg-noise" : "border-line",
           )}
         >
-          {checked && <Check className="h-2.5 w-2.5 text-[#0A0A0A]" />}
+          {checked && <Check className="h-2.5 w-2.5 text-matte" />}
         </span>
-        <span className="text-[11.5px] leading-relaxed text-[#9a9a9a]">{acknowledgement}</span>
+        <span className="text-[14px] leading-relaxed text-soft">{acknowledgement}</span>
       </button>
     </div>
   );

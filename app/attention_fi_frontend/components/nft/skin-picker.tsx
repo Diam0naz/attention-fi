@@ -290,12 +290,12 @@ export function SkinPicker({
   const active = skinById(skin);
 
   return (
-    <div className="mt-5 border-t border-white/[0.08] pt-4">
+    <div className="mt-5 border-t border-line pt-4">
       <div className="flex items-baseline justify-between">
-        <div className="text-[12px] font-bold">Badge skin</div>
-        <div className="font-mono text-[10px] text-signal">{FEE_SOL} SOL · yours forever</div>
+        <div className="text-[14px] font-semibold">Badge skin</div>
+        <div className="text-[13px] text-signal">{FEE_SOL} SOL · yours forever</div>
       </div>
-      <p className="mt-1 text-[11px] leading-relaxed text-[#6B6B6B]">
+      <p className="mt-1 text-[14px] leading-relaxed text-dim">
         Changes the artwork only — the credential, its handle binding and what it gates are
         untouched. Each skin is bought once and stays unlocked, so switching between ones you
         already own is free.
@@ -305,11 +305,11 @@ export function SkinPicker({
           spans a wallet prompt, a confirmation and a write, and going quiet
           through all three reads as a hang. */}
       {busy && (
-        <div className="mt-3 flex items-center gap-2 rounded-sm border border-signal/30 bg-signal/[0.06] px-3 py-2.5">
+        <div className="mt-3 flex items-center gap-2 bg-surface px-3 py-2.5">
           <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-signal" />
-          <span className="font-mono text-[10px] text-[#F5F4F0]">
+          <span className="text-[13px] text-ink">
             {PHASE_COPY[busy.phase]}{" "}
-            <span className="text-[#6B6B6B]">({skinById(busy.id).name})</span>
+            <span className="text-dim">({skinById(busy.id).name})</span>
           </span>
         </div>
       )}
@@ -327,7 +327,7 @@ export function SkinPicker({
               title={isOwned ? s.blurb : `${s.blurb} — ${FEE_SOL} SOL to unlock`}
               className={cn(
                 "flex items-center gap-2 rounded-sm border px-2.5 py-2 transition-colors disabled:opacity-50",
-                isActive ? "border-signal bg-signal/10" : "border-white/10 hover:border-white/25",
+                isActive ? "border-signal bg-signal/10" : "border-line hover:border-line",
               )}
             >
               <span
@@ -340,8 +340,8 @@ export function SkinPicker({
               />
               <span
                 className={cn(
-                  "font-mono text-[11px]",
-                  isActive ? "text-signal" : "text-[#6B6B6B]",
+                  "text-[14px]",
+                  isActive ? "text-signal" : "text-dim",
                 )}
               >
                 {s.name}
@@ -351,9 +351,9 @@ export function SkinPicker({
               ) : isActive ? (
                 <Check className="h-3 w-3 shrink-0 text-signal" />
               ) : isOwned ? (
-                <span className="font-mono text-[9px] text-[#4b5563]">OWNED</span>
+                <span className="text-[13px] text-dim">Owned</span>
               ) : (
-                <span className="inline-flex shrink-0 items-center gap-0.5 font-mono text-[9px] text-[#4b5563]">
+                <span className="inline-flex shrink-0 items-center gap-0.5 text-[13px] text-dim">
                   <Lock className="h-2.5 w-2.5" />
                   {FEE_SOL}
                 </span>
@@ -372,8 +372,8 @@ export function SkinPicker({
       />
 
       {pending && pending.skin !== skin && (
-        <div className="mt-3 rounded-sm border border-signal/30 bg-signal/[0.06] p-3">
-          <div className="font-mono text-[10px] leading-relaxed text-[#F5F4F0]">
+        <div className="mt-3 bg-surface p-3">
+          <div className="text-[13px] leading-relaxed text-ink">
             You already paid for <span className="text-signal">{skinById(pending.skin).name}</span>{" "}
             but it didn&apos;t apply — usually the database was briefly asleep. Your{" "}
             {FEE_SOL} SOL isn&apos;t lost; claim it for free.
@@ -381,16 +381,16 @@ export function SkinPicker({
           <button
             onClick={() => void retryPending()}
             disabled={busy !== null}
-            className="mt-2 rounded-sm bg-signal px-3 py-1.5 font-mono text-[10px] font-bold text-[#0A0A0A] disabled:opacity-40"
+            className="mt-2 rounded-full bg-signal px-3 py-1.5 text-[13px] font-semibold text-matte disabled:opacity-40"
           >
-            {busy ? "APPLYING…" : "CLAIM IT (NO CHARGE)"}
+            {busy ? "Applying…" : "CLAIM IT (NO CHARGE)"}
           </button>
         </div>
       )}
 
-      {err && <p className="mt-2 font-mono text-[10px] leading-relaxed text-noise">{err}</p>}
+      {err && <p className="mt-2 text-[13px] leading-relaxed text-noise">{err}</p>}
 
-      <p className="mt-2 font-mono text-[10px] text-[#4b5563]">
+      <p className="mt-2 text-[13px] text-dim">
         Wearing {skin === CUSTOM_SKIN_ID ? CUSTOM_SKIN.name : active.name} ·{" "}
         {owned.filter((o) => o !== CUSTOM_SKIN_ID).length} of {SKINS.length} unlocked · wallets
         and explorers refresh within a minute.

@@ -159,6 +159,40 @@ export async function getActivity(q: ActivityQuery = {}): Promise<ActivityRow[]>
   return rows.map(toActivityRow);
 }
 
+export interface DailyRow {
+  mint: string;
+  /** Midnight UTC, epoch seconds. */
+  day: number;
+  boughtSol: number;
+  soldSol: number;
+  feeSol: number;
+}
+
+/** SOL bought, sold and paid in fees per UTC day, on the curve and the pool. */
+export async function getDailyTotals(mints: string[], fromEpoch: number): Promise<DailyRow[]> {
+  if (mints.length === 0) return [];
+  await ensureSchema();
+  const rows = (await sql`
+    select mint,
+      (block_time / 86400) * 86400 as day,
+      coalesce(sum(sol_lamports) filter (where is_buy), 0) as bought,
+      coalesce(sum(sol_lamports) filter (where not is_buy), 0) as sold,
+      coalesce(sum(fee_lamports), 0) as fees
+    from chain_events
+    where mint = any(${mints}::text[])
+      and kind in ('trade', 'swap')
+      and block_time >= ${fromEpoch}
+    group by 1, 2
+    order by 2`) as { mint: string; day: string; bought: string; sold: string; fees: string }[];
+  return rows.map((r) => ({
+    mint: r.mint,
+    day: Number(r.day),
+    boughtSol: Number(r.bought) / 1e9,
+    soldSol: Number(r.sold) / 1e9,
+    feeSol: Number(r.fees) / 1e9,
+  }));
+}
+
 /** The newest signature indexed so far (cursor for incremental crawls). */
 export async function getCursor(): Promise<string | null> {
   await ensureSchema();

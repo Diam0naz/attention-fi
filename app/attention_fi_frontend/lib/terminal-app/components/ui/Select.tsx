@@ -28,7 +28,7 @@ export function Select<T extends string>({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         className={cn(
-          "flex h-6 items-center gap-1 rounded border border-edge bg-tinput px-2 text-xs text-hi",
+          "flex h-7 items-center gap-1 rounded-sm bg-tinput px-2 text-[14px] text-hi",
           "transition-colors duration-150 hover:border-edge-strong hover:bg-hover",
           "focus-visible:border-focus",
           buttonClassName,
@@ -43,7 +43,7 @@ export function Select<T extends string>({
             key={o.value}
             type="button"
             className={cn(
-              "flex w-full items-center rounded-sm px-2 py-1 text-left text-xs",
+              "flex w-full items-center rounded-sm px-2 py-1 text-left text-[14px]",
               "transition-colors duration-100 hover:bg-hover",
               o.value === value ? "text-tacc" : "text-hi",
             )}

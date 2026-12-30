@@ -75,7 +75,7 @@ export function SymbolSearch() {
     <div ref={wrapRef} className="relative">
       <div
         className={cn(
-          "flex h-7 w-52 items-center gap-1.5 rounded border border-edge bg-tinput px-2",
+          "flex h-8 w-52 items-center gap-1.5 rounded-sm bg-tinput px-2",
           "transition-colors duration-150 focus-within:border-focus hover:border-edge-strong",
         )}
       >
@@ -86,7 +86,7 @@ export function SymbolSearch() {
           placeholder={ticker}
           spellCheck={false}
           autoComplete="off"
-          className="num w-full bg-transparent text-xs text-hi outline-none placeholder:text-mid"
+          className="num w-full bg-transparent text-[14px] text-hi outline-none placeholder:text-mid"
           onFocus={openList}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -114,12 +114,12 @@ export function SymbolSearch() {
         {gridLayout !== "1" && (
           <span
             title={`Searching changes pane ${activePane + 1}. Click another chart to retarget.`}
-            className="num shrink-0 rounded border border-edge bg-elevated px-1 text-2xs text-tacc"
+            className="num shrink-0 rounded bg-elevated px-1 text-2xs text-tacc"
           >
             P{activePane + 1}
           </span>
         )}
-        <kbd className="rounded border border-edge bg-elevated px-1 text-2xs text-low">/</kbd>
+        <kbd className="rounded bg-elevated px-1 text-2xs text-low">/</kbd>
       </div>
       {open &&
         rect &&
@@ -149,7 +149,7 @@ export function SymbolSearch() {
                 onMouseEnter={() => setHighlight(i)}
                 onClick={() => choose(r.symbol)}
               >
-                <span className="num shrink-0 text-xs text-hi">{r.base || r.symbol}</span>
+                <span className="num shrink-0 text-[14px] text-hi">{r.base || r.symbol}</span>
                 <span className="truncate pl-3 text-2xs text-low">{r.description}</span>
               </button>
             ))}

@@ -1,20 +1,29 @@
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
 import { cn } from "@/lib/utils";
-import { AppNav } from "@/components/nav/app-nav";
+import { AppShell } from "@/components/nav/app-shell";
 import { WalletProvider } from "@/components/wallet/wallet-provider";
 import { AppGate } from "@/components/wallet/app-gate";
 import { QueryProvider } from "@/components/providers/query-provider";
 
-// Fonts are declared as a zero-network CSS stack in globals.css (`--font-sans` /
-// `--font-geist-mono`) — no build-time fetch, so dev never hangs offline. Uses
-// Space Grotesk / Space Mono if the machine has them, else a clean fallback.
-// To pin the exact brand fonts, self-host the woff2 files via next/font/local.
+// Archivo, variable on weight and width, self-hosted (SIL OFL, see app/fonts/OFL.txt).
+// Local files rather than next/font/google, so neither `next dev` nor a build
+// depends on reaching Google.
+const archivo = localFont({
+  src: "./fonts/Archivo-latin.woff2",
+  weight: "100 900",
+  style: "normal",
+  display: "swap",
+  variable: "--font-archivo",
+  declarations: [{ prop: "font-stretch", value: "62% 125%" }],
+  fallback: ["Helvetica Neue", "Arial", "sans-serif"],
+});
 
 export const metadata: Metadata = {
-  title: "AttentionFi — Pump.fun for X",
+  title: "AttentionFi: trade attention on X",
   description:
-    "Mindshare is the asset. Trade the attention of the social graph on bonding curves seeded by a live mindshare oracle.",
+    "Every account holds a share of the conversation. AttentionFi turns each share into a token you can buy and sell.",
   // Belt-and-braces with app/robots.ts: a pre-launch deployment has to be
   // publicly reachable for the oracle, but shouldn't be indexed or previewed.
   robots:
@@ -30,13 +39,14 @@ export default function RootLayout({
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={cn("dark h-full antialiased font-sans")}
+      className={cn(archivo.variable, "dark h-full antialiased font-sans")}
       suppressHydrationWarning>
-      <body className="min-h-full flex flex-col bg-[#0A0A0A] text-[#F5F4F0]">
+      <body className="min-h-full bg-matte text-[16px] text-ink">
         <QueryProvider>
           <WalletProvider>
-            <AppNav />
-            <AppGate>{children}</AppGate>
+            <AppShell>
+              <AppGate>{children}</AppGate>
+            </AppShell>
           </WalletProvider>
         </QueryProvider>
       </body>

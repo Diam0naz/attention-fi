@@ -2,12 +2,15 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { canRefund, type CampaignStatus, type CampaignView } from "@/lib/solana/marketing";
 
 export const LAMPORTS_PER_SOL = 1_000_000_000;
 
 export const sol = (lamports: bigint, dp = 4) => (Number(lamports) / LAMPORTS_PER_SOL).toFixed(dp);
+
+/** A SOL amount without trailing zeros, for setting large. */
+export const trim = (lamports: bigint) => String(Number(sol(lamports)));
 
 export const short = (key: string) => `${key.slice(0, 4)}…${key.slice(-4)}`;
 
@@ -84,19 +87,19 @@ export function useNowS(): number {
 
 export function timeLeft(deadline: number, nowS: number): string {
   const s = deadline - nowS;
-  if (s <= 0) return "deadline passed";
+  if (s <= 0) return "the deadline has passed";
   const d = Math.floor(s / 86_400);
-  const h = Math.floor((s % 86_400) / 3_600);
-  if (d > 0) return `${d}d ${h}h left`;
-  const m = Math.floor((s % 3_600) / 60);
-  return h > 0 ? `${h}h ${m}m left` : `${m}m left`;
+  if (d > 0) return `${d} day${d === 1 ? "" : "s"} left`;
+  const h = Math.floor(s / 3_600);
+  const m = Math.floor(s / 60);
+  return h > 0 ? `${h} hour${h === 1 ? "" : "s"} left` : `${m} minutes left`;
 }
 
-const STATUS: Record<CampaignStatus, { label: string; cls: string }> = {
-  open: { label: "OPEN", cls: "border-signal/40 text-signal" },
-  accepted: { label: "IN PROGRESS", cls: "border-[#5b8fff]/40 text-[#5b8fff]" },
-  paid: { label: "PAID", cls: "border-white/15 text-[#9aa4af]" },
-  refunded: { label: "REFUNDED", cls: "border-white/15 text-[#6B6B6B]" },
+const STATUS: Record<CampaignStatus, string> = {
+  open: "Open",
+  accepted: "In progress",
+  paid: "Paid",
+  refunded: "Refunded",
 };
 
 export type CampaignAction = "accept" | "approve" | "cancel" | "refund";
@@ -134,113 +137,111 @@ export function CampaignRow({
   const isStartup = viewer === c.startup;
   const isCreator = viewer !== null && viewer === c.creator;
   const expired = nowS > c.deadline;
-  const status = STATUS[c.status];
 
   const actions: { action: CampaignAction; label: string; primary?: boolean }[] = [];
   if (c.status === "open" && !expired && viewer && !isStartup && viewerVerified) {
-    actions.push({ action: "accept", label: "TAKE IT", primary: true });
+    actions.push({ action: "accept", label: "Take it", primary: true });
   }
   if (c.status === "accepted" && isStartup) {
     actions.push({
       action: "approve",
-      label: armed ? `CONFIRM: PAY ${sol(c.budget)} SOL` : "APPROVE PAYOUT",
+      label: armed ? `Yes, pay ${trim(c.budget)} SOL` : "Approve payout",
       primary: true,
     });
   }
   if (c.status === "open" && isStartup && !expired) {
-    actions.push({ action: "cancel", label: "CANCEL" });
+    actions.push({ action: "cancel", label: "Cancel" });
   } else if (viewer && canRefund(c, nowS, isStartup)) {
-    actions.push({ action: "refund", label: "REFUND TO TREASURY" });
+    actions.push({ action: "refund", label: "Refund to treasury" });
   }
 
-  const long = (brief?.length ?? 0) > 160;
+  const long = (brief?.length ?? 0) > 280;
+  const meta = [
+    `Campaign ${c.id.toString()}`,
+    c.status !== "open" && STATUS[c.status].toLowerCase(),
+    (c.status === "open" || c.status === "accepted") && timeLeft(c.deadline, nowS),
+    c.creator && (isCreator ? "taken by you" : `taken by ${short(c.creator)}`),
+    isStartup && "funded by you",
+  ].filter(Boolean);
 
   return (
-    <div className="rounded-sm border border-white/[0.06] bg-[#0f1620] p-3">
-      <div className="flex flex-wrap items-center gap-2">
-        {tokenLabel && (
-          <Link href={tokenLabel.href} className="font-mono text-[11px] font-bold hover:text-signal">
-            @{tokenLabel.handle}
-          </Link>
-        )}
-        <span className="font-mono text-[10px] text-[#6B6B6B]">#{c.id.toString()}</span>
-        <span className={cn("rounded-sm border px-1.5 py-0.5 font-mono text-[9px] font-bold", status.cls)}>
-          {status.label}
-        </span>
-        <span className="ml-auto font-mono text-[12px] font-bold text-signal">{sol(c.budget)} SOL</span>
-      </div>
+    <article className="grid gap-x-8 gap-y-3 border-t border-raised py-6 sm:grid-cols-[150px_minmax(0,1fr)_auto]">
+      <b className="text-[44px] leading-none font-semibold tracking-[-0.035em]">
+        {trim(c.budget)}
+        <span className="text-[16px] font-normal tracking-normal text-dim"> SOL</span>
+      </b>
 
-      <div className="mt-2 text-[12px] leading-relaxed text-[#c9d0d8]">
+      <div className="max-w-[64ch] min-w-0">
         {brief ? (
-          <p className="whitespace-pre-wrap break-words">
-            {long && !expanded ? `${brief.slice(0, 160)}…` : brief}
+          <p className="[overflow-wrap:anywhere] whitespace-pre-wrap">
+            {long && !expanded ? `${brief.slice(0, 280).trimEnd()}…` : brief}
             {long && (
               <button
+                type="button"
                 onClick={() => setExpanded((v) => !v)}
-                className="ml-1 font-mono text-[10px] text-signal hover:underline"
+                className="ml-1.5 underline decoration-line underline-offset-4 hover:decoration-signal"
               >
-                {expanded ? "less" : "more"}
+                {expanded ? "Show less" : "Read all"}
               </button>
             )}
           </p>
         ) : (
-          <p className="font-mono text-[10px] text-[#6B6B6B]">
-            Brief text unavailable here · committed hash {c.briefHash.slice(0, 12)}…
+          <p className="text-dim">
+            The brief’s text isn’t available here. Its fingerprint on Solana starts with {c.briefHash.slice(0, 12)}.
+          </p>
+        )}
+        <p className="mt-2 text-[14px] text-dim">
+          {tokenLabel && (
+            <>
+              <Link href={tokenLabel.href} className="text-ink underline decoration-line underline-offset-4 hover:decoration-signal">
+                {tokenLabel.handle}
+              </Link>
+              ,{" "}
+            </>
+          )}
+          {meta.join(", ")}
+        </p>
+        {c.status === "open" && !expired && viewer && !isStartup && !viewerVerified && (
+          <p className="mt-2 text-[14px] text-dim">
+            Taking it needs a verified X account.{" "}
+            <Link href="/launch" className="text-ink underline decoration-line underline-offset-4 hover:decoration-signal">
+              Verify yours
+            </Link>
+          </p>
+        )}
+        {armed && (
+          <p className="mt-2 text-[14px]">
+            Approve only once the work is delivered. The payout is final.{" "}
+            <button
+              type="button"
+              onClick={() => setArmed(false)}
+              className="underline decoration-line underline-offset-4 hover:decoration-signal"
+            >
+              Not yet
+            </button>
           </p>
         )}
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] text-[#6B6B6B]">
-        {(c.status === "open" || c.status === "accepted") && <span>{timeLeft(c.deadline, nowS)}</span>}
-        {c.creator && (
-          <span>
-            creator {isCreator ? "you" : short(c.creator)}
-          </span>
-        )}
-        {isStartup && <span>you funded this</span>}
-      </div>
-
-      {c.status === "open" && !expired && viewer && !isStartup && !viewerVerified && (
-        <p className="mt-2 font-mono text-[10px] text-[#9aa4af]">
-          Taking a campaign needs a verified X handle.{" "}
-          <Link href="/launch" className="text-signal hover:underline">
-            Verify →
-          </Link>
-        </p>
-      )}
-
-      {armed && (
-        <p className="mt-2 font-mono text-[10px] text-[#9aa4af]">
-          Only approve once the work is delivered — the payout is final.{" "}
-          <button onClick={() => setArmed(false)} className="text-signal hover:underline">
-            Not yet
-          </button>
-        </p>
-      )}
-
       {actions.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="flex flex-wrap content-start gap-2 sm:justify-end">
           {actions.map((a) => (
-            <button
+            <Button
               key={a.action}
+              size="sm"
+              variant={a.primary ? "go" : "quiet"}
+              disabled={busy}
               onClick={() => {
                 if (a.action === "approve" && !armed) return setArmed(true);
                 setArmed(false);
                 onAction(a.action, c);
               }}
-              disabled={busy}
-              className={cn(
-                "rounded-sm px-3 py-1.5 font-mono text-[10px] font-bold transition-opacity disabled:opacity-40",
-                a.primary
-                  ? "bg-signal text-[#0A0A0A]"
-                  : "border border-white/15 text-[#F5F4F0] hover:bg-white/[0.04]",
-              )}
             >
               {a.label}
-            </button>
+            </Button>
           ))}
         </div>
       )}
-    </div>
+    </article>
   );
 }

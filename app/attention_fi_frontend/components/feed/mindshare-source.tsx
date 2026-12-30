@@ -10,7 +10,7 @@ import type { MindshareSource } from "@/lib/mindshare-engine";
 
 const LABELS: Record<Exclude<MindshareSource, "engine">, string> = {
   farcaster: "Farcaster",
-  x: "𝕏",
+  x: "X",
   kaito: "Kaito",
 };
 
@@ -26,8 +26,8 @@ export function isMeasured(source?: MindshareSource): boolean {
 
 export function sourceTitle(source?: MindshareSource): string {
   return isMeasured(source)
-    ? `Measured — live ${LABELS[source as Exclude<MindshareSource, "engine">] ?? source} conversation volume`
-    : "Simulated — illustrative handle with no live social data";
+    ? `Measured from live ${LABELS[source as Exclude<MindshareSource, "engine">] ?? source} posts`
+    : "Simulated: no live posts are read for this account";
 }
 
 /** Compact dot for dense rows: filled = measured, hollow = simulated. */
@@ -44,8 +44,8 @@ export function MindshareDot({
       title={sourceTitle(source)}
       aria-label={sourceTitle(source)}
       className={cn(
-        "inline-block h-1.5 w-1.5 shrink-0 rounded-full",
-        measured ? "bg-signal" : "border border-white/25 bg-transparent",
+        "inline-block size-[9px] shrink-0 rounded-full",
+        measured ? "bg-signal" : "border-[1.5px] border-dim",
         className,
       )}
     />
@@ -65,16 +65,16 @@ export function MindshareSourceBadge({
     <span
       title={sourceTitle(source)}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-sm border px-1.5 py-px font-mono text-[9px] uppercase tracking-[0.1em]",
+        "inline-flex items-center gap-1.5 text-[14px]",
         measured
-          ? "border-signal/40 text-signal"
-          : "border-white/15 text-[#6B6B6B]",
+          ? "text-ink"
+          : "text-dim",
         className,
       )}
     >
       <MindshareDot source={source} />
       {measured
-        ? `Measured · ${LABELS[source as Exclude<MindshareSource, "engine">] ?? source}`
+        ? `Measured on ${LABELS[source as Exclude<MindshareSource, "engine">] ?? source}`
         : "Simulated"}
     </span>
   );
@@ -86,7 +86,7 @@ export function MindshareLegend({ className }: { className?: string }) {
     <span className={cn("inline-flex items-center gap-3", className)}>
       <span className="inline-flex items-center gap-1.5">
         <MindshareDot source="farcaster" />
-        measured
+        measured from live posts
       </span>
       <span className="inline-flex items-center gap-1.5">
         <MindshareDot source="engine" />

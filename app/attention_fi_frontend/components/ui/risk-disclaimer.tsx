@@ -23,15 +23,10 @@ export function RiskDisclaimer({
 }) {
   if (variant === "inline") {
     return (
-      <p
-        className={cn(
-          "rounded-sm border border-white/[0.08] bg-[#0A0A0A] px-3 py-2 font-mono text-[10px] leading-relaxed text-[#6B6B6B]",
-          className,
-        )}
-      >
-        <span className="font-bold text-[#9a9a9a]">Not investment advice.</span> Attention
+      <p className={cn("text-[14px] leading-relaxed text-dim", className)}>
+        <span className="font-semibold text-ink">Not investment advice.</span> Attention
         tokens are speculative and can go to zero. Mindshare measures conversation, not
-        revenue, quality or endorsement — a token existing for an account implies no
+        revenue, quality or endorsement. A token existing for an account implies no
         connection to, or approval by, that account. Nothing here is an offer, a
         recommendation, or a promise of any return.
       </p>
@@ -39,16 +34,11 @@ export function RiskDisclaimer({
   }
 
   return (
-    <div
-      className={cn(
-        "border-t border-white/[0.06] pt-6 text-[11px] leading-relaxed text-[#6B6B6B]",
-        className,
-      )}
-    >
-      <span className="font-bold text-[#9a9a9a]">Not investment advice.</span> AttentionFi is
+    <div className={cn("text-[14px] leading-relaxed text-dim", className)}>
+      <span className="font-semibold text-ink">Not investment advice.</span> AttentionFi is
       software for trading speculative assets on a public blockchain. Attention tokens are
       volatile, frequently illiquid, and can lose all value. Mindshare is a measure of how much
-      an account is being discussed — it is not a measure of revenue, quality, accuracy or
+      an account is being discussed. It is not a measure of revenue, quality, accuracy or
       endorsement, and a token existing for an account implies no relationship with, or
       approval by, that account.
       <br />
