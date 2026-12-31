@@ -155,7 +155,7 @@ function Step({ title, body, children }: { title: string; body: string; children
   return (
     <div>
       <figure className="md:h-[210px]">
-        <PlayOnce ms={2600} className="flex h-full items-end">
+        <PlayOnce ms={2600} onHover className="flex h-full items-end">
           {children}
         </PlayOnce>
       </figure>
@@ -175,15 +175,15 @@ function Fees() {
       </h2>
       <PlayOnce ms={2700} className="relative mt-10 grid md:grid-cols-[4fr_1fr_5fr]">
         <div className={`${part} bg-signal text-matte`}>
-          <b className={figure} data-count={40} data-suffix="%" data-at={1200} data-over={900}>40%</b>
+          <b className={figure} data-count={40} data-suffix="%" data-at={1050} data-over={650}>40%</b>
           <span>The X account, once its owner verifies</span>
         </div>
         <div className={`${part} bg-ink text-matte md:px-3`}>
-          <b className={`${figure} md:text-[clamp(30px,3.6vw,56px)] md:font-stretch-[62%]`} data-count={10} data-suffix="%" data-at={1560} data-over={900}>10%</b>
+          <b className={`${figure} md:text-[clamp(30px,3.6vw,56px)] md:font-stretch-[62%]`} data-count={10} data-suffix="%" data-at={1300} data-over={600}>10%</b>
           <span>Whoever launched it</span>
         </div>
         <div className={`${part} bg-raised`}>
-          <b className={figure} data-count={50} data-suffix="%" data-at={1650} data-over={900}>50%</b>
+          <b className={figure} data-count={50} data-suffix="%" data-at={1350} data-over={700}>50%</b>
           <span>AttentionFi, to run the data and the oracle</span>
         </div>
         {/* Only drawn while it plays: the fee arrives whole, then divides. */}

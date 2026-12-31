@@ -17,6 +17,7 @@ import { useLayout } from "@/lib/terminal-app/stores/layout";
 import { useSettings, type GridLayout } from "@/lib/terminal-app/stores/settings";
 import { Select } from "@/lib/terminal-app/components/ui/Select";
 import { Tooltip } from "@/lib/terminal-app/components/ui/Tooltip";
+import { MindshareDot } from "@/components/feed/mindshare-source";
 import { useMindshareHistory } from "@/lib/use-mindshare-history";
 import { IndicatorMenu } from "./IndicatorMenu";
 import { DrawingToolsMenu } from "./DrawingToolsMenu";
@@ -196,10 +197,11 @@ function AttentionFigure() {
   const measured = series.source !== "engine";
   return (
     <span
-      className="shrink-0 px-1 text-2xs text-tacc"
+      className="flex shrink-0 items-center gap-1.5 px-1 text-2xs text-tacc"
       title={measured ? "Share of attention, measured from live posts" : "Share of attention, simulated"}
     >
-      Attention {now.toFixed(2)}%{!measured && <span className="text-low"> simulated</span>}
+      Attention {now.toFixed(2)}%
+      <MindshareDot source={series.source} />
     </span>
   );
 }
@@ -231,7 +233,7 @@ function WalletCluster() {
       )}
       {connected && sol !== null && (
         <span
-          className="num min-[1500px]:hidden rounded-sm bg-tinput px-2 py-1 text-2xs text-mid"
+          className="num xl:hidden rounded-sm bg-tinput px-2 py-1 text-2xs text-mid"
           title="Wallet SOL balance (devnet)"
         >
           {sol.toFixed(3)} SOL
