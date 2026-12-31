@@ -65,7 +65,13 @@ export class CandleFeed {
     }
 
     this.unsubLive = this.provider.subscribeCandles(this.symbol, this.timeframe, (bar) => {
-      if (this.disposed || this.candles.length === 0) return;
+      if (this.disposed) return;
+      if (this.candles.length === 0) {
+        // The first price for a market that had none when the chart opened.
+        this.candles = [bar];
+        this.emit("history");
+        return;
+      }
       const last = this.candles[this.candles.length - 1]!;
       if (bar.time === last.time) {
         this.candles[this.candles.length - 1] = bar;

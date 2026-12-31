@@ -113,6 +113,7 @@ export function ChartPane({ paneId, feed, symbol, sync, isPrimary }: ChartPanePr
     [onAttention, attentionHistory, symbol],
   );
 
+  const [empty, setEmpty] = useState(false);
   const [chartHandles, setChartHandles] = useState<{
     chart: IChartApi;
     series: MainSeries;
@@ -409,6 +410,7 @@ export function ChartPane({ paneId, feed, symbol, sync, isPrimary }: ChartPanePr
 
   useEffect(() => {
     const unsub = feed.subscribe((event) => {
+      setEmpty(feed.candles.length === 0);
       if (event === "history") pushHistory();
       else pushLive();
     });
@@ -643,13 +645,20 @@ export function ChartPane({ paneId, feed, symbol, sync, isPrimary }: ChartPanePr
       >
         <span className="font-semibold text-hi">{ticker}</span>
         {handle && <span className="text-low">{handle}</span>}
-        <LegendCell label="O" cell="o" />
-        <LegendCell label="H" cell="h" />
-        <LegendCell label="L" cell="l" />
-        <LegendCell label="C" cell="c" />
-        <LegendCell label="Vol" cell="v" />
-        <span data-cell="chg" className="text-mid" />
+        <span className={empty ? "hidden" : "flex items-center gap-2"}>
+          <LegendCell label="O" cell="o" />
+          <LegendCell label="H" cell="h" />
+          <LegendCell label="L" cell="l" />
+          <LegendCell label="C" cell="c" />
+          <LegendCell label="Vol" cell="v" />
+          <span data-cell="chg" className="text-mid" />
+        </span>
       </div>
+      {empty && (
+        <p className="absolute inset-0 z-10 grid place-items-center px-6 text-center text-[15px] text-mid">
+          No price for {ticker} yet. Its bonding curve can’t be read right now.
+        </p>
+      )}
       <div
         ref={countdownRef}
         className="num pointer-events-none absolute right-0 z-20 hidden rounded-l-sm px-1 py-px text-2xs text-canvas"

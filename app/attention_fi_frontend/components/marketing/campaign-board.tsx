@@ -100,7 +100,7 @@ export function CampaignBoard() {
 
   return (
     <div>
-      <main className="px-4 pb-10 lg:px-6.5 lg:pt-6.5">
+      <main className="px-4 pt-4 pb-10 lg:px-6.5 lg:pt-6.5">
         <h1 className="max-w-[20ch] text-[clamp(32px,3.6vw,46px)] font-semibold">
           {open === null
             ? "Reading campaigns…"

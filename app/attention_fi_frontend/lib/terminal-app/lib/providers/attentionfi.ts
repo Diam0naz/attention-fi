@@ -359,6 +359,9 @@ export class AttentionFiProvider implements MarketDataProvider {
     if (!this.series.has(this.seriesKey(symbol, tf))) {
       await this.seedRealHistory(symbol, w, tf);
     }
+    // No recorded history and no curve to read a price from: there is nothing
+    // to draw, and a series invented around a placeholder price reads as real.
+    if (w.spot <= 0 && !this.series.has(this.seriesKey(symbol, tf))) return [];
     const s = this.getSeries(symbol, tf, w.spot);
     this.extendBack(s, tf, from);
     return s.candles.filter((c) => c.time >= from && c.time <= to);
