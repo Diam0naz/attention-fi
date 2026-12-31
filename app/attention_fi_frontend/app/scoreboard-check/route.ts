@@ -34,7 +34,7 @@ async function readNews(query: string): Promise<Map<string, number>> {
     try {
       const res = await fetch(`https://api.gdeltproject.org/api/v2/doc/doc?${q}`, {
         cache: "no-store",
-        signal: AbortSignal.timeout(30000),
+        signal: AbortSignal.timeout(60000),
       });
       const text = await res.text();
       if (res.ok && text.trimStart().startsWith("{")) {
@@ -49,8 +49,19 @@ async function readNews(query: string): Promise<Map<string, number>> {
             const at = byDay.get(day) ?? { v: 0, n: 0 };
             byDay.set(day, { v: at.v + d.value, n: at.n + (d.norm ?? 0) });
           }
-          const flat = [...byDay].map(([day, d]) => `${day.slice(2).replaceAll("-", "")}:${d.v}:${d.n}`);
-          for (let k = 0; k < flat.length; k += 60) console.log(`SD news ${query.split(" ")[0]} ${flat.slice(k, k + 60).join(",")}`);
+          // Which days the archive lacks, or barely covered, as ranges.
+          const all = [...byDay.keys()].sort();
+          const gaps: string[] = [];
+          for (let d = all[0]!, start = ""; d <= all.at(-1)!; d = addDays(d, 1)) {
+            const thin = (byDay.get(d)?.n ?? 0) <= usual * 0.3;
+            if (thin && !start) start = d;
+            if (!thin && start) {
+              gaps.push(`${start}..${addDays(d, -1)}`);
+              start = "";
+            }
+            if (thin && d === all.at(-1)) gaps.push(`${start}..${d}`);
+          }
+          console.log(`SN gaps ${query.split(" ")[0]} have=${all.length} ${all[0]}..${all.at(-1)} missing ${gaps.join(" ")}`);
           return new Map(
             // A day GDELT barely ran is missing, not quiet.
             [...byDay].flatMap(([day, d]) => (d.n > usual * 0.3 ? [[day, (d.v * usual) / d.n] as const] : [])),
@@ -59,7 +70,7 @@ async function readNews(query: string): Promise<Map<string, number>> {
       }
       last = `${res.status} ${text.slice(0, 90).replace(/\s+/g, " ")}`;
     } catch (e) {
-      last = String(e).slice(0, 90);
+      last = `${String(e)} ${String((e as { cause?: { code?: string; message?: string } }).cause?.code ?? (e as { cause?: { message?: string } }).cause?.message ?? "")}`.slice(0, 140);
     }
   }
   throw new Error(last);
@@ -103,8 +114,6 @@ export async function GET() {
         return scored;
       };
       const pageViews = await readViews(asset.article, from, to);
-      const px = prices.map((p) => `${p.date.slice(2).replaceAll("-", "")}:${p.close}:${p.trades}:${pageViews.get(p.date) ?? ""}`);
-      for (let k = 0; k < px.length; k += 50) console.log(`SD px ${asset.symbol} ${px.slice(k, k + 50).join(",")}`);
       run(pageViews, wiki, wikiNext);
       const counts = await readNews(QUERIES[asset.symbol]!);
       const scored = run(counts, news, newsNext);
