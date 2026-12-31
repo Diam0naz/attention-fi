@@ -1,4 +1,5 @@
 import "server-only";
+import { getPatiently, makeLine } from "@/lib/polite-fetch";
 import { addDays, recordOf, scoreDays, type PriceDay, type ScoredDay, type TrackRecord } from "@/lib/scoreboard";
 import { savedReadings, scoreboardDbConfigured } from "@/lib/scoreboard-db";
 
@@ -44,6 +45,11 @@ const HISTORY_DAYS = 250;
 /** Both sources change once a day, so a few hours old is current. */
 const REVALIDATE_S = 3 * 3600;
 const TIMEOUT_MS = 10_000;
+/** Longest the page waits for its sources in all. An asset not read by then goes without a reading. */
+const BUDGET_MS = 25_000;
+
+/** One line for every visit this server is handling, since Wikimedia counts them together. */
+const wikimedia = makeLine();
 
 /**
  * Wikimedia asks every client to name itself and give a contact, and allows
@@ -62,26 +68,25 @@ function userAgent(): string {
  */
 type Freshness = "cached" | "fresh";
 
-async function getJson(url: string, freshness: Freshness): Promise<unknown> {
-  for (let attempt = 0; ; attempt++) {
-    const res = await fetch(url, {
-      headers: { Accept: "application/json", "User-Agent": userAgent() },
-      ...(freshness === "fresh" ? { cache: "no-store" as const } : { next: { revalidate: REVALIDATE_S } }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    if (res.ok) return res.json();
-    // One second try for a busy source. More would only hold the page up.
-    if (attempt > 0 || (res.status !== 429 && res.status < 500)) throw new Error(`${new URL(url).host} ${res.status}`);
-    await new Promise((r) => setTimeout(r, 1500));
-  }
+async function getJson(url: string, freshness: Freshness, deadline: number): Promise<unknown> {
+  const res = await getPatiently(
+    (timeLeft) =>
+      fetch(url, {
+        headers: { Accept: "application/json", "User-Agent": userAgent() },
+        ...(freshness === "fresh" ? { cache: "no-store" as const } : { next: { revalidate: REVALIDATE_S } }),
+        signal: AbortSignal.timeout(Math.min(TIMEOUT_MS, timeLeft)),
+      }),
+    deadline,
+  ).catch((e: unknown) => {
+    throw new Error(`${new URL(url).host} ${e instanceof Error ? e.message : "failed"}`);
+  });
+  return res.json();
 }
 
-async function readViews(article: string, from: string, to: string, freshness: Freshness): Promise<Map<string, number>> {
+async function readViews(article: string, from: string, to: string, freshness: Freshness, deadline: number): Promise<Map<string, number>> {
   const day = (d: string) => `${d.replaceAll("-", "")}00`;
-  const json = (await getJson(
-    `https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/${encodeURIComponent(article)}/daily/${day(from)}/${day(to)}`,
-    freshness,
-  )) as { items?: { timestamp?: string; views?: number }[] };
+  const url = `https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/${encodeURIComponent(article)}/daily/${day(from)}/${day(to)}`;
+  const json = (await wikimedia(() => getJson(url, freshness, deadline))) as { items?: { timestamp?: string; views?: number }[] };
   const out = new Map<string, number>();
   for (const { timestamp: t, views } of json.items ?? []) {
     if (t && typeof views === "number") out.set(`${t.slice(0, 4)}-${t.slice(4, 6)}-${t.slice(6, 8)}`, views);
@@ -90,10 +95,10 @@ async function readViews(article: string, from: string, to: string, freshness: F
   return out;
 }
 
-async function readPrices(asset: Asset, from: string, to: string, freshness: Freshness): Promise<PriceDay[]> {
+async function readPrices(asset: Asset, from: string, to: string, freshness: Freshness, deadline: number): Promise<PriceDay[]> {
   const query = new URLSearchParams({ pair: asset.pair, interval: "1440" });
   if (asset.stock) query.set("asset_class", "tokenized_asset");
-  const json = (await getJson(`https://api.kraken.com/0/public/OHLC?${query}`, freshness)) as {
+  const json = (await getJson(`https://api.kraken.com/0/public/OHLC?${query}`, freshness, deadline)) as {
     error?: string[];
     result?: Record<string, unknown>;
   };
@@ -147,12 +152,13 @@ export interface SavedRecord {
 export async function readAssets(now: Date, freshness: Freshness): Promise<{ row: BoardRow; days: ScoredDay[] }[]> {
   const to = addDays(now.toISOString().slice(0, 10), -1);
   const from = addDays(to, -HISTORY_DAYS);
+  const deadline = Date.now() + BUDGET_MS;
 
   return Promise.all(
     ASSETS.map(async (asset): Promise<{ row: BoardRow; days: ScoredDay[] }> => {
       const [views, prices] = await Promise.allSettled([
-        readViews(asset.article, from, to, freshness),
-        readPrices(asset, from, to, freshness),
+        readViews(asset.article, from, to, freshness, deadline),
+        readPrices(asset, from, to, freshness, deadline),
       ]);
       const base = { symbol: asset.symbol, name: asset.name, stock: asset.stock };
       if (views.status === "rejected" || prices.status === "rejected") {
