@@ -70,6 +70,7 @@ export function TokenDetailTerminal({ token: tokenProp }: { token: TokenDetail }
     decimals: venueDecimals,
     feeBps,
     graduationLamports,
+    loaded: venueLoaded,
     refresh: refreshVenue,
   } = useVenue(mintKey);
   // How many of THIS token the wallet holds (null when none / unregistered).
@@ -194,7 +195,13 @@ export function TokenDetailTerminal({ token: tokenProp }: { token: TokenDetail }
         <DisavowBanner mint={mintKey?.toBase58() ?? null} />
 
         <header className="mb-6 flex flex-wrap items-end gap-x-10 gap-y-3">
-          <h1 className="flex flex-[1_1_320px] items-center gap-4 text-[clamp(38px,5.6vw,78px)] font-[640] tracking-[-0.035em] [overflow-wrap:anywhere]">
+          <h1
+            className={cn(
+              "flex flex-[1_1_320px] items-center gap-4 font-[640] tracking-[-0.035em] [overflow-wrap:anywhere]",
+              // Long handles step down so they stay on one line.
+              token.handle.length > 9 ? "text-[clamp(30px,4vw,56px)]" : "text-[clamp(38px,5.6vw,78px)]",
+            )}
+          >
             {token.image && <Avatar handle={token.handle} image={token.image} className="size-[0.95em]" />}
             {token.handle}
           </h1>
@@ -266,6 +273,7 @@ export function TokenDetailTerminal({ token: tokenProp }: { token: TokenDetail }
                   handle={token.handle}
                   launched={launched}
                   venue={venue}
+                  venueLoaded={venueLoaded}
                   decimals={venueDecimals}
                   feeBps={feeBps}
                   outlook={outlook}
@@ -295,7 +303,7 @@ export function TokenDetailTerminal({ token: tokenProp }: { token: TokenDetail }
           </div>
 
           <div className="min-w-0 self-start">
-            <TokenCharts handle={token.handle} mint={tokenMint} graduated={graduated} outlook={outlook} />
+            <TokenCharts handle={token.handle} mint={tokenMint} launched={launched} loaded={venueLoaded} graduated={graduated} outlook={outlook} />
 
             <div role="tablist" aria-label="Details" className="af-scrollbar-x mt-10 flex gap-6.5 overflow-x-auto">
               {tabs.map((t) => (

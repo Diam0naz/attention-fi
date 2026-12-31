@@ -13,17 +13,22 @@ import { signed } from "@/lib/format";
 export function TokenCharts({
   handle,
   mint,
+  launched,
+  loaded,
   graduated,
   outlook,
 }: {
   handle: string;
   mint: string;
+  launched: boolean;
+  /** False until the curve has been looked up once. */
+  loaded: boolean;
   graduated: boolean;
   outlook: GraduationOutlook | null;
 }) {
   return (
     <div className="grid gap-x-8 gap-y-11 md:grid-cols-3">
-      <Graduation graduated={graduated} outlook={outlook} />
+      <Graduation launched={launched} loaded={loaded} graduated={graduated} outlook={outlook} />
       <Flow mint={mint} />
       <Rivals handle={handle} />
     </div>
@@ -42,9 +47,24 @@ function Panel({ title, note, children }: { title: string; note: React.ReactNode
 
 const ROAD = { progress: { label: "Raised", color: "var(--signal)" } } satisfies ChartConfig;
 
-function Graduation({ graduated, outlook }: { graduated: boolean; outlook: GraduationOutlook | null }) {
+function Graduation({
+  launched,
+  loaded,
+  graduated,
+  outlook,
+}: {
+  launched: boolean;
+  loaded: boolean;
+  graduated: boolean;
+  outlook: GraduationOutlook | null;
+}) {
   if (!graduated && !outlook) {
-    return <Panel title="Road to graduation" note="It starts once a token for this account is launched." />;
+    const note = !launched
+      ? "It starts once a token for this account is launched."
+      : loaded
+        ? "This token's bonding curve can't be read right now."
+        : "Reading the bonding curve…";
+    return <Panel title="Road to graduation" note={note} />;
   }
   const pct = graduated ? 100 : Math.floor(outlook!.progress * 100);
   const goal = outlook?.thresholdSol ?? 85;

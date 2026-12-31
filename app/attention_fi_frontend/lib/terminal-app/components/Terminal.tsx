@@ -122,8 +122,8 @@ function Workspace({ initialSymbol }: { initialSymbol?: string }) {
             ref={leftRef}
             collapsible
             collapsedSize={0}
-            defaultSize={14}
-            minSize={10}
+            defaultSize={18}
+            minSize={12}
             maxSize={25}
             onCollapse={() => useLayout.setState({ leftCollapsed: true })}
             onExpand={() => useLayout.setState({ leftCollapsed: false })}
@@ -131,7 +131,7 @@ function Workspace({ initialSymbol }: { initialSymbol?: string }) {
             <WatchlistPanel />
           </Panel>
           <PanelResizeHandle className="resize-handle" />
-          <Panel defaultSize={66} minSize={30}>
+          <Panel defaultSize={62} minSize={30}>
             <PanelGroup direction="vertical" autoSaveId="tt-workspace-v">
               <Panel defaultSize={75} minSize={30}>
                 <ChartArea />

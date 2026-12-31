@@ -77,7 +77,7 @@ export function WatchlistPanel() {
   const sortable = sortKey === null;
 
   return (
-    <div className="flex h-full flex-col border-r border-edge bg-panel">
+    <div className="@container flex h-full flex-col border-r border-edge bg-panel">
       <div className="flex h-8 shrink-0 items-center gap-1 border-b border-edge px-1.5">
         <Select
           value={activeList}
@@ -107,7 +107,7 @@ export function WatchlistPanel() {
         </button>
       </div>
 
-      <div className="grid grid-cols-[1fr_64px_72px] items-center gap-1 border-b border-edge px-2 py-1">
+      <div className="flex items-center gap-3 border-b border-edge px-2 py-1 [&>:first-child]:mr-auto">
         <HeaderCell label="Symbol" k="symbol" active={sortKey} dir={sortDir} onSort={setSort} />
         <HeaderCell label="Last" k="last" active={sortKey} dir={sortDir} onSort={setSort} right />
         <HeaderCell label="Chg%" k="changePercent" active={sortKey} dir={sortDir} onSort={setSort} right />
@@ -298,18 +298,17 @@ function WatchRow({
       onDragOver={(e) => e.preventDefault()}
       onDrop={onDrop}
       className={cn(
-        "group grid cursor-pointer grid-cols-[1fr_64px_72px] items-center gap-1 border-b border-edge px-2 py-1",
+        "group flex cursor-pointer items-center gap-2 border-b border-edge px-2 py-1.5",
         "transition-colors duration-100 hover:bg-hover",
         active && "bg-tacc-muted",
       )}
       onClick={onSelect}
     >
-      <div className="flex min-w-0 flex-col">
+      <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1">
           <span className="num truncate text-2xs font-medium text-hi" title={handle ?? sym}>
             {ticker}
           </span>
-          {handle && <span className="num truncate text-2xs text-low">{handle}</span>}
           <button
             type="button"
             title={`Remove ${sym}`}
@@ -322,17 +321,20 @@ function WatchRow({
             ×
           </button>
         </div>
+        {handle && <span className="num block truncate text-2xs text-low">{handle}</span>}
+      </div>
+      <div className="hidden shrink-0 @[210px]:block">
         <Sparkline symbol={sym} up={up} />
       </div>
-      <div className="flex flex-col items-end">
-        <span className="num text-2xs text-hi">{stat ? fmtPrice(stat.last) : "—"}</span>
-        <span className={cn("num text-2xs", up ? "text-up" : "text-down")}>
-          {stat ? fmtSigned(stat.change) : ""}
+      <div className="flex shrink-0 flex-col items-end">
+        <span className="num text-2xs text-hi">{stat ? fmtPrice(stat.last) : "No data"}</span>
+        <span
+          className={cn("num text-2xs", up ? "text-up" : "text-down")}
+          title={stat ? fmtSigned(stat.change) : undefined}
+        >
+          {stat ? fmtPercent(stat.changePercent) : ""}
         </span>
       </div>
-      <span className={cn("num text-right text-2xs", up ? "text-up" : "text-down")}>
-        {stat ? fmtPercent(stat.changePercent) : ""}
-      </span>
     </div>
   );
 }

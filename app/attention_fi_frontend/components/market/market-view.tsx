@@ -133,7 +133,7 @@ export function MarketView({ vertical = "All" }: { vertical?: Vertical }) {
             className="min-h-[46px] w-full rounded-sm bg-surface px-3.5 placeholder:text-[#8f8f8b] sm:w-72"
           />
         </div>
-        <Choice label="Show" options={SHOW} value={show} onChange={setShow} className="mt-1 -ml-1 [&_button]:text-[14px]" />
+        <Choice label="Show" options={SHOW} value={show} onChange={setShow} quiet className="mt-3 [&_button]:min-h-8.5 [&_button]:text-[14px]" />
 
         <table className="mt-3 w-full">
           <thead className="text-[14px] text-dim">
@@ -197,7 +197,7 @@ export function MarketView({ vertical = "All" }: { vertical?: Vertical }) {
                   <Trail values={t.trail} falling={(t.week ?? 0) < 0} />
                 </td>
                 <td className="py-3 pl-6 text-right whitespace-nowrap max-sm:hidden">
-                  <span className={t.live ? "" : "text-dim"}>{usd(t.marketCap)}</span>
+                  <span className={t.live ? "" : "text-dim"}>{t.launched && !t.live ? "No data yet" : usd(t.marketCap)}</span>
                 </td>
                 <td className="py-3 pl-6 text-right whitespace-nowrap max-md:hidden">
                   <Graduation t={t} />
@@ -240,7 +240,7 @@ function Trail({ values, falling }: { values: number[]; falling: boolean }) {
 }
 
 function Graduation({ t }: { t: IndexedToken }) {
-  if (!t.live) return <span className="text-dim">Not launched</span>;
+  if (!t.live) return <span className="text-dim">{t.launched ? "No data yet" : "Not launched"}</span>;
   if (t.graduated) return <>Graduated</>;
   const raised = t.raisedSol ?? 0;
   const goal = t.graduationSol || 85;

@@ -75,7 +75,7 @@ export function SymbolSearch() {
     <div ref={wrapRef} className="relative">
       <div
         className={cn(
-          "flex h-8 w-52 items-center gap-1.5 rounded-sm bg-tinput px-2",
+          "flex h-8 w-40 items-center gap-1.5 rounded-sm bg-tinput px-2",
           "transition-colors duration-150 focus-within:border-focus hover:border-edge-strong",
         )}
       >

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { fetchAllCurves, fetchGlobal, LAMPORTS_PER_SOL, marketCapSol, spotPriceSol, type CurveState } from "@/lib/solana/curve";
 import { getReadonlyProgram } from "@/lib/solana/program";
-import { allTokenHandles, handleToMint, launchedMeta } from "@/lib/solana/registry";
+import { allTokenHandles, handleToMint, launchedMeta, syncRegistry } from "@/lib/solana/registry";
 import { solUsd } from "@/lib/solana/sol-usd";
 import { ALL_TOKENS, tierFromMindshare, type Tier, type Token } from "@/lib/mock-data";
 import type { MindshareSource } from "@/lib/mindshare-engine";
@@ -20,6 +20,8 @@ import type { MindshareSource } from "@/lib/mindshare-engine";
 export interface IndexedToken extends Token {
   /** true when a launched bonding curve backs this entry */
   live: boolean;
+  /** true when a token exists for this handle, whether or not its curve could be read */
+  launched?: boolean;
   /** SOL per whole token (live entries only) */
   spotSol?: number;
   /** mint address (live entries only) */
@@ -134,7 +136,7 @@ function buildIndex(
     seen.add(handle);
     const curve = liveByHandle.get(handle);
     if (!curve) {
-      tokens.push({ ...base, live: false });
+      tokens.push({ ...base, live: false, launched: handleToMint(handle) !== null });
       continue;
     }
     tokens.push({
@@ -172,6 +174,29 @@ function buildIndex(
     });
   }
 
+  // Launched, but its curve wasn't in the snapshot: the read failed, or the
+  // curve isn't on this network. Leaving it out would hide a token people hold.
+  for (const handle of new Set(mintToHandle.values())) {
+    if (seen.has(handle) || liveByHandle.has(handle)) continue;
+    const meta = launchedMeta(handle);
+    tokens.push({
+      rank: 0,
+      handle,
+      name: meta?.name || titleCase(handle),
+      vertical: "Narrative",
+      mindshare: 0.08,
+      marketCap: 0,
+      delta24h: 0,
+      tier: "New",
+      verified: false,
+      spark: [],
+      image: meta?.image,
+      live: false,
+      launched: true,
+      mint: handleToMint(handle)?.toBase58(),
+    });
+  }
+
   // Overlay live attention: the mindshare service is the source of truth for
   // mindshare / 24h delta (a token's price is on-chain, its attention is not).
   // For preview (non-live) tokens, re-derive the tier from live mindshare too.
@@ -204,6 +229,9 @@ export function fetchTokenIndex(force = false): Promise<IndexState> {
       fetchAllCurves(program),
       globalOnce,
       fetchMindshareMap(),
+      // Without the server's list, a token launched in another browser has a
+      // curve nobody here can put a name to.
+      syncRegistry().catch(() => undefined),
     ]);
     // Rebuild when either source has data — live attention should upgrade the
     // feed even before any token is launched on-chain.

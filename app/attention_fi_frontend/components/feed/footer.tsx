@@ -4,11 +4,18 @@ import Link from "next/link";
 import { X_HANDLE, X_URL } from "@/lib/config";
 import { Logo } from "@/components/brand/logo";
 import { RiskDisclaimer } from "@/components/ui/risk-disclaimer";
+import { cn } from "@/lib/utils";
 
-/** The long-form disclosure and where to find us. The same on every page. */
-export function Footer() {
+/** The long-form disclosure and where to find us. The same on every page.
+ *  `wide` is for pages without the side rail, which have wider margins. */
+export function Footer({ wide = false }: { wide?: boolean }) {
   return (
-    <footer className="grid gap-x-20 gap-y-6 px-4 pt-11 pb-15 text-[14px] text-dim sm:px-[3vw] md:grid-cols-[auto_minmax(0,1fr)]">
+    <footer
+      className={cn(
+        "grid gap-x-20 gap-y-6 px-4 pt-11 pb-15 text-[14px] text-dim md:grid-cols-[auto_minmax(0,1fr)]",
+        wide ? "sm:px-[3vw]" : "lg:px-6.5",
+      )}
+    >
       <div>
         <Link href="/" aria-label="AttentionFi home" className="flex text-ink">
           <Logo />
