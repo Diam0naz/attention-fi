@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { LOUD_AT, SCORE_CAP } from "@/lib/scoreboard";
+import { LOUD_AT } from "@/lib/scoreboard";
 import type { BoardRow } from "@/lib/scoreboard-data";
 import { signed } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -10,8 +10,8 @@ import { longDate, times } from "./words";
 type Scored = BoardRow & { latest: NonNullable<BoardRow["latest"]> };
 
 /** Drawn twice, because type can't shrink with the plot: one box for wide screens, one for a phone. */
-const WIDE = { w: 1000, h: 440, left: 10, right: 60, top: 14, bottom: 34, text: 17, row: 21, cls: "max-md:hidden" };
-const PHONE = { w: 360, h: 400, left: 6, right: 44, top: 12, bottom: 30, text: 14, row: 17, cls: "md:hidden" };
+const WIDE = { w: 1000, h: 440, left: 10, right: 60, top: 14, bottom: 34, text: 17, row: 21, xMin: -1.5, cls: "max-md:hidden" };
+const PHONE = { w: 360, h: 400, left: 6, right: 44, top: 12, bottom: 30, text: 14, row: 17, xMin: -2, cls: "md:hidden" };
 
 /**
  * Every asset by how far attention and price each sit from usual. Up is louder,
@@ -51,11 +51,13 @@ function Plot({
 }) {
   const plotW = box.w - box.left - box.right;
   const plotH = box.h - box.top - box.bottom;
-  // Price moves have a floor near zero, so little sits left of -1.5.
-  const xMin = -1.5;
-  const x = (v: number) => box.left + ((Math.max(xMin, v) - xMin) / (SCORE_CAP - xMin)) * plotW;
+  // A price can't move less than nothing, so little sits far left. The left
+  // edge is set by the room the "Loud, not priced" label needs.
+  const xMax = Math.max(2.5, ...rows.map((r) => r.latest.move + 0.3));
+  const x = (v: number) => box.left + ((Math.max(box.xMin, v) - box.xMin) / (xMax - box.xMin)) * plotW;
   const yMin = Math.min(-2, ...rows.map((r) => r.latest.attention - 0.3));
-  const yMax = Math.max(2.5, ...rows.map((r) => r.latest.attention + 0.3));
+  // Headroom keeps the loudest point clear of that label.
+  const yMax = Math.max(2.5, ...rows.map((r) => r.latest.attention + 0.8));
   const y = (v: number) => box.top + ((yMax - v) / (yMax - yMin)) * plotH;
 
   // Labels sit right of their dot and are pushed down until they clear the one above.
