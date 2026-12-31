@@ -84,6 +84,28 @@ test("a quieter weekend is not read as attention falling", () => {
   assert.ok(Math.abs(avg) < 0.6, `average weekend score ${avg}`);
 });
 
+test("a fading asset is never called loud with fewer views than usual", () => {
+  const s = make(120);
+  const views = s.views as Map<string, number>;
+  let left = 1;
+  for (const [d, v] of views) {
+    left *= 0.985;
+    views.set(d, Math.round(v * left * 20));
+  }
+  const days = scoreDays(s);
+  assert.ok(days.length > 60);
+  for (const d of days) if (d.attention >= 1) assert.ok(d.views > d.usualViews * 1.09, `${d.date} ${d.views} of ${d.usualViews}`);
+});
+
+test("a call's price move is never bigger than the usual move shown beside it", () => {
+  for (let seed = 1; seed <= 5; seed++) {
+    for (const d of scoreDays(make(150, {}, seed))) {
+      assert.equal(d.move <= 0, Math.abs(d.change) <= d.usualMove);
+      if (d.verdict === "loud-not-priced") assert.ok(Math.abs(d.change) <= d.usualMove);
+    }
+  }
+});
+
 test("stocks skip weekends and days the market was shut", () => {
   const s = make(60, { weekdaysOnly: true });
   const holiday = s.prices.find((p) => p.date === "2026-02-16")!;

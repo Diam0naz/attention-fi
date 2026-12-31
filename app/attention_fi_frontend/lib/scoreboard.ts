@@ -7,10 +7,14 @@
  * For one asset on one day:
  *
  *   attention = how far the day's Wikipedia views sit above or below usual,
- *               in standard deviations. "Usual" is the same weekday over the
- *               four weeks before, because page views have a weekly rhythm.
+ *               in units of how far they normally stray from it. "Usual" is the
+ *               same weekday over the four weeks before, because page views
+ *               have a weekly rhythm. Zero is always "as many views as usual",
+ *               so a day can't count as loud with fewer views than normal.
  *   move      = how large the day's price move was, up or down, against the
- *               28 trading days before, in standard deviations.
+ *               middle move of the 28 trading days before, in standard
+ *               deviations. Zero is a usual day, and it is the same line a call
+ *               is later judged against.
  *   gap       = attention minus move.
  *
  * Every baseline uses only days before the one being scored. A score that let
@@ -28,6 +32,12 @@ export const LOUD_AT = 1;
 export const BIG_MOVE_AT = 1;
 /** A sparse trading day is treated as closed: under this share of the usual number of trades. */
 const THIN_TRADES = 0.1;
+/**
+ * Floors, so an unusually flat month can't turn noise into a spike. The first
+ * means a loud day always has at least about a tenth more views than usual.
+ */
+const MIN_VIEWS_SPREAD = 0.1;
+const MIN_MOVE_SD = 0.002;
 /** Below this many calls, a hit rate says nothing. */
 export const MIN_CALLS = 30;
 
@@ -98,9 +108,20 @@ function median(xs: readonly number[]): number {
   return s.length % 2 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2;
 }
 
-function score(x: number, usual: readonly number[], minSd: number): number {
-  const z = (x - mean(usual)) / Math.max(sd(usual), minSd);
-  return Math.max(-SCORE_CAP, Math.min(SCORE_CAP, z));
+const capped = (z: number) => Math.max(-SCORE_CAP, Math.min(SCORE_CAP, z));
+
+function moveScore(size: number, usual: number, before: readonly number[]): number {
+  return capped((size - usual) / Math.max(sd(before), MIN_MOVE_SD));
+}
+
+/**
+ * The excess is already measured from usual, so it is only scaled, by the
+ * typical size of an excess. Subtracting the recent average as well would call
+ * a fading asset loud for fading a little less than it had been.
+ */
+function attentionScore(excess: number, before: readonly number[]): number {
+  const typical = Math.sqrt(mean(before.map((x) => x * x)));
+  return capped(excess / Math.max(typical, MIN_VIEWS_SPREAD));
 }
 
 /** The days an asset is scored on. A closed market isn't a price that "didn't move". */
@@ -161,9 +182,8 @@ export function scoreDays(series: AssetSeries): ScoredDay[] {
     const usualMoves = changes.slice(i - BASELINE_DAYS, i).map(Math.abs);
     const usualMove = median(usualMoves);
 
-    // The floors stop an unusually flat month from turning noise into a spike.
-    const attention = score(now.excess, usualExcess, 0.05);
-    const move = score(Math.abs(changes[i]!), usualMoves, 0.002);
+    const attention = attentionScore(now.excess, usualExcess);
+    const move = moveScore(Math.abs(changes[i]!), usualMove, usualMoves);
     const judged = days[i + 2];
     out.push({
       symbol: series.symbol,
