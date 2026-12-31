@@ -1,0 +1,274 @@
+import type { ReactNode } from "react";
+import { Footer } from "@/components/feed/footer";
+import { signed } from "@/lib/format";
+import { MIN_CALLS, type Rate, type ScoredDay, type TrackRecord } from "@/lib/scoreboard";
+import type { Board, BoardRow } from "@/lib/scoreboard-data";
+import { cn } from "@/lib/utils";
+import { GapField } from "./gap-field";
+import { longDate, times, VERDICT_WORDS } from "./words";
+
+const RECENT_CALLS = 12;
+const MISSING = {
+  views: "Wikipedia didn’t answer",
+  price: "Kraken didn’t answer",
+  history: "Not enough history yet",
+} as const;
+
+type Scored = BoardRow & { latest: ScoredDay };
+
+export function ScoreboardView({ board }: { board: Board }) {
+  const scored = board.rows.filter((r): r is Scored => r.latest !== null);
+  const loud = scored.filter((r) => r.latest.verdict === "loud-not-priced");
+  const names = new Map(board.rows.map((r) => [r.symbol, r.name]));
+
+  return (
+    <div>
+      <main className="px-4 pt-4 pb-10 lg:px-6.5 lg:pt-6.5">
+        <h1 className="max-w-[24ch] text-[clamp(32px,3.6vw,46px)] font-semibold">{headline(scored, loud)}</h1>
+        <p className="mt-3 max-w-[66ch] text-dim">
+          This page looks for assets that more people than usual are looking up while the price has an ordinary day. A call is a question,
+          not a tip: the price may jump, fall or do nothing.
+        </p>
+
+        {scored.length > 0 && (
+          <div className="mt-8">
+            <GapField rows={scored} />
+          </div>
+        )}
+
+        <Readings rows={board.rows} />
+
+        {board.span && <TrackRecordSection record={board.record} span={board.span} />}
+        {board.calls.length > 0 && <Calls calls={board.calls} names={names} />}
+        <Method />
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+function headline(scored: Scored[], loud: Scored[]): string {
+  if (scored.length === 0) return "No readings right now";
+  if (loud.length === 0) return "Nothing is loud and unpriced today";
+  if (loud.length === 1) return `${loud[0]!.name} is loud, but its price had an ordinary day`;
+  if (loud.length === 2) return `${loud[0]!.name} and ${loud[1]!.name} are loud, but their prices had an ordinary day`;
+  return `${loud.length} of ${scored.length} are loud, but their prices had an ordinary day`;
+}
+
+function H2({ children }: { children: ReactNode }) {
+  return <h2 className="text-[clamp(24px,2.4vw,32px)] font-semibold">{children}</h2>;
+}
+
+const CELL = "py-3 pl-3 text-right whitespace-nowrap sm:pl-6";
+const HEAD = "py-2.5 pl-3 text-right font-normal sm:pl-6";
+const ROW = "border-t border-[#1c1c1c]";
+
+function Readings({ rows }: { rows: BoardRow[] }) {
+  return (
+    <section className="mt-10">
+      <h2 className="sr-only">Latest readings</h2>
+      <table className="w-full">
+        <thead className="text-[14px] text-dim">
+          <tr>
+            <th className="py-2.5 text-left font-normal">Asset</th>
+            <th className={HEAD}>Views, of usual</th>
+            <th className={HEAD}>Price</th>
+            <th className={HEAD}>Gap</th>
+            <th className={cn(HEAD, "max-md:hidden")}>Reading</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.symbol} className={ROW}>
+              <th scope="row" className="py-3 text-left font-normal">
+                <div className="text-[17px] font-semibold">{r.name}</div>
+                <div className="text-[14px] text-dim">
+                  {r.stock ? `${r.symbol} stock token` : r.symbol}
+                  {r.latest && `, ${longDate(r.latest.date)}`}
+                </div>
+                {r.latest && (
+                  <div className="text-[14px] md:hidden">
+                    <ReadingWord reading={r.latest} />
+                  </div>
+                )}
+              </th>
+              {r.latest ? (
+                <>
+                  <td className={CELL}>
+                    <div className="font-semibold">{times(r.latest.views / r.latest.usualViews)}</div>
+                    <div className="text-[14px] text-dim">{r.latest.views.toLocaleString("en-US")}</div>
+                  </td>
+                  <td className={CELL}>
+                    <div className="font-semibold">{signed(r.latest.change * 100, 1, "%")}</div>
+                    <div className="text-[14px] text-dim">usual {(r.latest.usualMove * 100).toFixed(1)}%</div>
+                  </td>
+                  <td className={cn(CELL, "font-semibold")}>{signed(r.latest.gap, 1)}</td>
+                  <td className={cn(CELL, "max-md:hidden")}>
+                    <ReadingWord reading={r.latest} />
+                  </td>
+                </>
+              ) : (
+                <td colSpan={4} className={cn(CELL, "text-dim")}>
+                  {MISSING[r.missing ?? "history"]}
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function ReadingWord({ reading }: { reading: ScoredDay }) {
+  const call = reading.verdict === "loud-not-priced";
+  return (
+    <span className={call ? "font-semibold text-ink" : "text-dim"}>
+      {call && <span aria-hidden className="mr-2 inline-block size-[9px] rounded-full bg-signal" />}
+      {VERDICT_WORDS[reading.verdict]}
+    </span>
+  );
+}
+
+const percent = (r: Rate) => (r.calls === 0 ? 0 : (r.hits / r.calls) * 100);
+
+function TrackRecordSection({ record, span }: { record: TrackRecord; span: { from: string; to: string } }) {
+  const bars: { label: string; rate: Rate; ours?: boolean }[] = [
+    { label: "Loud, not priced", rate: record.loud, ours: true },
+    { label: "Price just as calm, normal attention", rate: record.quietPrice },
+    { label: "Day after a big price move", rate: record.afterBigMove },
+  ];
+  return (
+    <section className="mt-16 max-w-[900px]">
+      <H2>{verdictLine(record)}</H2>
+      <p className="mt-3 max-w-[66ch] text-dim">
+        How often the price then moved more than usual, up or down, for readings from {longDate(span.from)} to{" "}
+        {longDate(span.to)}. About half of all days do, so a result near 50% tells you nothing.
+      </p>
+      <dl className="mt-6 grid gap-5">
+        {bars.map((b) => (
+          <div key={b.label}>
+            <div className="flex items-baseline justify-between gap-4">
+              <dt className={b.ours ? "font-semibold" : "text-soft"}>{b.label}</dt>
+              <dd className="whitespace-nowrap">
+                <span className="font-semibold">{b.rate.calls === 0 ? "None" : `${percent(b.rate).toFixed(0)}%`}</span>{" "}
+                <span className="text-[14px] text-dim">
+                  {b.rate.hits} of {b.rate.calls}
+                </span>
+              </dd>
+            </div>
+            <div aria-hidden className="relative mt-2 h-3 bg-surface">
+              <div className={cn("h-full", b.ours ? "bg-signal" : "bg-[#8c8c88]")} style={{ width: `${percent(b.rate)}%` }} />
+              <div className="absolute -inset-y-1 left-1/2 w-px bg-ink" />
+            </div>
+          </div>
+        ))}
+      </dl>
+      {record.loud.calls > 0 && (
+        <p className="mt-5 max-w-[66ch] text-dim">
+          After a call the price rose {record.rose} times out of {record.loud.calls}, so loud doesn’t mean up.
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** Says only what the comparison supports. */
+function verdictLine({ loud, against }: TrackRecord): string {
+  switch (against.quietPrice) {
+    case "too-few":
+      return loud.calls < MIN_CALLS ? `Too few calls to judge yet: ${loud.calls} so far` : "Too little to compare with yet";
+    case "better":
+      return against.afterBigMove === "better"
+        ? "So far, attention adds something the price doesn’t show"
+        : "Attention adds something, but no more than watching the price";
+    case "worse":
+      return "So far, these calls do worse than ignoring attention";
+    case "unclear":
+      return "So far, attention adds nothing we can measure";
+  }
+}
+
+function Calls({ calls, names }: { calls: ScoredDay[]; names: Map<string, string> }) {
+  const open = calls.filter((c) => !c.outcome).length;
+  return (
+    <section className="mt-16 max-w-[900px]">
+      <H2>Latest calls, right and wrong</H2>
+      <p className="mt-3 max-w-[66ch] text-dim">
+        {`The last ${Math.min(RECENT_CALLS, calls.length)} of ${calls.length}. `}
+        {open > 0 && `${open} ${open === 1 ? "is" : "are"} still open. `}
+        Views for a day come out the day after, so each call is judged on the full trading day that follows that.
+      </p>
+      <table className="mt-4 w-full">
+        <thead className="text-[14px] text-dim">
+          <tr>
+            <th className="py-2.5 text-left font-normal">Call</th>
+            <th className={HEAD}>Then moved</th>
+            <th className={HEAD}>Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          {calls.slice(0, RECENT_CALLS).map((c) => (
+            <tr key={`${c.symbol}-${c.date}`} className={ROW}>
+              <th scope="row" className="py-3 text-left font-normal">
+                <div className="text-[17px] font-semibold">{names.get(c.symbol)}</div>
+                <div className="text-[14px] text-dim">
+                  {longDate(c.date)}, views {times(c.views / c.usualViews)} usual
+                </div>
+              </th>
+              <td className={CELL}>
+                {c.outcome ? (
+                  <>
+                    <div className="font-semibold">{signed(c.outcome.change * 100, 1, "%")}</div>
+                    <div className="text-[14px] text-dim">usual {(c.usualMove * 100).toFixed(1)}%</div>
+                  </>
+                ) : (
+                  <span className="text-dim">Not yet</span>
+                )}
+              </td>
+              <td className={CELL}>
+                {c.outcome === null ? (
+                  <span className="text-dim">Open</span>
+                ) : c.outcome.moved ? (
+                  <span className="font-semibold">Moved</span>
+                ) : (
+                  <span className="text-dim">Didn’t move</span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+const SOURCE = "underline decoration-line underline-offset-4 transition-colors hover:text-ink";
+
+function Method() {
+  return (
+    <section className="mt-16 max-w-[66ch] text-soft">
+      <H2>How the gap is worked out</H2>
+      <p className="mt-4">
+        Attention is the day’s{" "}
+        <a href="https://pageviews.wmcloud.org/" target="_blank" rel="noreferrer" className={SOURCE}>
+          Wikipedia page views
+        </a>{" "}
+        against the same weekday over the four weeks before. Price is the size of the day’s move on{" "}
+        <a href="https://www.kraken.com/" target="_blank" rel="noreferrer" className={SOURCE}>
+          Kraken
+        </a>{" "}
+        against the 28 trading days before. Each is scored by how far it normally strays, so 0 is a usual day, and the gap is
+        attention minus price.
+      </p>
+      <p className="mt-3">
+        It’s a call when attention scores at least 1 and the price moved no more than it usually does. Stocks use the
+        price of Kraken’s stock tokens, on weekdays only.
+      </p>
+      <p className="mt-3">
+        The record is worked out again from both sources each time, using only what was known on the day. It covers ten
+        well-known assets that often move together, so read it as an early test and not as proof.
+      </p>
+    </section>
+  );
+}
