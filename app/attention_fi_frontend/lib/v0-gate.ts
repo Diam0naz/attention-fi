@@ -11,9 +11,8 @@
  * components need the same answer, and they have to agree — nav that offers a
  * link the proxy will bounce is worse than either behaviour on its own.
  */
-export const V0_GATE = ["1", "true", "yes", "on"].includes(
-  (process.env.NEXT_PUBLIC_V0_GATE ?? "").trim().toLowerCase(),
-);
+// TEST BRANCH ONLY: the gate is off so every screen can be looked at.
+export const V0_GATE: boolean = false;
 
 /**
  * Two things about this that are easy to get wrong, both of which cost an

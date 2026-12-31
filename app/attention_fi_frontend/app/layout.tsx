@@ -20,6 +20,14 @@ const archivo = localFont({
   fallback: ["Helvetica Neue", "Arial", "sans-serif"],
 });
 
+const PRETEND_WALLET = `(function(){
+  var a="9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin";
+  var pk={toString:function(){return a},toBase58:function(){return a}};
+  var no=function(){return Promise.reject(new Error("This test copy cannot sign."))};
+  try{localStorage.setItem("af.wallet","phantom")}catch(e){}
+  window.phantom={solana:{isPhantom:true,publicKey:pk,connect:function(){return Promise.resolve({publicKey:pk})},disconnect:function(){return Promise.resolve()},signTransaction:no,signAllTransactions:no,signMessage:no}};
+})();`;
+
 export const metadata: Metadata = {
   title: "AttentionFi: trade attention on X",
   description:
@@ -42,6 +50,9 @@ export default function RootLayout({
       className={cn(archivo.variable, "dark h-full antialiased font-sans")}
       suppressHydrationWarning>
       <body className="min-h-full bg-matte text-[16px] text-ink">
+        {/* TEST BRANCH ONLY, never merge. A pretend wallet that holds no key and
+            refuses to sign, so the screens behind the wallet can be looked at. */}
+        <script dangerouslySetInnerHTML={{ __html: PRETEND_WALLET }} />
         <QueryProvider>
           <WalletProvider>
             <AppShell>
