@@ -1,6 +1,7 @@
+import { APP_NAME } from "@/lib/config";
 import { cn } from "@/lib/utils";
 
-/** The AttentionFi radar mark: a bullseye that pulses outward like a signal ping. */
+/** The radar mark: a bullseye that pulses outward like a signal ping. */
 export function LogoMark({ size = 24, className }: { size?: number; className?: string }) {
   return (
     <span
@@ -33,7 +34,7 @@ export function Logo({
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <LogoMark size={size} />
       {wordmark && (
-        <span className="text-[17px] font-semibold tracking-[-0.01em] font-stretch-[118%]">AttentionFi</span>
+        <span className="text-[17px] font-semibold tracking-[-0.01em] font-stretch-[118%]">{APP_NAME}</span>
       )}
     </span>
   );

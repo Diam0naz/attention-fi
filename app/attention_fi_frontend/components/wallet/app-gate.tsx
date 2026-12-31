@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { WalletConnectModal } from "@/components/wallet/wallet-connect-modal";
 import { useAppAccess } from "@/components/wallet/use-app-access";
+import { isOutOfScopePath } from "@/lib/scope";
 import { isGatedPath } from "@/lib/v0-gate";
 
 /**
@@ -25,7 +26,8 @@ export function AppGate({ children }: { children: ReactNode }) {
   const { unlocked, pending } = useAppAccess();
   const [modalOpen, setModalOpen] = useState(false);
 
-  if (!isGatedPath(pathname) || unlocked) return <>{children}</>;
+  // A switched-off page has nothing behind the wallet, so it says it isn't there.
+  if (!isGatedPath(pathname) || isOutOfScopePath(pathname) || unlocked) return <>{children}</>;
 
   // Nothing is claimed while the session is still being restored: a returning
   // user must never be shown "connect your wallet" over a page they already
@@ -45,11 +47,11 @@ export function AppGate({ children }: { children: ReactNode }) {
           Connect a wallet to see this page.
         </h1>
         <p className="mt-5 max-w-[52ch] text-[18px] text-soft">
-          Trading, launching and your portfolio need one. You can still watch the market from the{" "}
+          It shows what a wallet holds. The{" "}
           <Link href="/" className="underline decoration-line underline-offset-4 hover:decoration-signal">
-            home page
+            scoreboard
           </Link>{" "}
-          without connecting.
+          doesn’t need one.
         </p>
         <Button variant="go" className="mt-7" onClick={() => setModalOpen(true)}>
           Connect wallet

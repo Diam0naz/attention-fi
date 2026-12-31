@@ -1,13 +1,10 @@
 /**
- * Product scope for the current test — one loop, end to end:
+ * What the app offers right now: the attention against price scoreboard.
  *
- *   opt in (verify the handle) → launch on the bonding curve with a
- *   mindshare-seeded price → trade → graduate to the AMM → claim creator fees
- *
- * plus the safety controls that protect that loop (disavowal, guardian pause,
- * launch policy). Everything else the program supports stays deployed and its
- * code stays in the repo, but the app does not expose it: no route, link,
- * panel, notification or transaction reaches past this scope.
+ * The token launchpad it grew out of is paused. Its market, terminal, launch
+ * and campaign screens stay in the repo but have no route or link. Two of its
+ * screens stay open, unlisted, so nobody is stuck with something they can't
+ * reach: a token's own page (to sell) and the portfolio (to claim fees).
  *
  * To bring a feature back, flip its flag here. Each flag is checked at every
  * entry point to that feature, so it comes back whole rather than in pieces.
@@ -16,6 +13,8 @@
 export type MechanismId = "bonding" | "dutch" | "conviction" | "revenue";
 
 export const SCOPE = {
+  /** The token launchpad: market, terminal and new launches. */
+  tokens: false,
   /** Launch mechanisms a creator can choose. The test runs the bonding curve only. */
   mechanisms: ["bonding"] as readonly MechanismId[],
   /**
@@ -28,9 +27,9 @@ export const SCOPE = {
   /**
    * Marketing treasury and creator campaigns: a startup routes its token's
    * creator fees into an on-chain budget and pays verified creators from
-   * escrow. Pairs with the program's FEATURE_MARKETING gate bit.
+   * escrow. Pairs with the program's FEATURE_MARKETING gate bit. Needs `tokens`.
    */
-  marketing: true,
+  marketing: false,
 } as const;
 
 export function mechanismInScope(id: string): id is MechanismId {
@@ -44,6 +43,7 @@ export function mechanismInScope(id: string): id is MechanismId {
  * notFound() as a second line.
  */
 export const OUT_OF_SCOPE_PATHS: readonly string[] = [
+  ...(SCOPE.tokens ? [] : ["/discover", "/launch", "/terminal"]),
   ...(SCOPE.nft ? [] : ["/nft", "/rescue"]),
   ...(SCOPE.marketing ? [] : ["/campaigns"]),
 ];

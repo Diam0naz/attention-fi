@@ -9,6 +9,7 @@ import { explorerTx } from "@/lib/solana/config";
 import { LAMPORTS_PER_SOL } from "@/lib/solana/curve";
 import { venueSpot, type GraduationOutlook, type Venue } from "@/lib/solana/venue";
 import { shortKey, signed } from "@/lib/format";
+import { SCOPE } from "@/lib/scope";
 import { cn } from "@/lib/utils";
 
 export type Side = "buy" | "sell";
@@ -92,12 +93,14 @@ export function Ticket({
       <div className="bg-surface p-5">
         <h2 className="text-[20px] font-semibold">No token yet</h2>
         <p className="mt-2 text-soft">
-          Nobody has launched a token for {handle}, so there’s nothing to buy or sell. Only the owner of the account can
-          launch it.
+          Nobody has launched a token for {handle}, so there’s nothing to buy or sell.{" "}
+          {SCOPE.tokens ? "Only the owner of the account can launch it." : "New launches are paused."}
         </p>
-        <Link href="/launch" className={cn(buttonVariants({ variant: "go", size: "lg" }), "mt-5 w-full")}>
-          Launch it if it’s yours
-        </Link>
+        {SCOPE.tokens && (
+          <Link href="/launch" className={cn(buttonVariants({ variant: "go", size: "lg" }), "mt-5 w-full")}>
+            Launch it if it’s yours
+          </Link>
+        )}
       </div>
     );
   }

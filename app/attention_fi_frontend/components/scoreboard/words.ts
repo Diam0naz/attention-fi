@@ -1,4 +1,4 @@
-import type { Verdict } from "@/lib/scoreboard";
+import { MIN_CALLS, type Rate, type TrackRecord, type Verdict } from "@/lib/scoreboard";
 
 const day = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
@@ -18,3 +18,31 @@ export const VERDICT_WORDS: Record<Verdict, string> = {
   "moved-quietly": "Moved without attention",
   quiet: "Quiet",
 };
+
+const share = (r: Rate) => `${((r.hits / r.calls) * 100).toFixed(0)}%`;
+
+/**
+ * The answer to the home page's question, saying only what the record
+ * supports. A price that moves more than usual isn't a price that rises, so
+ * the detail never says which way.
+ */
+export function answer({ loud, quietPrice, against }: TrackRecord): { short: string; detail: string } {
+  if (against.quietPrice === "too-few") {
+    return {
+      short: "Too early to say.",
+      detail: loud.calls < MIN_CALLS ? `There are ${loud.calls} settled calls so far.` : "There’s too little to compare the calls with yet.",
+    };
+  }
+  const detail = `The price then moved more than usual after ${share(loud)} of our calls, against ${share(quietPrice)} of days just as calm without the attention.`;
+  switch (against.quietPrice) {
+    case "better":
+      return {
+        short: against.afterBigMove === "better" ? "So far, it looks that way." : "So far, a little, but watching the price alone would tell you as much.",
+        detail,
+      };
+    case "worse":
+      return { short: "So far, no.", detail };
+    case "unclear":
+      return { short: "So far, not that we can measure.", detail };
+  }
+}

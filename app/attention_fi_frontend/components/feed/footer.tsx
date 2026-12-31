@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { X_HANDLE, X_URL } from "@/lib/config";
+import { APP_NAME, X_HANDLE, X_URL } from "@/lib/config";
 import { Logo } from "@/components/brand/logo";
 import { RiskDisclaimer } from "@/components/ui/risk-disclaimer";
 import { cn } from "@/lib/utils";
@@ -17,7 +17,7 @@ export function Footer({ wide = false }: { wide?: boolean }) {
       )}
     >
       <div>
-        <Link href="/" aria-label="AttentionFi home" className="flex text-ink">
+        <Link href="/" aria-label={`${APP_NAME} home`} className="flex text-ink">
           <Logo />
         </Link>
         <p className="mt-3">
@@ -30,6 +30,7 @@ export function Footer({ wide = false }: { wide?: boolean }) {
             @{X_HANDLE} on X
           </a>
         </p>
+        <p className="mt-1">Formerly AttentionFi</p>
       </div>
       <div className="max-w-[86ch]">
         {/* The full text, not a one-liner: a shorter version here used to be

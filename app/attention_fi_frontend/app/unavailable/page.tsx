@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Footer } from "@/components/feed/footer";
 
 export const metadata = {
-  title: "Not available in your region | AttentionFi",
+  title: "Not available in your region",
   robots: { index: false, follow: false },
 };
 
@@ -23,8 +23,7 @@ export default function Unavailable() {
           Kingdom.
         </p>
         <p className="mt-5 max-w-[56ch] text-[18px] text-soft">
-          The live mindshare feed and everything explaining how the protocol works stay open.
-          Nothing about your wallet or your holdings is affected: the program is on Solana and
+          The scoreboard on the home page stays open. Nothing about your wallet or your holdings is affected: the program is on Solana and
           this restriction applies to this interface, not to the chain.
         </p>
         <Link

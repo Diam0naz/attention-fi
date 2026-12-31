@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Footer } from "@/components/feed/footer";
 import { signed } from "@/lib/format";
 import { MIN_CALLS, type Rate, type ScoredDay, type TrackRecord } from "@/lib/scoreboard";
 import type { Board, BoardRow, SavedRecord } from "@/lib/scoreboard-data";
@@ -22,28 +21,24 @@ export function ScoreboardView({ board }: { board: Board }) {
   const names = new Map(board.rows.map((r) => [r.symbol, r.name]));
 
   return (
-    <div>
-      <main className="px-4 pt-4 pb-10 lg:px-6.5 lg:pt-6.5">
-        <h1 className="max-w-[24ch] text-[clamp(32px,3.6vw,46px)] font-semibold">{headline(scored, loud)}</h1>
-        <p className="mt-3 max-w-[66ch] text-dim">
-          This page looks for assets that more people than usual are looking up while the price has an ordinary day. A call is a question,
-          not a tip: the price may jump, fall or do nothing.
-        </p>
+    <div className="px-4 pb-10 sm:px-[3vw]">
+      <H2>{headline(scored, loud)}</H2>
+      <p className="mt-3 max-w-[66ch] text-dim">
+        A call is a question, not a tip: the price may jump, fall or do nothing.
+      </p>
 
-        {scored.length > 0 && (
-          <div className="mt-8">
-            <GapField rows={scored} />
-          </div>
-        )}
+      {scored.length > 0 && (
+        <div className="mt-8">
+          <GapField rows={scored} />
+        </div>
+      )}
 
-        <Readings rows={board.rows} />
+      <Readings rows={board.rows} />
 
-        {board.span && <TrackRecordSection record={board.record} span={board.span} />}
-        {board.saved && <SavedSection saved={board.saved} />}
-        {board.calls.length > 0 && <Calls calls={board.calls} names={names} />}
-        <Method />
-      </main>
-      <Footer />
+      {board.span && <TrackRecordSection record={board.record} span={board.span} />}
+      {board.saved && <SavedSection saved={board.saved} />}
+      {board.calls.length > 0 && <Calls calls={board.calls} names={names} />}
+      <Method />
     </div>
   );
 }
@@ -67,7 +62,7 @@ const ROW = "border-t border-[#1c1c1c]";
 function Readings({ rows }: { rows: BoardRow[] }) {
   return (
     <section className="mt-10">
-      <h2 className="sr-only">Latest readings</h2>
+      <h3 className="sr-only">Latest readings</h3>
       <table className="w-full">
         <thead className="text-[14px] text-dim">
           <tr>
@@ -190,7 +185,7 @@ function SavedSection({ saved }: { saved: SavedRecord }) {
 
 function TrackRecordSection({ record, span }: { record: TrackRecord; span: { from: string; to: string } }) {
   return (
-    <section className="mt-16 max-w-[900px]">
+    <section id="record" className="mt-16 max-w-[900px] scroll-mt-6">
       <H2>{verdictLine(record)}</H2>
       <p className="mt-3 max-w-[66ch] text-dim">
         How often the price then moved more than usual, up or down, for readings from {longDate(span.from)} to{" "}
@@ -280,7 +275,7 @@ const SOURCE = "underline decoration-line underline-offset-4 transition-colors h
 
 function Method() {
   return (
-    <section className="mt-16 max-w-[66ch] text-soft">
+    <section id="method" className="mt-16 max-w-[66ch] scroll-mt-6 text-soft">
       <H2>How the gap is worked out</H2>
       <p className="mt-4">
         Attention is the day’s{" "}

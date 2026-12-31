@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { APP_NAME } from "@/lib/config";
 import { cn } from "@/lib/utils";
 import { AppShell } from "@/components/nav/app-shell";
 import { WalletProvider } from "@/components/wallet/wallet-provider";
@@ -21,9 +22,9 @@ const archivo = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "AttentionFi: trade attention on X",
+  title: { default: `${APP_NAME}: does attention move before the price?`, template: `%s | ${APP_NAME}` },
   description:
-    "Every account holds a share of the conversation. AttentionFi turns each share into a token you can buy and sell.",
+    "Ten well-known stocks and coins, how many people are looking them up, how far the price has moved, and what happened next.",
   // Belt-and-braces with app/robots.ts: a pre-launch deployment has to be
   // publicly reachable for the oracle, but shouldn't be indexed or previewed.
   robots:

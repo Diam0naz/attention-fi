@@ -8,6 +8,7 @@ import { useWallet } from "@/components/wallet/wallet-provider";
 import { useSolBalance } from "@/lib/solana/use-sol-balance";
 import { useTokenBalance } from "@/lib/solana/use-token-balance";
 import { handleToMint } from "@/lib/solana/registry";
+import { APP_NAME } from "@/lib/config";
 import { cn } from "@/lib/terminal-app/lib/cn";
 import { fmtCompact } from "@/lib/terminal-app/lib/format";
 import { useProvider } from "@/lib/terminal-app/lib/providers";
@@ -65,13 +66,13 @@ export function TopBar({ onOpenGuide }: { onOpenGuide: () => void }) {
     <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-1.5 gap-y-1.5 py-1.5 border-b border-edge bg-panel px-2">
       <Link
         href="/"
-        title="Back to AttentionFi"
+        title={`Back to ${APP_NAME}`}
         className="flex shrink-0 items-center gap-2 px-1 transition-opacity duration-150 hover:opacity-80"
       >
         <LogoMark size={20} />
         {/* The side rail carries the name wherever it's showing. */}
         <span className="text-[16px] font-semibold tracking-[-0.01em] font-stretch-[118%] min-[1500px]:hidden">
-          AttentionFi
+          {APP_NAME}
         </span>
       </Link>
       <SymbolSearch />
