@@ -179,6 +179,43 @@
   .af-logo-core { animation: none; opacity: 1; }
 }
 
+/* Landing: How it works and Fees (components/landing/play-once.tsx).
+   `ready` holds the first frame, `play` runs it. No attribute, no animation. */
+[data-motion="ready"] :is(.af-owner-account, .af-owner-wallet, .af-tier, .af-curve, .af-pool, .af-fee-part, .af-fee-whole) {
+  animation-play-state: paused !important;
+}
+/* An account and a wallet grow until they share a part. The origins are their
+   outer edges, in the drawing's own units. */
+.af-owner-account { transform-origin: 4px 100px; }
+.af-owner-wallet { transform-origin: 316px 100px; }
+[data-motion] :is(.af-owner-account, .af-owner-wallet) {
+  animation: af-owner-join 1.3s cubic-bezier(0.65, 0, 0.2, 1) 0.2s both;
+}
+@keyframes af-owner-join { from { transform: scale(0.62); } }
+[data-motion] .af-tier { animation: af-grow-x 0.8s cubic-bezier(0.45, 0, 0.55, 1) both; }
+@keyframes af-grow-x { from { transform: scaleX(0); } }
+/* The curve fills at the pace the SOL figure counts, then the pool opens. */
+[data-motion] .af-curve { animation: af-fill-x 1.6s cubic-bezier(0.45, 0, 0.55, 1) 0.4s both; }
+@keyframes af-fill-x { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.af-pool { transform-box: fill-box; transform-origin: bottom; }
+[data-motion] .af-pool { animation: af-grow-y 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) 2s both; }
+@keyframes af-grow-y { from { transform: scaleY(0); } }
+/* One fee arrives whole, then its three parts are uncovered. */
+.af-fee-whole { display: none; }
+[data-motion] .af-fee-whole {
+  display: flex;
+  animation:
+    af-fill-x 0.6s cubic-bezier(0.65, 0, 0.2, 1) 0.1s backwards,
+    af-fee-out 0.9s cubic-bezier(0.65, 0, 0.35, 1) 1.2s forwards;
+}
+[data-motion] .af-fee-part { animation: af-fee-part 1ms linear 0.75s both; }
+@keyframes af-fee-part { from { visibility: hidden; } to { visibility: visible; } }
+@keyframes af-fee-out { from { clip-path: inset(0); } to { clip-path: inset(0 0 0 100%); } }
+@keyframes af-fee-out-down { from { clip-path: inset(0); } to { clip-path: inset(100% 0 0 0); } }
+@media (max-width: 767px) {
+  [data-motion] .af-fee-whole { animation-name: af-fill-x, af-fee-out-down; }
+}
+
 /* NFT lanyard — a card that gently sways from its strap. */
 @keyframes af-sway {
   0%, 100% { transform: rotate(-2.4deg); }

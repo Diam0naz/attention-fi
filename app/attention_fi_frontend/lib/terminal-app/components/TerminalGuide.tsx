@@ -20,11 +20,10 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
     title: "What you're trading",
     body: (
       <>
-        Every market is one person&apos;s attention. <B>@king_diamonaz</B> is the subject — whose
-        posting the market tracks — and <B>GOJO</B> is what the creator named the token you
-        actually buy. The ticker leads everywhere a quantity is shown, because it&apos;s the
-        thing being counted; the handle follows it as context. Both find the same market in
-        search.
+        Every market is one account&apos;s attention. The <B>@handle</B> is the account the market
+        follows, and the <B>ticker</B> is what its owner named the token you buy. Search finds a
+        market by either one. The green area under the chart is the account&apos;s share of
+        attention.
       </>
     ),
   },
@@ -34,7 +33,7 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
       <>
         Press <K>/</K> and type either name. Enter selects it. Tokens launched from any browser
         show up, not just yours. To keep one around, add it to the watchlist on the left with{" "}
-        <B>+ Add symbol</B> — type the handle, without the <B>@</B>.
+        <B>+ Add symbol</B>: type the handle, without the <B>@</B>.
       </>
     ),
   },
@@ -42,7 +41,7 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
     title: "Split charts",
     body: (
       <>
-        Pick a layout from the grid menu, then <B>click a chart to focus it</B> — the focused pane
+        Pick a layout from the grid menu, then <B>click a chart to focus it</B>. The focused pane
         carries a green outline and its number shows next to the search box. Search, the order
         ticket, the book and the tape all act on that pane, so you fill a second chart by clicking
         it and searching. <B>Sync</B> is the exception: it points every pane at one market for
@@ -54,7 +53,7 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
     title: "Placing a trade",
     body: (
       <>
-        The <B>Trade</B> tab is a real transaction against the bonding curve on devnet — your
+        The <B>Trade</B> tab is a real transaction against the bonding curve on devnet, and your
         wallet signs it. Buys are sized in SOL, sells in tokens. The quote is an estimate from
         current reserves; slippage sets the minimum the chain will accept, and the trade fails
         rather than filling worse than that.
@@ -66,9 +65,9 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
     body: (
       <>
         Price, depth and the tape come off the chain. <B>Candles before this token started being
-        recorded are synthetic</B> — a generated walk anchored to the live price, there so
-        indicators have something to chew on. Treat the shape of old history as decoration; the
-        current price, your balances and every fill are real.
+        recorded are made up</B>, generated from the live price so the indicators have something to
+        work with. Don&apos;t read anything into their shape. The current price, your balances and
+        every fill are real.
       </>
     ),
   },

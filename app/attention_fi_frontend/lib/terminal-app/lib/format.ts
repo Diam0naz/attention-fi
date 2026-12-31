@@ -7,7 +7,9 @@ export function fmtPrice(p: number, precision?: number): string {
   if (abs >= 100) return p.toFixed(2);
   if (abs >= 1) return p.toFixed(4);
   if (abs >= 0.01) return p.toFixed(6);
-  return p.toFixed(8);
+  if (abs === 0) return "0";
+  // Four figures that mean something, written out: 0.000001004, not 0.00000100.
+  return p.toFixed(Math.min(14, 3 - Math.floor(Math.log10(abs))));
 }
 
 export function fmtQty(q: number): string {

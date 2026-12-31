@@ -331,6 +331,12 @@ export function ChartPane({ paneId, feed, symbol, sync, isPrimary }: ChartPanePr
     if (!series) return;
     haRef.current = chartType === "heikin-ashi" ? toHeikinAshi(feed.candles) : [];
     const data = sourceCandles();
+    // The axis can't mark steps smaller than this, and the default of 0.01
+    // leaves a token priced in millionths of a SOL with no marks at all.
+    const last = Math.abs(data[data.length - 1]?.close ?? 1) || 1;
+    series.applyOptions({
+      priceFormat: { type: "custom", minMove: 10 ** (Math.floor(Math.log10(last)) - 3), formatter: (p: number) => fmtPrice(p) },
+    });
     if (isOhlcType(chartType)) {
       series.setData(toCandleData(data));
     } else {

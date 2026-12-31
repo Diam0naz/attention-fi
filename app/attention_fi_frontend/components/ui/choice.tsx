@@ -8,6 +8,7 @@ export function Choice<T extends string>({
   value,
   onChange,
   label,
+  quiet = false,
   className,
 }: {
   options: readonly (T | { value: T; label: string })[];
@@ -15,6 +16,8 @@ export function Choice<T extends string>({
   onChange: (next: T) => void;
   /** Read out to screen readers; the row needs no visible heading. */
   label: string;
+  /** For a second row under a louder one: grey instead of white when on. */
+  quiet?: boolean;
   className?: string;
 }) {
   return (
@@ -30,7 +33,7 @@ export function Choice<T extends string>({
             onClick={() => onChange(v)}
             className={cn(
               "min-h-10 rounded-full px-4 text-[15px] transition-colors",
-              on ? "bg-ink font-semibold text-matte" : "text-dim hover:text-ink",
+              on ? (quiet ? "bg-raised text-ink" : "bg-ink font-semibold text-matte") : "text-dim hover:text-ink",
             )}
           >
             {typeof o === "string" ? o : o.label}

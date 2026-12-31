@@ -828,7 +828,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         {/* Address and Disconnect live in the global nav above. */}
       </nav>
       <div className="mx-auto w-full max-w-4xl flex-1 px-5 py-7">{children}</div>
-      <Footer />
+      <Footer wide />
     </div>
   );
 }

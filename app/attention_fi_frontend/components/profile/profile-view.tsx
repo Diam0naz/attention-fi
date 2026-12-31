@@ -175,6 +175,9 @@ export function ProfileView() {
           <h1 className="text-[clamp(44px,7vw,92px)] leading-none font-semibold tracking-[-0.04em]">
             <span className="sr-only">Portfolio value: </span>
             {holdingsLoaded ? <RollingUsd value={totalUsd} /> : <span className="text-dim">Reading…</span>}
+            <span aria-hidden className="mt-2.5 block text-[15px] leading-normal font-normal tracking-normal text-dim">
+              in attention tokens
+            </span>
           </h1>
           <div className="flex flex-wrap items-end gap-x-9 gap-y-3.5">
             <Figure value={solBalance != null ? <Rolling value={solBalance} decimals={2} /> : "…"} label="SOL in wallet" />

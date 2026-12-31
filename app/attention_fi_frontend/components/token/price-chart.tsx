@@ -178,7 +178,6 @@ export function PriceChart({
         vertLine: { color: DIM, labelBackgroundColor: "#303030" },
         horzLine: { color: DIM, labelBackgroundColor: "#303030" },
       },
-      localization: { priceFormatter: (v: number) => usd(v) },
       // The page keeps scrolling when the pointer is over the chart; zoom is the
       // buttons or a pinch.
       handleScale: { mouseWheel: false, axisPressedMouseMove: true, pinch: true },
@@ -187,6 +186,8 @@ export function PriceChart({
     chartRef.current = chart;
 
     const times = candles.map((c) => c.time as UTCTimestamp);
+    // Set per series, not for the whole chart: the attention pane is in percent.
+    const dollars = { type: "custom" as const, formatter: (v: number) => usd(v), minMove: 0.01 };
 
     if (show.volume) {
       const vol = chart.addSeries(HistogramSeries, {
@@ -207,6 +208,7 @@ export function PriceChart({
         wickDownColor: LOSS,
         borderVisible: false,
         priceLineColor: DIM,
+        priceFormat: dollars,
       });
       s.setData(
         candles.map(
@@ -220,7 +222,7 @@ export function PriceChart({
         ),
       );
     } else {
-      const s = chart.addSeries(LineSeries, { color: INK, lineWidth: 2, priceLineColor: DIM });
+      const s = chart.addSeries(LineSeries, { color: INK, lineWidth: 2, priceLineColor: DIM, priceFormat: dollars });
       s.setData(candles.map((c): LineData => ({ time: c.time as UTCTimestamp, value: c.close })));
     }
 
@@ -233,6 +235,7 @@ export function PriceChart({
         const line = chart.addSeries(LineSeries, {
           color,
           lineWidth: 1,
+          priceFormat: dollars,
           priceLineVisible: false,
           lastValueVisible: false,
           crosshairMarkerVisible: false,
@@ -315,22 +318,12 @@ export function PriceChart({
             Averages
           </Toggle>
         </div>
-        <div className="ml-auto flex gap-1">
-          <IconButton onClick={() => zoom(1 / 1.3)} label="Zoom out">
-            <Minus className="size-4" />
-          </IconButton>
-          <IconButton onClick={() => zoom(1.3)} label="Zoom in">
-            <Plus className="size-4" />
-          </IconButton>
-          <IconButton onClick={() => chartRef.current?.timeScale().fitContent()} label="Show everything">
-            <Maximize2 className="size-4" />
-          </IconButton>
-        </div>
       </div>
 
       {series ? (
         <>
-          <div className="mt-2 flex min-h-6 flex-wrap gap-x-4 text-[14px] text-dim">
+          <div className="mt-1.5 flex items-start gap-4">
+          <div className="flex min-h-10 flex-wrap content-center items-center gap-x-4 text-[14px] text-dim">
             {!mint && <span className="text-ink">Example prices. This account has no token yet.</span>}
             {readout && (
               <>
@@ -357,6 +350,18 @@ export function PriceChart({
                 )}
               </>
             )}
+          </div>
+        <div className="ml-auto flex shrink-0 gap-1">
+          <IconButton onClick={() => zoom(1 / 1.3)} label="Zoom out">
+            <Minus className="size-4" />
+          </IconButton>
+          <IconButton onClick={() => zoom(1.3)} label="Zoom in">
+            <Plus className="size-4" />
+          </IconButton>
+          <IconButton onClick={() => chartRef.current?.timeScale().fitContent()} label="Show everything">
+            <Maximize2 className="size-4" />
+          </IconButton>
+        </div>
           </div>
           <div ref={ref} className="mt-1 h-[360px] w-full touch-pan-y sm:h-[430px]" />
         </>

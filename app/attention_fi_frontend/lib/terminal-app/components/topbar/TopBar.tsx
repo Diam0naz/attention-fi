@@ -218,7 +218,7 @@ function WalletCluster() {
 
   return (
     <div className="flex shrink-0 items-center gap-1.5">
-      {connected && mint && tokenBalance !== null && (
+      {connected && mint && tokenBalance !== null && tokenBalance > 0 && (
         <span
           className="num rounded-sm bg-tinput px-2 py-1 text-2xs text-mid"
           // The ticker is what's being counted; the handle says whose attention

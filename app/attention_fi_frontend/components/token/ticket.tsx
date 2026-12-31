@@ -33,6 +33,7 @@ export function Ticket({
   handle,
   launched,
   venue,
+  venueLoaded,
   decimals,
   feeBps,
   outlook,
@@ -57,6 +58,8 @@ export function Ticket({
   /** False for an account nobody has launched a token for. */
   launched: boolean;
   venue: Venue | null;
+  /** False until the venue has been looked up once. */
+  venueLoaded: boolean;
   decimals: number;
   feeBps: number;
   outlook: GraduationOutlook | null;
@@ -126,6 +129,12 @@ export function Ticket({
             {connected ? "Create the pool" : "Connect to create the pool"}
           </Button>
         </div>
+      )}
+
+      {!venue && venueLoaded && (
+        <Notice tone="caution" title="No price right now" className="mb-5">
+          The bonding curve for {symbol} can’t be read, so there’s nothing to quote and an order would most likely fail.
+        </Notice>
       )}
 
       <div role="group" aria-label="Order side" className="grid grid-cols-2 rounded-full bg-matte p-1">

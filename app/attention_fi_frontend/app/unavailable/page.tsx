@@ -34,7 +34,7 @@ export default function Unavailable() {
           Back to the home page
         </Link>
       </main>
-      <Footer />
+      <Footer wide />
     </div>
   );
 }
