@@ -49,6 +49,8 @@ async function readNews(query: string): Promise<Map<string, number>> {
             const at = byDay.get(day) ?? { v: 0, n: 0 };
             byDay.set(day, { v: at.v + d.value, n: at.n + (d.norm ?? 0) });
           }
+          const flat = [...byDay].map(([day, d]) => `${day.slice(2).replaceAll("-", "")}:${d.v}:${d.n}`);
+          for (let k = 0; k < flat.length; k += 60) console.log(`SD news ${query.split(" ")[0]} ${flat.slice(k, k + 60).join(",")}`);
           return new Map(
             // A day GDELT barely ran is missing, not quiet.
             [...byDay].flatMap(([day, d]) => (d.n > usual * 0.3 ? [[day, (d.v * usual) / d.n] as const] : [])),
@@ -78,7 +80,7 @@ export async function GET() {
   // One project's build is enough; the second would only add load on GDELT.
   if (process.env.VERCEL_URL?.startsWith("v1test")) return new Response("skipped");
   const to = addDays(new Date().toISOString().slice(0, 10), -1);
-  const from = addDays(to, -250);
+  const from = addDays(to, -360);
   const news: (ScoredDay & { hit: boolean | null })[] = [];
   const newsNext: typeof news = [];
   const wiki: typeof news = [];
@@ -100,7 +102,10 @@ export async function GET() {
         }
         return scored;
       };
-      run(await readViews(asset.article, from, to), wiki, wikiNext);
+      const pageViews = await readViews(asset.article, from, to);
+      const px = prices.map((p) => `${p.date.slice(2).replaceAll("-", "")}:${p.close}:${p.trades}:${pageViews.get(p.date) ?? ""}`);
+      for (let k = 0; k < px.length; k += 50) console.log(`SD px ${asset.symbol} ${px.slice(k, k + 50).join(",")}`);
+      run(pageViews, wiki, wikiNext);
       const counts = await readNews(QUERIES[asset.symbol]!);
       const scored = run(counts, news, newsNext);
       const l = scored.at(-1);
