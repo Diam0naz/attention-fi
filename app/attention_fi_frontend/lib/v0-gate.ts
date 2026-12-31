@@ -47,3 +47,15 @@ export const V1_PREFIXES = [
 export function isGatedPath(pathname: string): boolean {
   return V1_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
+
+/**
+ * Pages that only show public data. The v0 gate hides them like the rest of
+ * the app, but they need no wallet and no jurisdiction check: nothing on them
+ * can be bought, sold or signed.
+ */
+export const READ_ONLY_PREFIXES = ["/scoreboard"] as const;
+
+/** True when the v0 gate should hide `pathname`. */
+export function isHiddenByV0(pathname: string): boolean {
+  return isGatedPath(pathname) || READ_ONLY_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}

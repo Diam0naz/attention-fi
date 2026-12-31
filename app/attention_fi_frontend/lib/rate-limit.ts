@@ -92,6 +92,8 @@ export const RULES = {
   "verify:start": { limit: 10, windowS: 300 },
   /** Indexer crawl: expensive, and nothing user-facing should call it fast. */
   "indexer:crawl": { limit: 4, windowS: 60 },
+  /** Saving the day's scoreboard readings: a schedule calls it a few times a day. */
+  "scoreboard:log": { limit: 3, windowS: 60 },
   /** Filing a campaign brief — free to call, so bounded like the waitlist. */
   "campaigns:brief": { limit: 10, windowS: 300 },
 } as const satisfies Record<string, RateLimitRule>;
