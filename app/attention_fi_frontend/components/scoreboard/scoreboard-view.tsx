@@ -26,7 +26,7 @@ export function ScoreboardView({ board }: { board: Board }) {
       <main className="px-4 pt-4 pb-10 lg:px-6.5 lg:pt-6.5">
         <h1 className="max-w-[24ch] text-[clamp(32px,3.6vw,46px)] font-semibold">{headline(scored, loud)}</h1>
         <p className="mt-3 max-w-[66ch] text-dim">
-          This page looks for assets that far more people are looking up while the price stays still. A call is a question,
+          This page looks for assets that more people than usual are looking up while the price has an ordinary day. A call is a question,
           not a tip: the price may jump, fall or do nothing.
         </p>
 
@@ -50,9 +50,9 @@ export function ScoreboardView({ board }: { board: Board }) {
 function headline(scored: Scored[], loud: Scored[]): string {
   if (scored.length === 0) return "No readings right now";
   if (loud.length === 0) return "Nothing is loud and unpriced today";
-  if (loud.length === 1) return `${loud[0]!.name} is loud, and its price hasn’t moved`;
-  if (loud.length === 2) return `${loud[0]!.name} and ${loud[1]!.name} are loud, and their prices haven’t moved`;
-  return `${loud.length} of ${scored.length} are loud, and their prices haven’t moved`;
+  if (loud.length === 1) return `${loud[0]!.name} is loud, but its price had an ordinary day`;
+  if (loud.length === 2) return `${loud[0]!.name} and ${loud[1]!.name} are loud, but their prices had an ordinary day`;
+  return `${loud.length} of ${scored.length} are loud, but their prices had an ordinary day`;
 }
 
 function H2({ children }: { children: ReactNode }) {
@@ -71,7 +71,7 @@ function Readings({ rows }: { rows: BoardRow[] }) {
         <thead className="text-[14px] text-dim">
           <tr>
             <th className="py-2.5 text-left font-normal">Asset</th>
-            <th className={HEAD}>Views</th>
+            <th className={HEAD}>Views, of usual</th>
             <th className={HEAD}>Price</th>
             <th className={HEAD}>Gap</th>
             <th className={cn(HEAD, "max-md:hidden")}>Reading</th>
@@ -96,7 +96,7 @@ function Readings({ rows }: { rows: BoardRow[] }) {
                 <>
                   <td className={CELL}>
                     <div className="font-semibold">{times(r.latest.views / r.latest.usualViews)}</div>
-                    <div className="text-[14px] text-dim">usual</div>
+                    <div className="text-[14px] text-dim">{r.latest.views.toLocaleString("en-US")}</div>
                   </td>
                   <td className={CELL}>
                     <div className="font-semibold">{signed(r.latest.change * 100, 1, "%")}</div>
@@ -135,15 +135,15 @@ const percent = (r: Rate) => (r.calls === 0 ? 0 : (r.hits / r.calls) * 100);
 function TrackRecordSection({ record, span }: { record: TrackRecord; span: { from: string; to: string } }) {
   const bars: { label: string; rate: Rate; ours?: boolean }[] = [
     { label: "Loud, not priced", rate: record.loud, ours: true },
-    { label: "Same still price, normal attention", rate: record.quietPrice },
+    { label: "Price just as calm, normal attention", rate: record.quietPrice },
     { label: "Day after a big price move", rate: record.afterBigMove },
   ];
   return (
     <section className="mt-16 max-w-[900px]">
       <H2>{verdictLine(record)}</H2>
       <p className="mt-3 max-w-[66ch] text-dim">
-        How often the price then moved more than usual, up or down, between {longDate(span.from)} and {longDate(span.to)}.
-        Half of all days should, by definition, so 50% means the call knows nothing.
+        How often the price then moved more than usual, up or down, for readings from {longDate(span.from)} to{" "}
+        {longDate(span.to)}. About half of all days do, so a result near 50% tells you nothing.
       </p>
       <dl className="mt-6 grid gap-5">
         {bars.map((b) => (
@@ -258,10 +258,11 @@ function Method() {
         <a href="https://www.kraken.com/" target="_blank" rel="noreferrer" className={SOURCE}>
           Kraken
         </a>{" "}
-        against the 28 trading days before. Both are measured in standard deviations, and the gap is attention minus price.
+        against the 28 trading days before. Each is scored by how far it normally strays, so 0 is a usual day, and the gap is
+        attention minus price.
       </p>
       <p className="mt-3">
-        It’s a call when attention is at least 1 above usual and the price moved no more than an average day. Stocks use the
+        It’s a call when attention scores at least 1 and the price moved no more than it usually does. Stocks use the
         price of Kraken’s stock tokens, on weekdays only.
       </p>
       <p className="mt-3">
