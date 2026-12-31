@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { placeLabels } from "@/lib/label-placement";
 import { LOUD_AT } from "@/lib/scoreboard";
 import type { BoardRow } from "@/lib/scoreboard-data";
 import { signed } from "@/lib/format";
@@ -60,14 +61,17 @@ function Plot({
   const yMax = Math.max(2.5, ...rows.map((r) => r.latest.attention + 0.8));
   const y = (v: number) => box.top + ((yMax - v) / (yMax - yMin)) * plotH;
 
-  // Labels sit right of their dot and are pushed down until they clear the one above.
-  const labels: { symbol: string; x: number; y: number }[] = [];
-  for (const r of [...rows].sort((a, b) => b.latest.attention - a.latest.attention)) {
-    const at = { symbol: r.symbol, x: x(r.latest.move) + 11, y: y(r.latest.attention) };
-    const width = box.text * 3.2;
-    for (const l of labels) if (Math.abs(l.x - at.x) < width && at.y - l.y < box.row) at.y = l.y + box.row;
-    labels.push(at);
-  }
+  const small = box.text - 3;
+  const labels = placeLabels(
+    rows.map((r) => ({ id: r.symbol, x: x(r.latest.move), y: y(r.latest.attention) })),
+    box.text,
+    { left: box.left, right: box.w, top: box.top, bottom: box.h - box.bottom },
+    [
+      // The chart's own words.
+      { x0: box.left, x1: box.left + 12 + box.text * 8.5, y0: box.top, y1: box.top + box.row + 8 },
+      { x0: box.w - box.right - small * 7.5, x1: box.w - box.right, y0: y(0) - 7 - small, y1: y(0) },
+    ],
+  );
 
   return (
     <svg
@@ -83,14 +87,14 @@ function Plot({
       </text>
       <line x1={box.left} x2={box.w - box.right} y1={y(0)} y2={y(0)} stroke="var(--line)" />
       <line x1={x(0)} x2={x(0)} y1={box.top} y2={box.h - box.bottom} stroke="var(--line)" />
-      <text x={box.w - box.right} y={y(0) - 7} textAnchor="end" fontSize={box.text - 3} fill="var(--dim)">
+      <text x={box.w - box.right} y={y(0) - 7} textAnchor="end" fontSize={small} fill="var(--dim)">
         Usual attention
       </text>
-      <text x={x(0)} y={box.h - 9} textAnchor="middle" fontSize={box.text - 3} fill="var(--dim)">
+      <text x={x(0)} y={box.h - 9} textAnchor="middle" fontSize={small} fill="var(--dim)">
         Usual price move
       </text>
       {rows.map((r) => {
-        const label = labels.find((l) => l.symbol === r.symbol)!;
+        const label = labels.find((l) => l.id === r.symbol)!;
         const cx = x(r.latest.move);
         const cy = y(r.latest.attention);
         const call = r.latest.verdict === "loud-not-priced";
@@ -102,7 +106,9 @@ function Plot({
             opacity={on && on !== r.symbol ? 0.45 : 1}
           >
             <circle cx={cx} cy={cy} r={22} fill="transparent" />
-            {label.y - cy > 6 && <line x1={cx} y1={cy} x2={label.x - 2} y2={label.y} stroke="var(--line)" />}
+            {label.far && (
+              <line x1={cx} y1={cy} x2={label.x > cx ? label.x - 2 : label.x + label.width + 2} y2={label.y} stroke="var(--dim)" strokeOpacity={0.5} />
+            )}
             <circle cx={cx} cy={cy} r={6} fill={call ? "var(--signal)" : "var(--dim)"} stroke="var(--matte)" strokeWidth={2} />
             <text
               x={label.x}
@@ -110,6 +116,10 @@ function Plot({
               fontSize={box.text}
               fontWeight={call ? 700 : 500}
               fill={call ? "var(--ink)" : "var(--soft)"}
+              stroke="var(--matte)"
+              strokeWidth={4}
+              strokeLinejoin="round"
+              paintOrder="stroke"
             >
               {r.symbol}
             </text>

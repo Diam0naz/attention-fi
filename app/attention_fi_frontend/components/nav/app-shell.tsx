@@ -71,7 +71,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             : "lg:grid lg:grid-cols-[212px_minmax(0,1fr)]"),
       )}
     >
-      {inApp ? <Rail pathname={pathname} terminal={terminal} /> : !terminal && <TopBar landing={pathname === "/"} />}
+      {inApp ? <Rail pathname={pathname} terminal={terminal} /> : !terminal && <TopBar pathname={pathname} />}
       <div className={cn("min-w-0", inApp && !terminal && "pb-20 lg:pb-0")}>{children}</div>
     </div>
   );
@@ -129,10 +129,14 @@ function Rail({ pathname, terminal }: { pathname: string; terminal: boolean }) {
   );
 }
 
-function TopBar({ landing }: { landing: boolean }) {
+function TopBar({ pathname }: { pathname: string }) {
   const { unlocked } = useAppAccess();
+  const landing = pathname === "/";
+  // The scoreboard is the one app page open without a wallet, so the logo
+  // lines up with an app page's edge there instead of the landing page's.
+  const appEdge = under(pathname, "/scoreboard");
   return (
-    <header className="flex items-center gap-6 px-4 py-4 sm:px-[3vw]">
+    <header className={cn("flex items-center gap-6 px-4 py-4", appEdge ? "lg:px-6.5" : "sm:px-[3vw]")}>
       <Link href="/" aria-label="AttentionFi home" className="flex">
         <Logo />
       </Link>
