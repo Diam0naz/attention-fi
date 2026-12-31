@@ -1,6 +1,6 @@
 # Solana-core + Arc settlement via CCTP
 
-> Status: **architecture + keeper design.** The AttentionFi program does **not**
+> Status: **architecture + keeper design.** The Loudgap program does **not**
 > change — CCTP is initiated off-chain. This documents the settlement rail that
 > connects the Solana market engine to Circle's Arc L1.
 
@@ -8,8 +8,8 @@
 
 - **CCTP is initiated off-chain**, by a wallet/keeper calling `depositForBurn` on
   the CCTP Solana program — there is **no CPI crate** and no reason to CPI from our
-  program. The AttentionFi Anchor program stays untouched.
-- CCTP moves **native USDC only** (burn-and-mint). AttentionFi currently collects
+  program. The Loudgap Anchor program stays untouched.
+- CCTP moves **native USDC only** (burn-and-mint). Loudgap currently collects
   fees in **SOL**, so a **"realize to USDC"** step is a prerequisite (see below).
 - SDK: **`@wormhole-foundation/sdk-solana-cctp`** (thin wrapper over Circle CCTP on
   Solana). Circle's Iris API provides the attestation.
@@ -37,7 +37,7 @@ depositForBurn(USDC,   ─────►  attest(messageHash) ─►  receiveMe
 3. **Mint on Arc** — submit `receiveMessage(message, attestation)` to Arc's
    MessageTransmitter (EVM). USDC is minted natively to the recipient.
 
-## How it composes with AttentionFi
+## How it composes with Loudgap
 
 The Solana program remains the market/mechanism engine. The settlement rail sits
 beside it:

@@ -1,4 +1,4 @@
-# AttentionFi — v1 build log
+# Loudgap — v1 build log
 
 Every change on `v1`, in order, with what was wrong and why it happened.
 Covers **2026-08-06 → 2026-08-15**, 64 commits, from a working scaffold to a

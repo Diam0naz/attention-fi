@@ -16,7 +16,7 @@ import {
 } from "@/lib/terminal-app/lib/types";
 
 /**
- * Live AttentionFi market data, straight off the devnet bonding curves.
+ * Live Loudgap market data, straight off the devnet bonding curves.
  *
  * - Spot price is polled from on-chain curve state (virtual reserves) every
  *   few seconds for every symbol something is subscribed to.

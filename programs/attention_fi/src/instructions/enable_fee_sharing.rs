@@ -136,7 +136,7 @@ pub fn enable_fee_sharing_handler(ctx: Context<EnableFeeSharing>, handle: String
             token_vault,
             token_mint: native,
             // DFS stores `owner` but never uses it as an authority; record the
-            // protocol's Global config so indexers can tell AttentionFi vaults apart.
+            // protocol's Global config so indexers can tell Loudgap vaults apart.
             owner: ctx.accounts.global.key(),
             base: curve_fees_key,
             payer: signer,

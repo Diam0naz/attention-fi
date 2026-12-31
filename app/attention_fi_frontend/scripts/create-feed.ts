@@ -1,6 +1,6 @@
 /**
  * Provision a Switchboard On-Demand pull feed that reads a handle's mindshare
- * from AttentionFi's own /api/mindshare endpoint. Run once per handle you want
+ * from Loudgap's own /api/mindshare endpoint. Run once per handle you want
  * to launch from the decentralized oracle (launch_from_feed / update_mindshare).
  *
  * The feed runs one OracleJob: an HttpTask hits

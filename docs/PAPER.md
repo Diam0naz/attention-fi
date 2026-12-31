@@ -1,4 +1,4 @@
-# AttentionFi: pricing attention at the moment of issuance
+# Loudgap: pricing attention at the moment of issuance
 
 *A technical note on market structure for attention-backed assets on Solana.*
 
@@ -17,7 +17,7 @@ advantage to whoever already knew the subject mattered. A token for an account
 with 3% of the conversation and a token for an account with 0.01% open at the
 same price and find their level over hours or days.
 
-AttentionFi's premise is narrow: **the measurement should be an input to
+Loudgap's premise is narrow: **the measurement should be an input to
 issuance, not something the market has to rediscover afterwards.**
 
 ---

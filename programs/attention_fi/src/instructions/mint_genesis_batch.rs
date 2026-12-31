@@ -148,7 +148,7 @@ pub fn mint_genesis_batch_handler<'info>(
             .owner(Some(&group))
             .system_program(&system_program)
             .data_state(DataState::AccountState)
-            .name(format!("AttentionFi Genesis #{unit}"))
+            .name(format!("Loudgap Genesis #{unit}"))
             .uri(uri.clone())
             .plugins(plugins)
             .invoke_signed(signer_seeds)?;

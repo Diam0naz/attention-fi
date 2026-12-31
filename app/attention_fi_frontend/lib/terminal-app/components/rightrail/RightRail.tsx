@@ -19,7 +19,7 @@ const TABS: { id: RightTab; label: string }[] = [
 export function RightRail() {
   const tab = useLayout((s) => s.rightTab);
   const setTab = useLayout((s) => s.setRightTab);
-  // on the AttentionFi source, the ticket trades the real bonding curve
+  // on the Loudgap source, the ticket trades the real bonding curve
   const onChain = useSettings((s) => s.provider) === "attentionfi";
 
   return (

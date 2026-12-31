@@ -462,7 +462,7 @@ export function NftCreateFlow() {
                 )
               ) : (
                 <Notice tone="info" title="NO ARTWORK? THAT'S FINE">
-                  Leave this blank and the NFT points at an AttentionFi card rendered from its
+                  Leave this blank and the NFT points at a Loudgap card rendered from its
                   on-chain name — which we can restyle later. Supplying your own URL is harder to
                   undo
                   and can&apos;t be undone.
@@ -1020,7 +1020,7 @@ export function NftCreateFlow() {
                       <>
                         This asset will point at <span className="break-all">{customArtwork}</span>{" "}
                         for as long as it exists. Listing puts it under the auction escrow&apos;s
-                        update authority, so neither you nor AttentionFi can repoint it afterwards
+                        update authority, so neither you nor Loudgap can repoint it afterwards
                         — if that URL stops resolving, the NFT is permanently blank.
                       </>
                     }

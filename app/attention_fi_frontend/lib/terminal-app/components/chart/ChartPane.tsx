@@ -105,7 +105,7 @@ export function ChartPane({ paneId, feed, symbol, sync, isPrimary }: ChartPanePr
   const overlayInstancesRef = useRef(overlayInstances);
   overlayInstancesRef.current = overlayInstances;
   const showVolume = useIndicators((s) => s.showVolume);
-  // Only AttentionFi markets have a share of attention behind them.
+  // Only Loudgap markets have a share of attention behind them.
   const onAttention = useSettings((s) => s.provider) === "attentionfi";
   const { data: attentionHistory } = useMindshareHistory();
   const shareAt = useMemo(

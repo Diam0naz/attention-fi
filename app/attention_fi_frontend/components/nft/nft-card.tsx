@@ -279,7 +279,7 @@ export function NftCardFace({ data }: { data: NftCardData }) {
           {v.stat}
         </div>
         <div className={cn("mt-1 font-mono text-[8px]", art ? "text-white/55" : "text-white/30")}>
-          {v.id} · AttentionFi
+          {v.id} · Loudgap
         </div>
       </div>
     </div>

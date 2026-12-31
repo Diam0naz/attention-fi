@@ -26,9 +26,10 @@ test("the last days end on the last reading and keep closed days as spaces", () 
     "2026-12-28",
     7,
   );
+  const shared = { attention: 1.5, move: -0.5, views: 2, change: 0.01 };
   assert.deepEqual(bars, [
-    { date: "2026-12-25", day: 3, gap: 2, call: true },
-    { date: "2026-12-28", day: 6, gap: -1, call: false },
+    { date: "2026-12-25", day: 3, gap: 2, verdict: "loud-not-priced", call: true, ...shared },
+    { date: "2026-12-28", day: 6, gap: -1, verdict: "quiet", call: false, ...shared },
   ]);
 });
 

@@ -10,7 +10,7 @@ use mpl_core::instructions::BurnV1CpiBuilder;
 /// or destroyed, and a soulbound badge that could be burned away would defeat
 /// the point of binding it.
 ///
-/// Deliberately no program-side record. Nothing in AttentionFi keys off an
+/// Deliberately no program-side record. Nothing in Loudgap keys off an
 /// asset existing except the PDAs that describe perks and genesis positions,
 /// and neither of those is burnable — a genesis NFT is a claim on a fee
 /// stream, so it leaves through a sale, not a bin.

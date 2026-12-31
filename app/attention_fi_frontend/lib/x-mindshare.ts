@@ -5,7 +5,7 @@
 // volume around it (mentions of it + its own original posts) via the X API v2
 // counts endpoint, then normalize each handle's volume to a percentage of the
 // tracked universe's total. Share-of-tracked-universe is exactly what "mindshare
-// within the AttentionFi ecosystem" means — the same definition Kaito applies to
+// within the Loudgap ecosystem" means — the same definition Kaito applies to
 // a curated set, only computed from public X signals we own and control.
 //
 // Enabled by X_BEARER_TOKEN (an app-only bearer token). When it's unset — or when

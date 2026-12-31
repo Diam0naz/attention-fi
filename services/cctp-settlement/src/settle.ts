@@ -1,8 +1,8 @@
-// AttentionFi CCTP settlement keeper.
+// Loudgap CCTP settlement keeper.
 //
 // Bridges USDC from Solana (the market engine's settlement asset) to Circle's Arc
 // L1 via CCTP: burn on Solana -> Circle Iris attestation -> receiveMessage on Arc.
-// CCTP is initiated off-chain, so the AttentionFi program is untouched.
+// CCTP is initiated off-chain, so the Loudgap program is untouched.
 //
 // Run on devnet/mainnet only (needs real USDC + funded keepers on both chains):
 //   npm i && npm run settle

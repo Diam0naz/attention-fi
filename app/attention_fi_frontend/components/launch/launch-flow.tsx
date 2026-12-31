@@ -297,7 +297,7 @@ export function LaunchFlow() {
       const tierArg = TIER_ARG[t.tier] as never;
       const price = pricePerTokenLamports(t.tier);
       // Written to the token's Metaplex metadata, so a wallet or explorer that
-      // has never heard of AttentionFi still shows a name rather than an
+      // has never heard of Loudgap still shows a name rather than an
       // address. The program bounds these at 32/10/200 characters.
       //
       // `uri` points at our own metadata route rather than a hosted file. The

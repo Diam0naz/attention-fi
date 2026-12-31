@@ -1,6 +1,6 @@
 // Handle -> Farcaster FID resolution, against Neynar's snapchain (hub) API.
 //
-// Why this exists: AttentionFi's universe is X handles, and the mindshare
+// Why this exists: Loudgap's universe is X handles, and the mindshare
 // aggregator was matching them against Farcaster purely as text. That silently
 // under-measures anyone whose Farcaster identity differs, and can't tell "no
 // Farcaster presence" apart from "no conversation". `userNameProofByName` is an

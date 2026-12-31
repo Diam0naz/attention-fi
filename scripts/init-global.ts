@@ -1,5 +1,5 @@
 /**
- * Initialize the AttentionFi `Global` config PDA on the current cluster.
+ * Initialize the Loudgap `Global` config PDA on the current cluster.
  * Idempotent: exits cleanly if Global already exists.
  *
  * Usage: npx ts-node scripts/init-global.ts   (uses ANCHOR_PROVIDER_URL + the

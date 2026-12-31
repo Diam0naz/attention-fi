@@ -23,7 +23,7 @@ const MAX_PANES = 4;
 /**
  * A symbol in the shape its provider expects.
  *
- * AttentionFi markets are X handles, which are lowercase and may be typed with
+ * Loudgap markets are X handles, which are lowercase and may be typed with
  * a leading `@`; exchange tickers are uppercase. Getting this wrong doesn't
  * error — it produces a symbol that looks right and resolves to nothing, which
  * is how a freshly-added token could sit in the watchlist with no price beside
@@ -147,7 +147,7 @@ export const useSettings = create<SettingsState>()(
       }),
       /**
        * v0 stored `gridSymbols` — secondary panes only, always uppercased, and
-       * seeded with exchange tickers. On the default AttentionFi source those
+       * seeded with exchange tickers. On the default Loudgap source those
        * seeds resolve to nothing, so a split view opened onto a permanently
        * blank second chart. Anyone charting an exchange keeps their panes;
        * where the seeds can't be right, every pane starts on the active symbol
