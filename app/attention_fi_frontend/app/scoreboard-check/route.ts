@@ -5,75 +5,76 @@ import { addDays, compare, scoreDays, tradingDays, type Rate, type ScoredDay } f
 
 export const dynamic = "force-static";
 
+/** One plain word each. Hacker News search has no OR, and "meta" is a common word there. */
 const QUERIES: Record<string, string> = {
   BTC: "bitcoin",
   ETH: "ethereum",
-  SOL: "solana (crypto OR blockchain OR token)",
+  SOL: "solana",
   DOGE: "dogecoin",
   ADA: "cardano",
   NVDA: "nvidia",
   TSLA: "tesla",
-  AAPL: "apple (iphone OR shares OR stock)",
-  META: '(facebook OR "meta platforms")',
+  AAPL: "apple",
+  META: "facebook",
   COIN: "coinbase",
 };
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+let requests = 0;
 
-/** Articles a day, corrected for how much news GDELT read that day. */
-async function readNews(query: string): Promise<Map<string, number>> {
-  const q = new URLSearchParams({
-    query: `${query} sourcelang:english`,
-    mode: "timelinevolraw",
-    format: "json",
-    timespan: "1y",
-  });
-  let last = "";
-  for (let i = 0; i < 4; i++) {
-    await wait(i === 0 ? 7000 : 15000);
-    try {
-      const res = await fetch(`https://api.gdeltproject.org/api/v2/doc/doc?${q}`, {
-        cache: "no-store",
-        signal: AbortSignal.timeout(60000),
-      });
-      const text = await res.text();
-      if (res.ok && text.trimStart().startsWith("{")) {
-        const data = (JSON.parse(text) as { timeline?: { data: { date: string; value: number; norm?: number }[] }[] })
-          .timeline?.[0]?.data;
-        if (data?.length) {
-          const norms = data.map((d) => d.norm ?? 0).filter((n) => n > 0).sort((a, b) => a - b);
-          const usual = norms[norms.length >> 1] ?? 0;
-          const byDay = new Map<string, { v: number; n: number }>();
-          for (const d of data) {
-            const day = `${d.date.slice(0, 4)}-${d.date.slice(4, 6)}-${d.date.slice(6, 8)}`;
-            const at = byDay.get(day) ?? { v: 0, n: 0 };
-            byDay.set(day, { v: at.v + d.value, n: at.n + (d.norm ?? 0) });
+/** Posts and comments that hold the word, by UTC day, on Hacker News. */
+async function readNews(query: string, from: string, to: string): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  for (let d = from; d <= to; d = addDays(d, 1)) out.set(d, 0);
+  const epoch = (d: string) => Date.parse(`${d}T00:00:00Z`) / 1000;
+
+  async function span(start: number, end: number): Promise<void> {
+    const q = new URLSearchParams({
+      query: `"${query}"`,
+      advancedSyntax: "true",
+      typoTolerance: "false",
+      tags: "(story,comment)",
+      numericFilters: `created_at_i>=${start},created_at_i<${end}`,
+      hitsPerPage: "1000",
+      attributesToRetrieve: "created_at_i",
+      attributesToHighlight: "",
+    });
+    let last = "";
+    for (let i = 0; i < 4; i++) {
+      try {
+        requests++;
+        const res = await fetch(`https://hn.algolia.com/api/v1/search_by_date?${q}`, {
+          cache: "no-store",
+          signal: AbortSignal.timeout(20000),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { nbHits: number; hits: { created_at_i: number }[] };
+          if (data.nbHits > data.hits.length && end - start > 3600) {
+            const mid = Math.floor((start + end) / 2);
+            await span(start, mid);
+            await span(mid, end);
+            return;
           }
-          // Which days the archive lacks, or barely covered, as ranges.
-          const all = [...byDay.keys()].sort();
-          const gaps: string[] = [];
-          for (let d = all[0]!, start = ""; d <= all.at(-1)!; d = addDays(d, 1)) {
-            const thin = (byDay.get(d)?.n ?? 0) <= usual * 0.3;
-            if (thin && !start) start = d;
-            if (!thin && start) {
-              gaps.push(`${start}..${addDays(d, -1)}`);
-              start = "";
-            }
-            if (thin && d === all.at(-1)) gaps.push(`${start}..${d}`);
+          for (const h of data.hits) {
+            const day = new Date(h.created_at_i * 1000).toISOString().slice(0, 10);
+            out.set(day, (out.get(day) ?? 0) + 1);
           }
-          console.log(`SN gaps ${query.split(" ")[0]} have=${all.length} ${all[0]}..${all.at(-1)} missing ${gaps.join(" ")}`);
-          return new Map(
-            // A day GDELT barely ran is missing, not quiet.
-            [...byDay].flatMap(([day, d]) => (d.n > usual * 0.3 ? [[day, (d.v * usual) / d.n] as const] : [])),
-          );
+          return;
         }
+        last = `${res.status}`;
+      } catch (e) {
+        last = String(e).slice(0, 90);
       }
-      last = `${res.status} ${text.slice(0, 90).replace(/\s+/g, " ")}`;
-    } catch (e) {
-      last = `${String(e)} ${String((e as { cause?: { code?: string; message?: string } }).cause?.code ?? (e as { cause?: { message?: string } }).cause?.message ?? "")}`.slice(0, 140);
+      await wait(3000 * (i + 1));
     }
+    throw new Error(last);
   }
-  throw new Error(last);
+
+  const spans: [number, number][] = [];
+  for (let t = epoch(from); t < epoch(addDays(to, 1)); t += 5 * 86400) spans.push([t, Math.min(t + 5 * 86400, epoch(addDays(to, 1)))]);
+  // Four at a time is polite and still quick.
+  for (let i = 0; i < spans.length; i += 4) await Promise.all(spans.slice(i, i + 4).map(([x, y]) => span(x, y)));
+  return out;
 }
 
 const show = (r: Rate) => `${r.hits}/${r.calls} ${((100 * r.hits) / Math.max(1, r.calls)).toFixed(1)}%`;
@@ -88,7 +89,7 @@ function summary(label: string, days: readonly (ScoredDay & { hit: boolean | nul
 }
 
 export async function GET() {
-  // One project's build is enough; the second would only add load on GDELT.
+  // One project's build is enough; the second would only add load.
   if (process.env.VERCEL_URL?.startsWith("v1test")) return new Response("skipped");
   const to = addDays(new Date().toISOString().slice(0, 10), -1);
   const from = addDays(to, -360);
@@ -115,7 +116,7 @@ export async function GET() {
       };
       const pageViews = await readViews(asset.article, from, to);
       run(pageViews, wiki, wikiNext);
-      const counts = await readNews(QUERIES[asset.symbol]!);
+      const counts = await readNews(QUERIES[asset.symbol]!, from, to);
       const scored = run(counts, news, newsNext);
       const l = scored.at(-1);
       console.log(
@@ -126,9 +127,9 @@ export async function GET() {
     }
   }
   const dates = news.map((d) => d.date).sort();
-  console.log(`SN span ${dates[0]} ${dates.at(-1)} scored=${news.length}`);
-  summary("MAIN news, second day", news);
-  summary("side news, next day", newsNext);
+  console.log(`SN requests=${requests} span ${dates[0]} ${dates.at(-1)} scored=${news.length}`);
+  summary("MAIN hn, second day", news);
+  summary("side hn, next day", newsNext);
   summary("wiki, second day", wiki);
   summary("wiki, next day", wikiNext);
   return new Response("ok");
