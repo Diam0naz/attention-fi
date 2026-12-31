@@ -1,6 +1,8 @@
 // Shared waitlist scoring — imported by both the API (server) and the UI (client),
 // so it must stay free of any Node/`fs` imports.
 
+import { APP_NAME, X_HANDLE } from "@/lib/config";
+
 export const BASE_POINTS = 100;
 export const REFERRAL_POINTS = 75;
 
@@ -14,9 +16,9 @@ export interface TaskDef {
 }
 
 export const TASKS: TaskDef[] = [
-  { id: "follow_x", label: "Follow @attentionfi on X", points: 50, cta: "Follow" },
+  { id: "follow_x", label: `Follow @${X_HANDLE} on X`, points: 50, cta: "Follow" },
   { id: "share_x", label: "Share the waitlist on X", points: 50, cta: "Share" },
-  { id: "rate_product", label: "Rate AttentionFi", points: 30, cta: "Rate" },
+  { id: "rate_product", label: `Rate ${APP_NAME}`, points: 30, cta: "Rate" },
   { id: "connect_wallet", label: "Add your Solana wallet", points: 40, cta: "Add" },
 ];
 

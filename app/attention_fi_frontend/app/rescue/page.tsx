@@ -4,7 +4,7 @@ import { Footer } from "@/components/feed/footer";
 import { StrandedCards } from "@/components/nft/stranded-cards";
 
 export const metadata = {
-  title: "Deliver owed cards — AttentionFi",
+  title: "Deliver owed cards",
   robots: { index: false, follow: false },
 };
 

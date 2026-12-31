@@ -1,3 +1,4 @@
+import { APP_NAME } from "@/lib/config";
 import { cn } from "@/lib/utils";
 
 /**
@@ -35,12 +36,15 @@ export function RiskDisclaimer({
 
   return (
     <div className={cn("text-[14px] leading-relaxed text-dim", className)}>
-      <span className="font-semibold text-ink">Not investment advice.</span> AttentionFi is
-      software for trading speculative assets on a public blockchain. Attention tokens are
-      volatile, frequently illiquid, and can lose all value. Mindshare is a measure of how much
-      an account is being discussed. It is not a measure of revenue, quality, accuracy or
-      endorsement, and a token existing for an account implies no relationship with, or
-      approval by, that account.
+      <span className="font-semibold text-ink">Not investment advice.</span> {APP_NAME} compares
+      public page view counts with public prices. A gap says that attention moved and the price
+      didn’t. It doesn’t say where the price goes next, and past results don’t either. The
+      companies and projects listed have no connection to this site.
+      <br />
+      <br />
+      Tokens launched here under the earlier name, AttentionFi, are speculative: they are
+      volatile, frequently illiquid, and can lose all value. A token existing for an account
+      implies no relationship with, or approval by, that account.
       <br />
       <br />
       Nothing on this site is an offer to sell, a solicitation to buy, or a recommendation of

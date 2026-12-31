@@ -10,6 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { useAppAccess } from "@/components/wallet/use-app-access";
 import { WalletConnectModal } from "@/components/wallet/wallet-connect-modal";
 import { WaitlistButton } from "@/components/waitlist/waitlist-button";
+import { APP_NAME } from "@/lib/config";
 import { V0_GATE } from "@/lib/v0-gate";
 
 const PAD = "px-4 sm:px-[3vw]";
@@ -23,6 +24,7 @@ const TIERS = [
   { name: "New", sol: 0.5, cap: 69 },
 ];
 
+/** The token launchpad's home page. Not shown while SCOPE.tokens is off (lib/scope.ts). */
 export function Landing() {
   return (
     <main>
@@ -48,7 +50,7 @@ function Hero() {
       </h1>
       <div>
         <p className="max-w-[46ch] text-[18px] text-soft">
-          Every account holds a share of the conversation. When one gains, the others lose. AttentionFi turns each
+          Every account holds a share of the conversation. When one gains, the others lose. {APP_NAME} turns each
           share into a token you can buy and sell.
         </p>
         <div className="mt-5 flex flex-wrap gap-2.5">
@@ -184,7 +186,7 @@ function Fees() {
         </div>
         <div className={`${part} bg-raised`}>
           <b className={figure} data-count={50} data-suffix="%" data-at={1350} data-over={700}>50%</b>
-          <span>AttentionFi, to measure attention</span>
+          <span>{APP_NAME}, to measure attention</span>
         </div>
         {/* Only drawn while it plays: the fee arrives whole, then divides. */}
         <div aria-hidden className="af-fee-whole absolute inset-0 flex-col bg-ink px-5 py-4.5 text-matte">

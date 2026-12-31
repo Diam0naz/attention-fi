@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { APP_NAME } from "@/lib/config";
 import type { WaitlistStatus } from "@/lib/waitlist-tasks";
 
 export function WaitlistForm({ onJoined }: { onJoined: (s: WaitlistStatus) => void }) {
@@ -46,7 +47,7 @@ export function WaitlistForm({ onJoined }: { onJoined: (s: WaitlistStatus) => vo
         Join the waitlist
       </h2>
       <p className="mt-2 text-[15px] leading-relaxed text-soft">
-        You hear first when AttentionFi opens. Invite friends and finish a few tasks to
+        You hear first when {APP_NAME} opens. Invite friends and finish a few tasks to
         move up the line.
       </p>
 

@@ -63,7 +63,7 @@ export function WaitlistPanel({
       window.open(X_URL, "_blank", "noopener");
       runTask(task);
     } else if (task === "share_x") {
-      const text = `I'm trading attention on @${X_HANDLE} — join the waitlist:`;
+      const text = `Does attention move before the price? @${X_HANDLE} keeps score in public. Join the waitlist:`;
       window.open(
         `https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(referralUrl)}`,
         "_blank",

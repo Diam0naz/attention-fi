@@ -8,23 +8,29 @@ import { NotificationsBell } from "@/components/notifications/notifications-bell
 import { WaitlistButton } from "@/components/waitlist/waitlist-button";
 import { WalletButton } from "@/components/wallet/wallet-button";
 import { useAppAccess } from "@/components/wallet/use-app-access";
+import { useWallet } from "@/components/wallet/wallet-provider";
 import { buttonVariants } from "@/components/ui/button";
 import { refreshSolUsd, solUsdIsLive, useSolUsd } from "@/lib/solana/sol-usd";
 import { syncRegistry } from "@/lib/solana/registry";
 import { useSolBalance } from "@/lib/solana/use-sol-balance";
+import { APP_NAME } from "@/lib/config";
 import { SCOPE } from "@/lib/scope";
 import { cn } from "@/lib/utils";
 
-// NFTs and Campaigns are listed only while in scope (lib/scope.ts); their routes 404 otherwise.
+// Screens are listed only while in scope (lib/scope.ts); their routes 404 otherwise.
 // `wide` keeps a link off the phone's bottom bar: the terminal needs a bigger screen.
 const LINKS: readonly { label: string; href: string; also?: string; wide?: boolean }[] = [
-  { label: "Market", href: "/discover", also: "/token" },
-  { label: "Scoreboard", href: "/scoreboard" },
-  { label: "Terminal", href: "/terminal", wide: true },
-  { label: "Launch", href: "/launch" },
+  { label: "Scoreboard", href: "/" },
+  ...(SCOPE.tokens
+    ? [
+        { label: "Market", href: "/discover", also: "/token" },
+        { label: "Terminal", href: "/terminal", wide: true },
+        { label: "Launch", href: "/launch" },
+      ]
+    : []),
   ...(SCOPE.marketing ? [{ label: "Campaigns", href: "/campaigns" }] : []),
   ...(SCOPE.nft ? [{ label: "NFTs", href: "/nft" }] : []),
-  { label: "Portfolio", href: "/profile" },
+  { label: "Portfolio", href: "/profile", also: SCOPE.tokens ? undefined : "/token" },
 ];
 
 const under = (pathname: string, href?: string) =>
@@ -34,9 +40,9 @@ const under = (pathname: string, href?: string) =>
  * The frame around every page.
  *
  * With a wallet connected the app gets a side rail on wide screens and a bar
- * along the bottom on a phone. Without one, and always on the landing page,
- * there is only a top bar: the app's own screens aren't advertised to someone
- * the gate would turn away.
+ * along the bottom on a phone. Without one, and always on the home page, there
+ * is only a top bar: the screens that need a wallet aren't advertised to
+ * someone without one.
  *
  * `children` stays at the same place in the tree in both cases, so connecting
  * a wallet doesn't remount the page underneath.
@@ -89,7 +95,7 @@ function Rail({ pathname, terminal }: { pathname: string; terminal: boolean }) {
           : "lg:sticky lg:top-0 lg:h-screen lg:flex-col lg:items-start lg:self-start lg:py-6.5 lg:pr-0 lg:pl-6.5",
       )}
     >
-      <Link href="/" aria-label="AttentionFi home" className="flex">
+      <Link href="/" aria-label={`${APP_NAME} home`} className="flex">
         <Logo />
       </Link>
 
@@ -131,29 +137,29 @@ function Rail({ pathname, terminal }: { pathname: string; terminal: boolean }) {
 
 function TopBar({ pathname }: { pathname: string }) {
   const { unlocked } = useAppAccess();
-  const landing = pathname === "/";
-  // The scoreboard is the one app page open without a wallet, so the logo
-  // lines up with an app page's edge there instead of the landing page's.
-  const appEdge = under(pathname, "/scoreboard");
+  const { connected } = useWallet();
+  const home = pathname === "/";
   return (
-    <header className={cn("flex items-center gap-6 px-4 py-4", appEdge ? "lg:px-6.5" : "sm:px-[3vw]")}>
-      <Link href="/" aria-label="AttentionFi home" className="flex">
+    <header className="flex items-center gap-6 px-4 py-4 sm:px-[3vw]">
+      <Link href="/" aria-label={`${APP_NAME} home`} className="flex">
         <Logo />
       </Link>
-      {landing && (
+      {home && (
         <nav aria-label="On this page" className="flex gap-6 text-dim max-md:hidden">
-          <Link href="/#thesis" className="transition-colors hover:text-ink">How it works</Link>
-          <Link href="/#mechanism" className="transition-colors hover:text-ink">Fees</Link>
+          <Link href="/#record" className="transition-colors hover:text-ink">Track record</Link>
+          <Link href="/#method" className="transition-colors hover:text-ink">How it works</Link>
         </nav>
       )}
       <div className="ml-auto flex items-center gap-2">
-        {landing && !unlocked && <WaitlistButton />}
-        {unlocked && (
+        {home && !unlocked && <WaitlistButton />}
+        {SCOPE.tokens && unlocked && (
           <Link href="/discover" className={buttonVariants({ variant: "go", size: "sm" })}>
             Open the market
           </Link>
         )}
-        <WalletButton />
+        {/* Nothing on the scoreboard needs a wallet, so it isn't asked for. The
+            pages that do need one ask for it themselves. */}
+        {(SCOPE.tokens || connected) && <WalletButton />}
       </div>
     </header>
   );

@@ -1,4 +1,18 @@
-# AttentionFi
+# Loudgap (formerly AttentionFi)
+
+**Does attention move before the price?** Loudgap compares how many people look
+an asset up with how far its price has moved, calls the days when attention
+jumped and the price didn't, and keeps every call on the record.
+
+> **Where this is:** the app shows the scoreboard. The token launchpad described
+> below is paused: its program and screens stay in this repo, switched off in
+> [`lib/scope.ts`](app/attention_fi_frontend/lib/scope.ts). The on-chain program,
+> its accounts and the messages people sign keep the AttentionFi name, because
+> renaming them would break what already exists.
+
+---
+
+## The launchpad (paused)
 
 **Pump.fun for X — tokenize mindshare, trade attention on-chain.**
 

@@ -7,7 +7,7 @@ import { AdminView } from "@/components/admin/admin-view";
  * is only about not advertising the route.
  */
 export const metadata: Metadata = {
-  title: "Admin · AttentionFi",
+  title: "Admin",
   robots: { index: false, follow: false, nocache: true },
 };
 

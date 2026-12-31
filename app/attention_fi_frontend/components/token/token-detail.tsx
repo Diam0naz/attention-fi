@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { BadgeCheck } from "lucide-react";
 import { PublicKey } from "@solana/web3.js";
+import { APP_NAME } from "@/lib/config";
 import { cn } from "@/lib/utils";
 import { type TokenDetail } from "@/lib/mock-data";
 import { shortKey, signed, usd } from "@/lib/format";
@@ -252,9 +253,11 @@ export function TokenDetailTerminal({ token: tokenProp }: { token: TokenDetail }
               <RiskDisclaimer className="max-w-[80ch] flex-[1_1_360px]" />
               <div className="flex gap-1.5">
                 <RefreshButton onRefresh={refresh} />
-                <Link href={`/terminal?symbol=${token.handle}`} className={buttonVariants({ size: "sm" })}>
-                  Open in terminal
-                </Link>
+                {SCOPE.tokens && (
+                  <Link href={`/terminal?symbol=${token.handle}`} className={buttonVariants({ size: "sm" })}>
+                    Open in terminal
+                  </Link>
+                )}
               </div>
             </div>
           </div>
@@ -266,7 +269,7 @@ export function TokenDetailTerminal({ token: tokenProp }: { token: TokenDetail }
                 // stays in the code but isn't offered, so nothing here can send one
                 // of that mechanism's instructions.
                 <Notice title="Can't be traded here">
-                  This token was launched with a mechanism that isn’t available in this version of AttentionFi.
+                  This token was launched with a mechanism that isn’t available in this version of {APP_NAME}.
                 </Notice>
               ) : token.mechanism === "dutch" ? (
                 <AuctionPanel mint={tokenMint} symbol={token.symbol} />
