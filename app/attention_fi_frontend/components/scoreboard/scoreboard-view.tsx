@@ -3,10 +3,15 @@ import { signed } from "@/lib/format";
 import { MIN_CALLS, type Rate, type ScoredDay, type TrackRecord } from "@/lib/scoreboard";
 import type { Board, BoardRow, SavedRecord } from "@/lib/scoreboard-data";
 import { cn } from "@/lib/utils";
+import { CallDots } from "./call-dots";
 import { GapField } from "./gap-field";
+import { GapHistory } from "./gap-history";
+import { callsByMonth, callState, lastGaps, type GapBar } from "./series";
 import { longDate, times, VERDICT_WORDS } from "./words";
+import { WorkedCall } from "./worked-call";
 
-const RECENT_CALLS = 12;
+const RECENT_CALLS = 6;
+const HISTORY_DAYS = 60;
 const MISSING = {
   views: "Wikipedia didn’t answer",
   price: "Kraken didn’t answer",
@@ -19,6 +24,8 @@ export function ScoreboardView({ board }: { board: Board }) {
   const scored = board.rows.filter((r): r is Scored => r.latest !== null);
   const loud = scored.filter((r) => r.latest.verdict === "loud-not-priced");
   const names = new Map(board.rows.map((r) => [r.symbol, r.name]));
+  const to = board.span?.to;
+  const histories = new Map(to ? board.rows.map((r) => [r.symbol, lastGaps(board.days, r.symbol, to, HISTORY_DAYS)]) : []);
 
   return (
     <div className="px-4 pb-10 sm:px-[3vw]">
@@ -33,12 +40,12 @@ export function ScoreboardView({ board }: { board: Board }) {
         </div>
       )}
 
-      <Readings rows={board.rows} />
+      <Readings rows={board.rows} histories={histories} />
+      <Method calls={board.calls} names={names} />
 
       {board.span && <TrackRecordSection record={board.record} span={board.span} />}
       {board.saved && <SavedSection saved={board.saved} />}
       {board.calls.length > 0 && <Calls calls={board.calls} names={names} />}
-      <Method />
     </div>
   );
 }
@@ -59,7 +66,9 @@ const CELL = "py-3 pl-3 text-right whitespace-nowrap sm:pl-6";
 const HEAD = "py-2.5 pl-3 text-right font-normal sm:pl-6";
 const ROW = "border-t border-[#1c1c1c]";
 
-function Readings({ rows }: { rows: BoardRow[] }) {
+function Readings({ rows, histories }: { rows: BoardRow[]; histories: Map<string, GapBar[]> }) {
+  // One scale for every row, so a tall bar means the same everywhere.
+  const max = Math.max(1, ...[...histories.values()].flat().map((b) => Math.abs(b.gap)));
   return (
     <section className="mt-10">
       <h3 className="sr-only">Latest readings</h3>
@@ -69,8 +78,10 @@ function Readings({ rows }: { rows: BoardRow[] }) {
             <th className="py-2.5 text-left font-normal">Asset</th>
             <th className={HEAD}>Views, of usual</th>
             <th className={HEAD}>Price</th>
-            <th className={HEAD}>Gap</th>
-            <th className={cn(HEAD, "max-md:hidden")}>Reading</th>
+            <th className={HEAD}>
+              Gap<span className="max-md:hidden">, last {HISTORY_DAYS} days</span>
+            </th>
+            <th className={cn(HEAD, "max-lg:hidden")}>Reading</th>
           </tr>
         </thead>
         <tbody>
@@ -83,7 +94,7 @@ function Readings({ rows }: { rows: BoardRow[] }) {
                   {r.latest && `, ${longDate(r.latest.date)}`}
                 </div>
                 {r.latest && (
-                  <div className="text-[14px] md:hidden">
+                  <div className="text-[14px] lg:hidden">
                     <ReadingWord reading={r.latest} />
                   </div>
                 )}
@@ -98,8 +109,10 @@ function Readings({ rows }: { rows: BoardRow[] }) {
                     <div className="font-semibold">{signed(r.latest.change * 100, 1, "%")}</div>
                     <div className="text-[14px] text-dim">usual {(r.latest.usualMove * 100).toFixed(1)}%</div>
                   </td>
-                  <td className={cn(CELL, "font-semibold")}>{signed(r.latest.gap, 1)}</td>
-                  <td className={cn(CELL, "max-md:hidden")}>
+                  <td className={CELL}>
+                    <GapHistory bars={histories.get(r.symbol) ?? []} days={HISTORY_DAYS} max={max} latest={r.latest.gap} />
+                  </td>
+                  <td className={cn(CELL, "max-lg:hidden")}>
                     <ReadingWord reading={r.latest} />
                   </td>
                 </>
@@ -189,7 +202,7 @@ function TrackRecordSection({ record, span }: { record: TrackRecord; span: { fro
       <H2>{verdictLine(record)}</H2>
       <p className="mt-3 max-w-[66ch] text-dim">
         How often the price then moved more than usual, up or down, for readings from {longDate(span.from)} to{" "}
-        {longDate(span.to)}. About half of all days do, so a result near 50% tells you nothing.
+        {longDate(span.to)}, each scored using only what was known that day. About half of all days do, so a result near 50% tells you nothing.
       </p>
       <RecordBars record={record} />
       {record.loud.calls > 0 && (
@@ -218,16 +231,14 @@ function verdictLine({ loud, against }: TrackRecord): string {
 }
 
 function Calls({ calls, names }: { calls: ScoredDay[]; names: Map<string, string> }) {
-  const open = calls.filter((c) => !c.outcome).length;
+  const counts = { moved: 0, still: 0, open: 0 };
+  for (const c of calls) counts[callState(c)]++;
   return (
     <section className="mt-16 max-w-[900px]">
-      <H2>Latest calls, right and wrong</H2>
-      <p className="mt-3 max-w-[66ch] text-dim">
-        {`The last ${Math.min(RECENT_CALLS, calls.length)} of ${calls.length}. `}
-        {open > 0 && `${open} ${open === 1 ? "is" : "are"} still open. `}
-        Views for a day come out the day after, so each call is judged on the full trading day that follows that.
-      </p>
-      <table className="mt-4 w-full">
+      <H2>Every call, right and wrong</H2>
+      <CallDots months={callsByMonth(calls)} names={Object.fromEntries(names)} counts={counts} />
+      <h3 className="mt-9 text-[20px] font-semibold">The latest {Math.min(RECENT_CALLS, calls.length)}</h3>
+      <table className="mt-2 w-full">
         <thead className="text-[14px] text-dim">
           <tr>
             <th className="py-2.5 text-left font-normal">Call</th>
@@ -273,30 +284,36 @@ function Calls({ calls, names }: { calls: ScoredDay[]; names: Map<string, string
 
 const SOURCE = "underline decoration-line underline-offset-4 transition-colors hover:text-ink";
 
-function Method() {
+function Method({ calls, names }: { calls: ScoredDay[]; names: Map<string, string> }) {
+  const example = calls.find((c) => c.outcome !== null);
   return (
-    <section id="method" className="mt-16 max-w-[66ch] scroll-mt-6 text-soft">
-      <H2>How the gap is worked out</H2>
-      <p className="mt-4">
-        Attention is the day’s{" "}
-        <a href="https://pageviews.wmcloud.org/" target="_blank" rel="noreferrer" className={SOURCE}>
-          Wikipedia page views
-        </a>{" "}
-        against the same weekday over the four weeks before. Price is the size of the day’s move on{" "}
-        <a href="https://www.kraken.com/" target="_blank" rel="noreferrer" className={SOURCE}>
-          Kraken
-        </a>{" "}
-        against the 28 trading days before. Each is scored by how far it normally strays, so 0 is a usual day, and the gap is
-        attention minus price.
-      </p>
-      <p className="mt-3">
-        It’s a call when attention scores at least 1 and the price moved no more than it usually does. Stocks use the
-        price of Kraken’s stock tokens, on weekdays only.
-      </p>
-      <p className="mt-3">
-        The long record is worked out again from both sources each time, using only what was known on the day. It covers
-        ten well-known assets that often move together, so read it as an early test and not as proof.
-      </p>
+    <section id="method" className="mt-16 scroll-mt-6">
+      <H2>How a call works</H2>
+      {example?.outcome && (
+        <>
+          <p className="mt-3 max-w-[66ch] text-dim">Our latest settled call, on {names.get(example.symbol)}.</p>
+          <WorkedCall call={example} outcome={example.outcome} />
+        </>
+      )}
+      <div className="mt-9 grid max-w-[1100px] gap-x-10 gap-y-3 text-[15px] text-dim md:grid-cols-2">
+        <p>
+          Attention is{" "}
+          <a href="https://pageviews.wmcloud.org/" target="_blank" rel="noreferrer" className={SOURCE}>
+            Wikipedia page views
+          </a>{" "}
+          against the same weekday over the four weeks before. Price is the day’s move on{" "}
+          <a href="https://www.kraken.com/" target="_blank" rel="noreferrer" className={SOURCE}>
+            Kraken
+          </a>{" "}
+          against the 28 trading days before. Both are scored so that 0 is a usual day, and the gap is attention minus
+          price.
+        </p>
+        <p>
+          It’s a call when attention scores at least 1 and the price moved no more than usual. Stocks use the price of
+          Kraken’s stock tokens, on weekdays only. These ten assets often move together, so read the record as an early
+          test and not as proof.
+        </p>
+      </div>
     </section>
   );
 }
