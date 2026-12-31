@@ -133,12 +133,11 @@ function Plot({
                 strokeOpacity={0.5}
               />
             )}
-            {on && <circle cx={cx} cy={cy} r={11} fill="none" stroke="var(--ink)" strokeWidth={1.5} />}
             <circle
               cx={cx}
               cy={cy}
-              r={6}
-              fill={call ? "var(--signal)" : "var(--dim)"}
+              r={on ? 8 : 6}
+              fill={call ? "var(--signal)" : on ? "var(--ink)" : "var(--dim)"}
               stroke="var(--matte)"
               strokeWidth={2}
             />
