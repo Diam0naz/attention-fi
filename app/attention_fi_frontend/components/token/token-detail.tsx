@@ -205,12 +205,12 @@ export function TokenDetailTerminal({ token: tokenProp }: { token: TokenDetail }
             {token.image && <Avatar handle={token.handle} image={token.image} className="size-[0.95em]" />}
             {token.handle}
           </h1>
-          <div className="grid grid-cols-3 gap-x-4 sm:flex sm:flex-wrap sm:gap-x-9 sm:gap-y-3.5">
+          <div className="grid grid-cols-[1.4fr_1fr_1fr] gap-x-4 sm:flex sm:flex-wrap sm:gap-x-9 sm:gap-y-3.5">
             <Figure
               value={<Rolling value={mindshareValue} decimals={2} suffix="%" className="text-signal" />}
               label={
-                <span className="flex items-center gap-2" title={sourceTitle(mindshareSource)}>
-                  <MindshareDot source={mindshareSource} />
+                <span className="flex items-start gap-2" title={sourceTitle(mindshareSource)}>
+                  <MindshareDot source={mindshareSource} className="mt-1.5" />
                   {isMeasured(mindshareSource) ? "of attention" : "of attention, simulated"}
                   {today !== null && `, ${signed(today, 2)} today`}
                 </span>
