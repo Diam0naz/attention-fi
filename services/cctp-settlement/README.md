@@ -1,8 +1,8 @@
 # CCTP Settlement Keeper
 
-Bridges AttentionFi USDC from **Solana** to Circle's **Arc L1** via **CCTP**
+Bridges Loudgap USDC from **Solana** to Circle's **Arc L1** via **CCTP**
 (burn → Circle Iris attestation → mint on Arc). CCTP is initiated off-chain, so
-the AttentionFi Anchor program is **not** involved — this is a standalone keeper.
+the Loudgap Anchor program is **not** involved — this is a standalone keeper.
 
 See [`../../docs/CCTP.md`](../../docs/CCTP.md) for the full architecture.
 

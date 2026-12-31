@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-AttentionFi is a Solana program (Anchor framework) with a Next.js frontend. The product concept
+Loudgap is a Solana program (Anchor framework) with a Next.js frontend. The product concept
 ("Pump.fun for X" / attention-mindshare trading) is documented in static HTML design docs at
-`app/attention_fi_frontend/components/attentionfi-*.html` — read these for product intent, since
+`app/attention_fi_frontend/components/loudgap-*.html` — read these for product intent, since
 the actual program and frontend are currently a bare Anchor/Next.js scaffold with no feature code
 implemented yet.
 

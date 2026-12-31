@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AttentionFi — Pre-Launch Checklist</title>
+<title>Loudgap — Pre-Launch Checklist</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
   :root {
@@ -46,7 +46,7 @@
 <body>
 <div class="container">
   <div class="page-header">
-    <div class="eyebrow">AttentionFi — Pre-Build</div>
+    <div class="eyebrow">Loudgap — Pre-Build</div>
     <h1>Pre-launch checklist</h1>
     <p class="subtitle">Everything that could kill this if you don't address it before writing code. Tick items off as you go.</p>
   </div>
@@ -71,7 +71,7 @@ const SECTIONS = [
   {
     icon: "🪪", title: "Identity & reputation — the hardest product problem",
     items: [
-      { badge: "crit", title: "Verified-only launch, not permissionless", note: "Pump went permissionless immediately. AttentionFi's existential risk is tokens for real people who publicly disavow them. Phase 1: 20 invited KOLs only, all verified via SAS. Phase 2: permissionless with clear 'unverified narrative token' labelling." },
+      { badge: "crit", title: "Verified-only launch, not permissionless", note: "Pump went permissionless immediately. Loudgap's existential risk is tokens for real people who publicly disavow them. Phase 1: 20 invited KOLs only, all verified via SAS. Phase 2: permissionless with clear 'unverified narrative token' labelling." },
       { badge: "high", title: "Build the 'claim your token' flow before any launch", note: "If a token exists for @someone and they didn't create it, they need to: (a) verify ownership via Solana Attestation Service, (b) start earning the creator fee, (c) flag it as fraudulent. This must exist on day 1, not as a later patch." },
       { badge: "high", title: "Make verification status visually unmistakable on every token card", note: "Verified (attested wallet, green signal) vs Narrative token (no identity claim) must be instantly distinct and impossible to spoof. This is your primary trust signal — don't hide it in fine print." },
       { badge: "med", title: "Define what happens when the underlying account disappears", note: "KOL dies, goes private, or gets banned from X. What happens to the token and liquidity? Define a freeze-or-burn mechanism in your smart contract before you have to answer it in a crisis." }
@@ -93,7 +93,7 @@ const SECTIONS = [
     items: [
       { badge: "high", title: "Define 'mindshare' in a published, auditable formula", note: "Kaito's score is a black box. You need a published formula traders can verify: e.g. '7-day rolling engagement from smart followers, normalized against total crypto Twitter volume'. If traders can't audit what they're betting on, they won't trust it." },
       { badge: "high", title: "Use a 24h TWAP on oracle price updates, not spot", note: "If mindshare updates instantly when someone goes viral, it's gameable — buy just before a big post drops. A 24-hour time-weighted average prevents this. Same principle as your Aegis oracle design — apply it here." },
-      { badge: "high", title: "Negotiate a data partnership with Kaito before building production oracle", note: "Kaito's public leaderboard is enough for Phase 0. For production you need a data agreement. The pitch: AttentionFi is a live distribution channel for Kaito data — they have incentive to partner. Do this before you're dependent on unofficial scraping." },
+      { badge: "high", title: "Negotiate a data partnership with Kaito before building production oracle", note: "Kaito's public leaderboard is enough for Phase 0. For production you need a data agreement. The pitch: Loudgap is a live distribution channel for Kaito data — they have incentive to partner. Do this before you're dependent on unofficial scraping." },
       { badge: "med", title: "Build Farcaster data layer separately — different identity model", note: "Neynar (acquired Farcaster Jan 2026) is the canonical API. Use @neynar/nodejs-sdk. Farcaster FIDs are on-chain on OP Mainnet — you can verify identity without SAS. Score model will differ from X because Farcaster has different signal density." }
     ]
   },

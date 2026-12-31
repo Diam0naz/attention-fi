@@ -10,7 +10,7 @@ Arc is **Circle's L1** — an **EVM-compatible** chain built for stablecoin fina
 Solidity contracts (`RefundProtocol.sol`), a Circle copyright header,
 `ARC-TESTNET`, and `api.circle.com` / `developers.circle.com` endpoints.
 
-**Consequence:** AttentionFi is a **Solana / Anchor (SVM)** program. It does **not**
+**Consequence:** Loudgap is a **Solana / Anchor (SVM)** program. It does **not**
 deploy to Arc via a config change — Arc runs the EVM. The txtx `svm` runbook
 targets Solana-family RPCs only; it can't deploy this program to Arc.
 
@@ -33,6 +33,6 @@ targets Solana-family RPCs only; it can't deploy this program to Arc.
 ## Recommendation
 
 Treat Arc as a **future settlement/FX rail (Option 1)**, not a port. The Solana
-program stays the core. Revisit a Solidity port only if AttentionFi pivots to
+program stays the core. Revisit a Solidity port only if Loudgap pivots to
 Arc-first distribution. Any Arc-side work is a separate EVM codebase, not part of
 this Anchor workspace.

@@ -14,7 +14,7 @@ export interface OwnedNfts {
 }
 
 /**
- * The connected wallet's on-chain AttentionFi NFTs. Callers must not silently
+ * The connected wallet's on-chain Loudgap NFTs. Callers must not silently
  * substitute mock data for "error" — that shows a real wallet fake NFTs it
  * doesn't hold. Only "idle" (not connected) is a legitimate place to fall
  * back to a demo collection.

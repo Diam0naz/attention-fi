@@ -44,7 +44,7 @@ export function Terminal({ initialSymbol }: { initialSymbol?: string }) {
 
 function Workspace({ initialSymbol }: { initialSymbol?: string }) {
   // deep link from the token page: /terminal?symbol=<handle> selects the
-  // AttentionFi source with that symbol active
+  // Loudgap source with that symbol active
   useEffect(() => {
     if (!initialSymbol) return;
     const settings = useSettings.getState();

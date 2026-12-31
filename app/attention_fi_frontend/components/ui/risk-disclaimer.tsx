@@ -42,7 +42,7 @@ export function RiskDisclaimer({
       companies and projects listed have no connection to this site.
       <br />
       <br />
-      Tokens launched here under the earlier name, AttentionFi, are speculative: they are
+      Any token launched here is speculative: tokens are
       volatile, frequently illiquid, and can lose all value. A token existing for an account
       implies no relationship with, or approval by, that account.
       <br />

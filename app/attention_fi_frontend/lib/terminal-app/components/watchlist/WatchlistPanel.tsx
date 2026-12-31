@@ -10,7 +10,7 @@ import { useTokenLabel } from "@/lib/terminal-app/lib/token-label";
 import type { TickerStats } from "@/lib/terminal-app/lib/types";
 import { useSettings } from "@/lib/terminal-app/stores/settings";
 import {
-  ATTENTIONFI_LIST,
+  LAUNCHED_LIST,
   useWatchlist,
   type WatchlistSortKey,
 } from "@/lib/terminal-app/stores/watchlist";
@@ -41,7 +41,7 @@ export function WatchlistPanel() {
   // Every launched token, so a market that didn't exist when this list was
   // written still shows up in it. Curation still wins: anything explicitly
   // added keeps its position, and anything removed stays removed.
-  const discovered = useLaunchedHandles(onChain && activeList === ATTENTIONFI_LIST);
+  const discovered = useLaunchedHandles(onChain && activeList === LAUNCHED_LIST);
   // Stable fallback: a fresh `[]` each render would defeat the memo below.
   const pinned = useMemo(() => lists[activeList] ?? NO_HANDLES, [lists, activeList]);
   const symbols = useMemo(() => {
@@ -179,7 +179,7 @@ export function WatchlistPanel() {
 const NO_HANDLES: string[] = [];
 
 /**
- * Every AttentionFi handle the registry knows, refreshed while the list is on
+ * Every Loudgap handle the registry knows, refreshed while the list is on
  * screen.
  *
  * Polled rather than fetched once: tokens are launched by other people while

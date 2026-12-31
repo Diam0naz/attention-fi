@@ -13,12 +13,15 @@ export type WatchlistSortKey = "symbol" | "last" | "change" | "changePercent";
  * written, which is why a fresh launch never appeared here and the one seeded
  * handle did.
  */
-export const ATTENTIONFI_LIST = "AttentionFi";
+export const LAUNCHED_LIST = "Loudgap";
+
+/** What that list was called before the rename. Saved watchlists still use it. */
+const OLD_LAUNCHED_LIST = "AttentionFi";
 
 interface WatchlistState {
   lists: Record<string, string[]>;
   activeList: string;
-  /** Auto-discovered handles the reader took off the AttentionFi list. */
+  /** Auto-discovered handles the reader took off the Loudgap list. */
   dismissed: string[];
   sortKey: WatchlistSortKey | null;
   sortDir: "asc" | "desc";
@@ -33,15 +36,28 @@ interface WatchlistState {
 }
 
 const DEFAULT_LISTS: Record<string, string[]> = {
-  [ATTENTIONFI_LIST]: [],
+  [LAUNCHED_LIST]: [],
   Majors: ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "ADAUSDT"],
 };
+
+/** Carry a watchlist saved under the old name over to the new one. */
+export function renameLaunchedList<T extends Pick<WatchlistState, "lists" | "activeList">>(
+  saved: T,
+): T {
+  if (!saved?.lists || !(OLD_LAUNCHED_LIST in saved.lists)) return saved;
+  const { [OLD_LAUNCHED_LIST]: old, ...rest } = saved.lists;
+  return {
+    ...saved,
+    lists: { [LAUNCHED_LIST]: old ?? [], ...rest },
+    activeList: saved.activeList === OLD_LAUNCHED_LIST ? LAUNCHED_LIST : saved.activeList,
+  };
+}
 
 export const useWatchlist = create<WatchlistState>()(
   persist(
     (set) => ({
       lists: DEFAULT_LISTS,
-      activeList: ATTENTIONFI_LIST,
+      activeList: LAUNCHED_LIST,
       dismissed: [],
       sortKey: null,
       sortDir: "desc",
@@ -63,7 +79,7 @@ export const useWatchlist = create<WatchlistState>()(
           return { lists, activeList };
         }),
       // Normalized for the live data source rather than blanket-uppercased.
-      // AttentionFi markets are lowercase handles, so `KING_DIAMONAZ` was
+      // Loudgap markets are lowercase handles, so `KING_DIAMONAZ` was
       // stored, never matched the lowercase key its price arrives under, and
       // the row sat there showing a dash — present, but dead.
       addSymbol: (symbol) =>
@@ -108,6 +124,11 @@ export const useWatchlist = create<WatchlistState>()(
           return { sortKey: key, sortDir: "desc" };
         }),
     }),
-    { name: "tt.watchlist" },
+    {
+      name: "tt.watchlist",
+      version: 1,
+      migrate: (saved, version) =>
+        (version < 1 ? renameLaunchedList(saved as WatchlistState) : saved) as WatchlistState,
+    },
   ),
 );

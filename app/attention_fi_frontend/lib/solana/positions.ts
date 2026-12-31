@@ -17,7 +17,7 @@ export interface TokenMeta {
 }
 
 /**
- * One AttentionFi token the wallet holds, with the venue that prices it.
+ * One Loudgap token the wallet holds, with the venue that prices it.
  *
  * `venue` mirrors ./venue's three states, derived here from the same signal:
  * a pool existing, not `curve.complete`, because `complete` is set the instant
@@ -48,7 +48,7 @@ export interface WalletPositions {
 }
 
 /**
- * Everything the connected wallet holds of AttentionFi tokens, in four reads.
+ * Everything the connected wallet holds of Loudgap tokens, in four reads.
  *
  * Shared by the profile (which prices these) and the notification bell (which
  * watches them change venue). Two independent copies of "what does this wallet
@@ -103,7 +103,7 @@ export async function fetchWalletPositions(
   const positions: WalletPosition[] = [];
   for (const [mint, amount] of balances) {
     const curve = byMint.get(mint);
-    // No curve means it isn't an AttentionFi token — a wallet holds all sorts
+    // No curve means it isn't a Loudgap token — a wallet holds all sorts
     // of things, and listing them would be inventing coverage this app doesn't
     // have.
     if (!curve) continue;

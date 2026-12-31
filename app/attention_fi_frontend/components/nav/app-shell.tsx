@@ -148,10 +148,12 @@ function TopBar({ pathname }: { pathname: string }) {
         <nav aria-label="On this page" className="flex gap-6 text-dim max-md:hidden">
           <Link href="/#record" className="transition-colors hover:text-ink">Track record</Link>
           <Link href="/#method" className="transition-colors hover:text-ink">How it works</Link>
+          <Link href="/#calls" className="transition-colors hover:text-ink">Every call</Link>
         </nav>
       )}
       <div className="ml-auto flex items-center gap-2">
-        {home && !unlocked && <WaitlistButton />}
+        {/* The main button is in the first screen under this one. */}
+        {home && !unlocked && <WaitlistButton variant="quiet" />}
         {SCOPE.tokens && unlocked && (
           <Link href="/discover" className={buttonVariants({ variant: "go", size: "sm" })}>
             Open the market

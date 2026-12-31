@@ -129,7 +129,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       {
         id: "provider-attentionfi",
         group: "Data",
-        label: "Data source: AttentionFi devnet",
+        label: "Data source: Loudgap devnet",
         run: () => settings.setProvider("attentionfi"),
       },
       {

@@ -86,7 +86,7 @@ pub fn mint_perk_handler(ctx: Context<MintPerk>, uri: String) -> Result<()> {
         .update_authority(Some(&ctx.accounts.perk_authority.to_account_info()))
         .system_program(&ctx.accounts.system_program.to_account_info())
         .data_state(DataState::AccountState)
-        .name("AttentionFi Perk".to_string())
+        .name("Loudgap Perk".to_string())
         .uri(uri)
         .plugins(plugins)
         .invoke()?;

@@ -42,7 +42,7 @@ function getGlobalOnce(program: Parameters<typeof fetchGlobal>[0]) {
 }
 
 /**
- * Real order ticket against the AttentionFi bonding curve on devnet.
+ * Real order ticket against the Loudgap bonding curve on devnet.
  * Buys are denominated in SOL in, sells in tokens in — mirroring the
  * program's buy/sell instructions. Quotes are estimates from current
  * reserves; the transaction carries slippage-protected minimums.
@@ -123,7 +123,7 @@ export function AttentionOrderEntry() {
   if (!mint) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-1 p-4 text-center">
-        <span className="text-[14px] text-mid">@{symbol} isn&apos;t a live AttentionFi token</span>
+        <span className="text-[14px] text-mid">@{symbol} isn&apos;t a live Loudgap token</span>
         <span className="text-2xs text-low">
           Pick a launched token from the watchlist, or launch one from /launch
         </span>

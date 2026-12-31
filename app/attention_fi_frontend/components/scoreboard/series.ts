@@ -1,11 +1,19 @@
-import { addDays, type ScoredDay } from "@/lib/scoreboard";
+import { addDays, type ScoredDay, type Verdict } from "@/lib/scoreboard";
 
 export interface GapBar {
   date: string;
   /** Days since the first one shown, so a closed market leaves a space. */
   day: number;
+  /** Both scores, where 0 is a usual day, and the distance between them. */
+  attention: number;
+  move: number;
   gap: number;
+  verdict: Verdict;
   call: boolean;
+  /** Views as a multiple of usual. */
+  views: number;
+  /** The day's price change, as a fraction. */
+  change: number;
 }
 
 /** One asset's gaps over the last `count` calendar days, ending on `to`. */
@@ -16,8 +24,13 @@ export function lastGaps(days: readonly ScoredDay[], symbol: string, to: string,
     .map((d) => ({
       date: d.date,
       day: Math.round((Date.parse(d.date) - Date.parse(from)) / 86_400_000),
+      attention: d.attention,
+      move: d.move,
       gap: d.gap,
+      verdict: d.verdict,
       call: d.verdict === "loud-not-priced",
+      views: d.views / d.usualViews,
+      change: d.change,
     }));
 }
 

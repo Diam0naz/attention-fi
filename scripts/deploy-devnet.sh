@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy the AttentionFi program to devnet and set up a fresh deployment:
+# Deploy the Loudgap program to devnet and set up a fresh deployment:
 #
 #   1. deploy the program (the deploy wallet becomes its upgrade authority)
 #   2. initialize Global (the deploy wallet becomes protocol authority and

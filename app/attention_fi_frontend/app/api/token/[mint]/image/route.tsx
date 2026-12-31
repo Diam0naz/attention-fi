@@ -138,7 +138,7 @@ export async function GET(
             color: "#6B6B6B",
           }}
         >
-          ATTENTIONFI
+          LOUDGAP
         </div>
       </div>
     ),

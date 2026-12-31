@@ -165,7 +165,7 @@ pub fn buy_nft_handler(ctx: Context<BuyNft>, max_total: u64) -> Result<()> {
     // is exactly why `list_nft_auction` does.
     //
     // So the annotation degrades instead of blocking. It is a convenience for
-    // wallets and marketplaces that have never heard of AttentionFi; the
+    // wallets and marketplaces that have never heard of Loudgap; the
     // authoritative price is in NftAuctionEvent either way. A missing nicety
     // must never cost someone a sale.
     let collection_info = ctx

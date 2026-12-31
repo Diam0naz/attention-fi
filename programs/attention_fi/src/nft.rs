@@ -45,7 +45,7 @@ pub fn mint_perk_asset<'info>(
         .update_authority(Some(perk_authority))
         .system_program(system_program)
         .data_state(DataState::AccountState)
-        .name("AttentionFi Perk".to_string())
+        .name("Loudgap Perk".to_string())
         .uri(uri)
         .plugins(plugins)
         .invoke()?;
@@ -125,7 +125,7 @@ pub fn lamports_to_sol_string(lamports: u64) -> String {
 ///
 /// Written by `buy_nft` so the price travels with the NFT itself rather than
 /// living only in an event or an indexer — a wallet or marketplace reading the
-/// asset sees the last sale without knowing anything about AttentionFi.
+/// asset sees the last sale without knowing anything about Loudgap.
 ///
 /// Both forms are stored deliberately: `last_sale_lamports` is exact and is
 /// what any program or indexer should read, while `last_sale_sol` exists so a

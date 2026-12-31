@@ -1213,7 +1213,7 @@ describe("attention_fi NFT-as-asset auction", () => {
     const floorPrice = new anchor.BN(0.5 * LAMPORTS_PER_SOL);
 
     await program.methods
-      .startNftAuction(startPrice, floorPrice, new anchor.BN(3600), "AttentionFi 1/1", "https://attention.fi/art.json")
+      .startNftAuction(startPrice, floorPrice, new anchor.BN(3600), "Loudgap 1/1", "https://attention.fi/art.json")
       .accountsStrict({
         featureGate: featureGatePda(program.programId),
         creator: wallet,

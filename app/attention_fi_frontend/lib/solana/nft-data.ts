@@ -361,7 +361,7 @@ export interface OwnedAsset {
 
 /**
  * Standalone `mint_nft` collectibles owned by a wallet — plain Core assets
- * with no AttentionFi PDA of their own, so they're invisible to the
+ * with no Loudgap PDA of their own, so they're invisible to the
  * program-account queries above. Reads mpl-core's account layout directly
  * (memcmp on key + owner) rather than pulling in the full mpl-core JS SDK.
  * `exclude` filters out assets already surfaced via genesis/perk/verification
@@ -451,7 +451,7 @@ async function fetchProgramNfts(
 }
 
 /**
- * The AttentionFi NFTs owned by a wallet, read from the program's PDAs
+ * The Loudgap NFTs owned by a wallet, read from the program's PDAs
  * (verification by subject, perk + genesis by owner) plus any standalone
  * collectible Core assets. Maps to NftCardData for the collection grid.
  * Returns [] when the wallet holds none.
@@ -549,7 +549,7 @@ export async function fetchOwnedNfts(program: Program<AttentionFi>, owner: Publi
 }
 
 /**
- * A wallet's AttentionFi credentials, read from the program's PDAs.
+ * A wallet's Loudgap credentials, read from the program's PDAs.
  *
  * Distinct from `fetchOwnedNfts`, which flattens everything into display cards:
  * the manage screen needs the structured values (level, share, handle) to drive

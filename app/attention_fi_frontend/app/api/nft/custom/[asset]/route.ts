@@ -1,5 +1,5 @@
 /**
- * Metadata for a plain (non-perk, non-genesis) AttentionFi NFT.
+ * Metadata for a plain (non-perk, non-genesis) Loudgap NFT.
  *
  * Perk and genesis assets have a program PDA to describe them; a standalone
  * mint has nothing but the mpl-core account itself. That's enough: the name
@@ -34,8 +34,8 @@ export async function GET(
 
   return NextResponse.json(
     {
-      name: decoded.name || "AttentionFi NFT",
-      description: `A 1-of-1 minted on AttentionFi. Held by ${decoded.owner}.`,
+      name: decoded.name || "Loudgap NFT",
+      description: `A 1-of-1 minted on Loudgap. Held by ${decoded.owner}.`,
       image,
       external_url: `${origin}/nft`,
       attributes: [{ trait_type: "Transferable", value: "Yes" }],

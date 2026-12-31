@@ -3,7 +3,7 @@ name: attention_fi
 id: attentionfi
 runbooks:
   - name: deployment
-    description: Deploy the AttentionFi program and index its events as subgraphs
+    description: Deploy the Loudgap program and index its events as subgraphs
     location: runbooks/deployment
 environments:
   localnet:

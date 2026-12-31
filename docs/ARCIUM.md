@@ -16,7 +16,7 @@ therefore can't be gamed. This is the confidential sibling of the existing
 
 ## The compatibility constraint (read first)
 
-AttentionFi is on **Anchor 0.32 / solana-program 2.3**. Arcium's crate line splits:
+Loudgap is on **Anchor 0.32 / solana-program 2.3**. Arcium's crate line splits:
 
 | `arcium-anchor` | Requires | Usable here? |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ AttentionFi is on **Anchor 0.32 / solana-program 2.3**. Arcium's crate line spli
 
 **Do not take the 1.0 path.** `mpl-core 0.11.2`, the SAS client, and
 `switchboard-on-demand 0.13` all target Anchor 0.30–0.32 / solana 2.x; upgrading
-AttentionFi to Anchor 1.0 + solana 3 would break all three integrations. The
+Loudgap to Anchor 1.0 + solana 3 would break all three integrations. The
 clean path is to **pin `arcium-anchor = "=0.9.7"`** and run a matching **0.9.x**
 Arcium toolchain (the machine currently has CLI `arcium 0.10.4`, which targets the
 1.0 line — switch it with `arcup install <0.9.x>`).

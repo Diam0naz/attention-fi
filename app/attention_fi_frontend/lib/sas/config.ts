@@ -11,7 +11,7 @@ export const SAS_ATTESTATION_TTL_S = 365 * 24 * 60 * 60;
 /** Must exactly match the copy shown in VerifyHandleFlow — a wallet should
  *  never be asked to sign something other than what it's shown on screen. */
 export function verifyMessage(handle: string, wallet: string): string {
-  return `I am @${handle} and I authorize AttentionFi to attest this handle to ${wallet}.`;
+  return `I am @${handle} and I authorize Loudgap to attest this handle to ${wallet}.`;
 }
 
 /** Borsh-`String` layout (u32 LE length + utf8 bytes) — `verify_handle` only

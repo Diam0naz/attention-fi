@@ -1,5 +1,5 @@
 // Mindshare history store (Neon serverless). Attention is the substance
-// AttentionFi trades on, so its history has to persist: deltas, sparklines,
+// Loudgap trades on, so its history has to persist: deltas, sparklines,
 // and rankings all read from here, and the same latest value is what the
 // Switchboard oracle publishes on-chain. When no DATABASE_URL is configured
 // the helpers no-op / return empty and callers fall back to the live compute.

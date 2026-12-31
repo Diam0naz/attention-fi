@@ -2,7 +2,7 @@
 //!
 //! DFS holds a fee vault for one token mint with 2-5 fixed recipients and
 //! shares. Anyone can fund the vault; each recipient claims their pro-rata cut
-//! by signing a claim for their index. AttentionFi uses it to split a curve's
+//! by signing a claim for their index. Loudgap uses it to split a curve's
 //! trading fees between the X account being traded, the launcher and the
 //! protocol, with the fees paid in wrapped SOL.
 //!
