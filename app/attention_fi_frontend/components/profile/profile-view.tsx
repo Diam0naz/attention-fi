@@ -170,7 +170,7 @@ export function ProfileView() {
 
   return (
     <div>
-      <main className="px-4 pb-10 lg:px-6.5 lg:pt-6.5">
+      <main className="px-4 pt-4 pb-10 lg:px-6.5 lg:pt-6.5">
         <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
           <h1 className="text-[clamp(44px,7vw,92px)] leading-none font-semibold tracking-[-0.04em]">
             <span className="sr-only">Portfolio value: </span>

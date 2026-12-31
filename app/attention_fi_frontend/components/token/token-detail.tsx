@@ -189,7 +189,7 @@ export function TokenDetailTerminal({ token: tokenProp }: { token: TokenDetail }
 
   return (
     <div>
-      <main className="px-4 pb-10 lg:px-6.5 lg:pt-6.5">
+      <main className="px-4 pt-4 pb-10 lg:px-6.5 lg:pt-6.5">
         {/* Before anything about price. A raw TokenDisavowed at the moment of
             signing is the worst place to learn this. */}
         <DisavowBanner mint={mintKey?.toBase58() ?? null} />
@@ -205,7 +205,7 @@ export function TokenDetailTerminal({ token: tokenProp }: { token: TokenDetail }
             {token.image && <Avatar handle={token.handle} image={token.image} className="size-[0.95em]" />}
             {token.handle}
           </h1>
-          <div className="flex flex-wrap gap-x-9 gap-y-3.5">
+          <div className="grid grid-cols-3 gap-x-4 sm:flex sm:flex-wrap sm:gap-x-9 sm:gap-y-3.5">
             <Figure
               value={<Rolling value={mindshareValue} decimals={2} suffix="%" className="text-signal" />}
               label={

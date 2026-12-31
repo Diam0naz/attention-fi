@@ -233,7 +233,7 @@ function Trail({ values, falling }: { values: number[]; falling: boolean }) {
     <svg width={96} height={26} viewBox="0 0 96 26" aria-hidden className="ml-auto block">
       <path
         d={`M0 26${points.map((v, i) => `L${((i / 23) * 96).toFixed(1)} ${(23 - ((v - min) / range) * 20).toFixed(1)}`).join("")}V26Z`}
-        fill={falling ? "#5a5a57" : "#00ff85"}
+        fill={falling ? "#4a4a47" : "#a3a39f"}
       />
     </svg>
   );

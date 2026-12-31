@@ -62,7 +62,7 @@ export function TopBar({ onOpenGuide }: { onOpenGuide: () => void }) {
   const toggleDrawer = useLayout((s) => s.toggleDrawer);
 
   return (
-    <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 py-1.5 border-b border-edge bg-panel px-2">
+    <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-1.5 gap-y-1.5 py-1.5 border-b border-edge bg-panel px-2">
       <Link
         href="/"
         title="Back to AttentionFi"
@@ -280,7 +280,7 @@ function StatusLed() {
     status === "live" ? "Feed connected" : status === "connecting" ? "Connecting…" : "Feed idle";
   return (
     <Tooltip label={label}>
-      <span className="flex h-7 w-7 items-center justify-center">
+      <span className="flex h-7 w-4 items-center justify-center">
         <span
           className={cn(
             "led",

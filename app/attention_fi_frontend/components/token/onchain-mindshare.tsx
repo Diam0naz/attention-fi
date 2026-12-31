@@ -84,8 +84,7 @@ export function OnchainMindshare({ mint, handle }: { mint: string | null; handle
         <p className="mt-2 text-dim">Reading the chain…</p>
       ) : status === "none" ? (
         <p className="mt-2 max-w-[58ch] text-dim">
-          Nothing yet. Anyone can pay to record this token’s share, and the value comes from Switchboard, not from
-          whoever records it.
+          Nothing yet. This token’s share is measured off-chain for now.
         </p>
       ) : (
         state && (
@@ -114,7 +113,9 @@ export function OnchainMindshare({ mint, handle }: { mint: string | null; handle
           {busy ? "Updating…" : status === "none" ? "Record it on Solana" : "Update from the oracle"}
         </Button>
       ) : (
-        <p className="mt-3 max-w-[58ch] text-[14px] text-dim">No oracle feed is set up for {handle}, so nothing can write here.</p>
+        <p className="mt-3 max-w-[58ch] text-[14px] text-dim">
+          The service that carried it onto Solana has closed, and its replacement isn’t live yet.
+        </p>
       )}
 
       {err && <p className="mt-2 text-[14px] text-noise">{err}</p>}

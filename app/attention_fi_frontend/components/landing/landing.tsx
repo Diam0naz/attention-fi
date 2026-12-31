@@ -82,7 +82,7 @@ function HowItWorks() {
       <div className="mt-[clamp(36px,5vw,70px)] grid gap-14 md:grid-cols-3 md:gap-11">
         <Step
           title="The owner opts in"
-          body="They sign in with X and sign with their wallet. That link is stored on Solana, so nobody else can launch their token."
+          body="They sign in with X and sign with their wallet. That link is stored on Solana, and our launch page only opens for the verified owner."
         >
           <svg viewBox="0 0 320 200" aria-hidden className="h-full w-full">
             <clipPath id="af-owner-lens">
@@ -101,7 +101,7 @@ function HowItWorks() {
         </Step>
         <Step
           title="Their share sets the opening price"
-          body="A bigger share of the conversation opens at a higher market cap. It’s read from a 24-hour average, so one viral post can’t set it."
+          body="A bigger share of the conversation opens at a higher market cap. It’s read from a 24-hour average, so one viral post can’t set it. For now, every launch opens at the lowest step."
         >
           <div className="grid w-full gap-1.5">
             {TIERS.map((t, i) => (
@@ -184,7 +184,7 @@ function Fees() {
         </div>
         <div className={`${part} bg-raised`}>
           <b className={figure} data-count={50} data-suffix="%" data-at={1350} data-over={700}>50%</b>
-          <span>AttentionFi, to run the data and the oracle</span>
+          <span>AttentionFi, to measure attention</span>
         </div>
         {/* Only drawn while it plays: the fee arrives whole, then divides. */}
         <div aria-hidden className="af-fee-whole absolute inset-0 flex-col bg-ink px-5 py-4.5 text-matte">
@@ -192,7 +192,10 @@ function Fees() {
           <span className="mt-auto">The fee on a trade</span>
         </div>
       </PlayOnce>
-      <p className="mt-3.5 text-dim">Shown as parts of the 1% fee on each trade.</p>
+      <p className="mt-3.5 max-w-[72ch] text-dim">
+        Shown as parts of the 1% fee on each trade. Meteora’s fee sharing splits the 40% and the 10%. A token without it
+        pays both to its launcher.
+      </p>
     </section>
   );
 }

@@ -467,7 +467,7 @@ export function LaunchFlow() {
 
   return (
     <div>
-      <main className="px-4 pb-12 lg:px-6.5 lg:pt-6.5">
+      <main className="px-4 pt-4 pb-12 lg:px-6.5 lg:pt-6.5">
         <h1 className="text-[clamp(32px,3.6vw,46px)] font-semibold">Launch a token</h1>
 
         <div className="mt-6 grid items-start gap-x-14 gap-y-10 xl:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
