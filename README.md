@@ -206,9 +206,12 @@ waitlist (with a gamified referral leaderboard) — no smart contracts required.
 
 ## Branching model
 
-- `main` — stable / release line (default branch).
-- `master` — integration line.
-- feature branches — cut from `master`, merged back via PR.
+- `main` — the live path (default branch). Every merge here deploys to
+  production, and only `testing` merges into it.
+- `testing` — the default testing ground. Everything lands here first and gets
+  looked at on screen before it moves to `main`.
+- feature branches — one per feature, cut from `testing`, merged back into
+  `testing` via PR.
 
 ---
 
