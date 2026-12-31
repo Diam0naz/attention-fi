@@ -1,39 +1,56 @@
-"use client";
-
-import { useState } from "react";
 import { placeLabels } from "@/lib/label-placement";
 import { LOUD_AT } from "@/lib/scoreboard";
 import type { BoardRow } from "@/lib/scoreboard-data";
-import { signed } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { longDate, times } from "./words";
 
 type Scored = BoardRow & { latest: NonNullable<BoardRow["latest"]> };
 
 /** Drawn twice, because type can't shrink with the plot: one box for wide screens, one for a phone. */
-const WIDE = { w: 1000, h: 440, left: 10, right: 60, top: 14, bottom: 34, text: 17, row: 21, xMin: -1.5, cls: "max-md:hidden" };
-const PHONE = { w: 360, h: 400, left: 6, right: 44, top: 12, bottom: 30, text: 14, row: 17, xMin: -2, cls: "md:hidden" };
+const WIDE = {
+  w: 760,
+  h: 460,
+  left: 2,
+  right: 52,
+  top: 4,
+  bottom: 34,
+  text: 17,
+  row: 21,
+  xMin: -1.5,
+  cls: "max-md:hidden",
+};
+const PHONE = {
+  w: 360,
+  h: 400,
+  left: 6,
+  right: 44,
+  top: 12,
+  bottom: 30,
+  text: 14,
+  row: 17,
+  xMin: -2,
+  cls: "md:hidden",
+};
 
 /**
  * Every asset by how far attention and price each sit from usual. Up is louder,
  * right is a bigger price move, so the calls this page makes are top left.
  */
-export function GapField({ rows }: { rows: Scored[] }) {
-  const [on, setOn] = useState<string | null>(null);
-  const picked = rows.find((r) => r.symbol === on) ?? null;
+export function GapField({
+  rows,
+  picked,
+  onPick,
+}: {
+  rows: Scored[];
+  picked: string;
+  onPick: (symbol: string) => void;
+}) {
   return (
     <figure>
-      <Plot box={WIDE} rows={rows} on={on} setOn={setOn} />
-      <Plot box={PHONE} rows={rows} on={on} setOn={setOn} />
-      <figcaption className="mt-2 min-h-[3em] text-[14px] text-dim sm:min-h-[1.5em]" aria-live="polite">
-        {picked ? (
-          <>
-            <span className="font-semibold text-ink">{picked.name}</span> on {longDate(picked.latest.date)}: views{" "}
-            {times(picked.latest.views / picked.latest.usualViews)} usual, price {signed(picked.latest.change * 100, 1, "%")}.
-          </>
-        ) : (
-          "Higher means more people looked it up than usual. Further right means a bigger price move than usual, up or down."
-        )}
+      <Plot box={WIDE} rows={rows} picked={picked} onPick={onPick} />
+      <Plot box={PHONE} rows={rows} picked={picked} onPick={onPick} />
+      <figcaption className="mt-2 max-w-[62ch] text-[14px] text-dim">
+        Higher means more people looked it up than usual. Further right means a bigger price move than usual, up or
+        down. Pick one to see its last 60 days.
       </figcaption>
     </figure>
   );
@@ -42,13 +59,13 @@ export function GapField({ rows }: { rows: Scored[] }) {
 function Plot({
   box,
   rows,
-  on,
-  setOn,
+  picked,
+  onPick,
 }: {
   box: typeof WIDE;
   rows: Scored[];
-  on: string | null;
-  setOn: (s: string | null) => void;
+  picked: string;
+  onPick: (symbol: string) => void;
 }) {
   const plotW = box.w - box.left - box.right;
   const plotH = box.h - box.top - box.bottom;
@@ -79,7 +96,6 @@ function Plot({
       className={cn("block h-auto w-full", box.cls)}
       role="img"
       aria-label="Each asset by attention and price move against usual. The table below holds the same numbers."
-      onPointerLeave={() => setOn(null)}
     >
       <rect x={box.left} y={box.top} width={x(0) - box.left} height={y(LOUD_AT) - box.top} fill="var(--surface)" />
       <text x={box.left + 12} y={box.top + box.row + 2} fontSize={box.text} fontWeight={600} fill="var(--ink)">
@@ -98,24 +114,40 @@ function Plot({
         const cx = x(r.latest.move);
         const cy = y(r.latest.attention);
         const call = r.latest.verdict === "loud-not-priced";
+        const on = r.symbol === picked;
         return (
           <g
             key={r.symbol}
-            onPointerEnter={() => setOn(r.symbol)}
-            onClick={() => setOn(r.symbol)}
-            opacity={on && on !== r.symbol ? 0.45 : 1}
+            className="cursor-pointer"
+            onPointerEnter={(e) => e.pointerType === "mouse" && onPick(r.symbol)}
+            onClick={() => onPick(r.symbol)}
           >
             <circle cx={cx} cy={cy} r={22} fill="transparent" />
             {label.far && (
-              <line x1={cx} y1={cy} x2={label.x > cx ? label.x - 2 : label.x + label.width + 2} y2={label.y} stroke="var(--dim)" strokeOpacity={0.5} />
+              <line
+                x1={cx}
+                y1={cy}
+                x2={label.x > cx ? label.x - 2 : label.x + label.width + 2}
+                y2={label.y}
+                stroke="var(--dim)"
+                strokeOpacity={0.5}
+              />
             )}
-            <circle cx={cx} cy={cy} r={6} fill={call ? "var(--signal)" : "var(--dim)"} stroke="var(--matte)" strokeWidth={2} />
+            {on && <circle cx={cx} cy={cy} r={11} fill="none" stroke="var(--ink)" strokeWidth={1.5} />}
+            <circle
+              cx={cx}
+              cy={cy}
+              r={6}
+              fill={call ? "var(--signal)" : "var(--dim)"}
+              stroke="var(--matte)"
+              strokeWidth={2}
+            />
             <text
               x={label.x}
               y={label.y + box.text * 0.35}
               fontSize={box.text}
-              fontWeight={call ? 700 : 500}
-              fill={call ? "var(--ink)" : "var(--soft)"}
+              fontWeight={call || on ? 700 : 500}
+              fill={call || on ? "var(--ink)" : "var(--soft)"}
               stroke="var(--matte)"
               strokeWidth={4}
               strokeLinejoin="round"
