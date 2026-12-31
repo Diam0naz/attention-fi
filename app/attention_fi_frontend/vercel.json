@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "scoreboard-log": {
+      "schedule": "20 5,9,13,17,21 * * *",
+      "path": "/api/scoreboard/log",
+      "requestMethod": "GET"
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import "server-only";
 import { addDays, recordOf, scoreDays, type PriceDay, type ScoredDay, type TrackRecord } from "@/lib/scoreboard";
+import { savedReadings, scoreboardDbConfigured } from "@/lib/scoreboard-db";
 
 /**
  * Where the scoreboard's numbers come from. Both sources are public, need no
@@ -54,11 +55,18 @@ function userAgent(): string {
   return contact ? `attention-scoreboard/1.0 (${contact})` : "attention-scoreboard/1.0";
 }
 
-async function getJson(url: string): Promise<unknown> {
+/**
+ * The page may show numbers a few hours old. The daily log may not: a cached
+ * answer is served once more after it expires, and that one could be a day
+ * behind.
+ */
+type Freshness = "cached" | "fresh";
+
+async function getJson(url: string, freshness: Freshness): Promise<unknown> {
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(url, {
       headers: { Accept: "application/json", "User-Agent": userAgent() },
-      next: { revalidate: REVALIDATE_S },
+      ...(freshness === "fresh" ? { cache: "no-store" as const } : { next: { revalidate: REVALIDATE_S } }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (res.ok) return res.json();
@@ -68,10 +76,11 @@ async function getJson(url: string): Promise<unknown> {
   }
 }
 
-async function readViews(article: string, from: string, to: string): Promise<Map<string, number>> {
+async function readViews(article: string, from: string, to: string, freshness: Freshness): Promise<Map<string, number>> {
   const day = (d: string) => `${d.replaceAll("-", "")}00`;
   const json = (await getJson(
     `https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/${encodeURIComponent(article)}/daily/${day(from)}/${day(to)}`,
+    freshness,
   )) as { items?: { timestamp?: string; views?: number }[] };
   const out = new Map<string, number>();
   for (const { timestamp: t, views } of json.items ?? []) {
@@ -81,10 +90,10 @@ async function readViews(article: string, from: string, to: string): Promise<Map
   return out;
 }
 
-async function readPrices(asset: Asset, from: string, to: string): Promise<PriceDay[]> {
+async function readPrices(asset: Asset, from: string, to: string, freshness: Freshness): Promise<PriceDay[]> {
   const query = new URLSearchParams({ pair: asset.pair, interval: "1440" });
   if (asset.stock) query.set("asset_class", "tokenized_asset");
-  const json = (await getJson(`https://api.kraken.com/0/public/OHLC?${query}`)) as {
+  const json = (await getJson(`https://api.kraken.com/0/public/OHLC?${query}`, freshness)) as {
     error?: string[];
     result?: Record<string, unknown>;
   };
@@ -120,17 +129,30 @@ export interface Board {
   record: TrackRecord;
   /** First and last day scored for the record. Null when nothing could be read. */
   span: { from: string; to: string } | null;
+  /** Every scored day behind the record, for the daily log. */
+  days: ScoredDay[];
+  /** Null when nothing is stored here, or the database didn't answer. */
+  saved: SavedRecord | null;
 }
 
-export async function readBoard(now = new Date()): Promise<Board> {
+/** The record made only of readings saved before the move they're judged on. */
+export interface SavedRecord {
+  readings: number;
+  /** The first day saved. Null before the first one. */
+  since: string | null;
+  record: TrackRecord;
+}
+
+/** Every asset's row and scored days, straight from the sources. */
+export async function readAssets(now: Date, freshness: Freshness): Promise<{ row: BoardRow; days: ScoredDay[] }[]> {
   const to = addDays(now.toISOString().slice(0, 10), -1);
   const from = addDays(to, -HISTORY_DAYS);
 
-  const read = await Promise.all(
+  return Promise.all(
     ASSETS.map(async (asset): Promise<{ row: BoardRow; days: ScoredDay[] }> => {
       const [views, prices] = await Promise.allSettled([
-        readViews(asset.article, from, to),
-        readPrices(asset, from, to),
+        readViews(asset.article, from, to, freshness),
+        readPrices(asset, from, to, freshness),
       ]);
       const base = { symbol: asset.symbol, name: asset.name, stock: asset.stock };
       if (views.status === "rejected" || prices.status === "rejected") {
@@ -150,7 +172,21 @@ export async function readBoard(now = new Date()): Promise<Board> {
       return { row: { ...base, latest: fresh, missing: fresh ? null : "history" }, days };
     }),
   );
+}
 
+async function readSaved(): Promise<SavedRecord | null> {
+  if (!scoreboardDbConfigured()) return null;
+  try {
+    const days = await savedReadings();
+    return { readings: days.length, since: days[0]?.date ?? null, record: recordOf(days) };
+  } catch (e) {
+    console.warn(`[scoreboard] saved record: ${e instanceof Error ? e.message : "failed"}`);
+    return null;
+  }
+}
+
+export async function readBoard(now = new Date()): Promise<Board> {
+  const [read, saved] = await Promise.all([readAssets(now, "cached"), readSaved()]);
   const days = read.flatMap((r) => r.days);
   const dates = days.map((d) => d.date).sort();
   return {
@@ -162,5 +198,7 @@ export async function readBoard(now = new Date()): Promise<Board> {
       .sort((a, b) => b.date.localeCompare(a.date) || b.gap - a.gap),
     record: recordOf(days),
     span: dates.length ? { from: dates[0]!, to: dates.at(-1)! } : null,
+    days,
+    saved,
   };
 }

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Footer } from "@/components/feed/footer";
 import { signed } from "@/lib/format";
 import { MIN_CALLS, type Rate, type ScoredDay, type TrackRecord } from "@/lib/scoreboard";
-import type { Board, BoardRow } from "@/lib/scoreboard-data";
+import type { Board, BoardRow, SavedRecord } from "@/lib/scoreboard-data";
 import { cn } from "@/lib/utils";
 import { GapField } from "./gap-field";
 import { longDate, times, VERDICT_WORDS } from "./words";
@@ -39,6 +39,7 @@ export function ScoreboardView({ board }: { board: Board }) {
         <Readings rows={board.rows} />
 
         {board.span && <TrackRecordSection record={board.record} span={board.span} />}
+        {board.saved && <SavedSection saved={board.saved} />}
         {board.calls.length > 0 && <Calls calls={board.calls} names={names} />}
         <Method />
       </main>
@@ -132,12 +133,62 @@ function ReadingWord({ reading }: { reading: ScoredDay }) {
 
 const percent = (r: Rate) => (r.calls === 0 ? 0 : (r.hits / r.calls) * 100);
 
-function TrackRecordSection({ record, span }: { record: TrackRecord; span: { from: string; to: string } }) {
+/** Our calls beside the two comparisons that ignore attention. */
+function RecordBars({ record }: { record: TrackRecord }) {
   const bars: { label: string; rate: Rate; ours?: boolean }[] = [
     { label: "Loud, not priced", rate: record.loud, ours: true },
     { label: "Price just as calm, normal attention", rate: record.quietPrice },
     { label: "Day after a big price move", rate: record.afterBigMove },
   ];
+  return (
+    <dl className="mt-6 grid gap-5">
+      {bars.map((b) => (
+        <div key={b.label}>
+          <div className="flex items-baseline justify-between gap-4">
+            <dt className={b.ours ? "font-semibold" : "text-soft"}>{b.label}</dt>
+            <dd className="whitespace-nowrap">
+              <span className="font-semibold">{b.rate.calls === 0 ? "None" : `${percent(b.rate).toFixed(0)}%`}</span>{" "}
+              <span className="text-[14px] text-dim">
+                {b.rate.hits} of {b.rate.calls}
+              </span>
+            </dd>
+          </div>
+          <div aria-hidden className="relative mt-2 h-3 bg-surface">
+            <div className={cn("h-full", b.ours ? "bg-signal" : "bg-[#8c8c88]")} style={{ width: `${percent(b.rate)}%` }} />
+            <div className="absolute -inset-y-1 left-1/2 w-px bg-ink" />
+          </div>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/**
+ * The readings written down in advance. This starts empty and fills by itself,
+ * so it says plainly how little there is so far.
+ */
+function SavedSection({ saved }: { saved: SavedRecord }) {
+  const { loud, quietPrice, afterBigMove } = saved.record;
+  const settled = loud.calls + quietPrice.calls + afterBigMove.calls > 0;
+  return (
+    <section className="mt-16 max-w-[900px]">
+      <H2>Saved before the move</H2>
+      <p className="mt-3 max-w-[66ch] text-dim">
+        {saved.since === null
+          ? "Everything above is worked out after the fact. From now on each day’s readings are also saved here, before the move they’re judged on, and never changed. The first ones aren’t in yet."
+          : `Everything above is worked out after the fact. These ${saved.readings.toLocaleString("en-US")} readings, from ${longDate(saved.since)} on, were each saved before the move they’re judged on and never changed.${settled ? "" : " None has been judged yet."}`}
+      </p>
+      {settled && (
+        <>
+          <RecordBars record={saved.record} />
+          <p className="mt-5 max-w-[66ch] text-dim">{verdictLine(saved.record)}.</p>
+        </>
+      )}
+    </section>
+  );
+}
+
+function TrackRecordSection({ record, span }: { record: TrackRecord; span: { from: string; to: string } }) {
   return (
     <section className="mt-16 max-w-[900px]">
       <H2>{verdictLine(record)}</H2>
@@ -145,25 +196,7 @@ function TrackRecordSection({ record, span }: { record: TrackRecord; span: { fro
         How often the price then moved more than usual, up or down, for readings from {longDate(span.from)} to{" "}
         {longDate(span.to)}. About half of all days do, so a result near 50% tells you nothing.
       </p>
-      <dl className="mt-6 grid gap-5">
-        {bars.map((b) => (
-          <div key={b.label}>
-            <div className="flex items-baseline justify-between gap-4">
-              <dt className={b.ours ? "font-semibold" : "text-soft"}>{b.label}</dt>
-              <dd className="whitespace-nowrap">
-                <span className="font-semibold">{b.rate.calls === 0 ? "None" : `${percent(b.rate).toFixed(0)}%`}</span>{" "}
-                <span className="text-[14px] text-dim">
-                  {b.rate.hits} of {b.rate.calls}
-                </span>
-              </dd>
-            </div>
-            <div aria-hidden className="relative mt-2 h-3 bg-surface">
-              <div className={cn("h-full", b.ours ? "bg-signal" : "bg-[#8c8c88]")} style={{ width: `${percent(b.rate)}%` }} />
-              <div className="absolute -inset-y-1 left-1/2 w-px bg-ink" />
-            </div>
-          </div>
-        ))}
-      </dl>
+      <RecordBars record={record} />
       {record.loud.calls > 0 && (
         <p className="mt-5 max-w-[66ch] text-dim">
           After a call the price rose {record.rose} times out of {record.loud.calls}, so loud doesn’t mean up.
@@ -266,8 +299,8 @@ function Method() {
         price of Kraken’s stock tokens, on weekdays only.
       </p>
       <p className="mt-3">
-        The record is worked out again from both sources each time, using only what was known on the day. It covers ten
-        well-known assets that often move together, so read it as an early test and not as proof.
+        The long record is worked out again from both sources each time, using only what was known on the day. It covers
+        ten well-known assets that often move together, so read it as an early test and not as proof.
       </p>
     </section>
   );
