@@ -9,7 +9,7 @@ import { WaitlistButton } from "@/components/waitlist/waitlist-button";
 import { WalletButton } from "@/components/wallet/wallet-button";
 import { useAppAccess } from "@/components/wallet/use-app-access";
 import { buttonVariants } from "@/components/ui/button";
-import { refreshSolUsd, useSolUsd } from "@/lib/solana/sol-usd";
+import { refreshSolUsd, solUsdIsLive, useSolUsd } from "@/lib/solana/sol-usd";
 import { syncRegistry } from "@/lib/solana/registry";
 import { useSolBalance } from "@/lib/solana/use-sol-balance";
 import { SCOPE } from "@/lib/scope";
@@ -120,7 +120,7 @@ function Rail({ pathname, terminal }: { pathname: string; terminal: boolean }) {
       <div className="ml-auto flex items-center gap-4 text-[14px] lg:mt-auto lg:ml-0 lg:flex-col lg:items-start lg:gap-2">
         <NotificationsBell />
         <span className="font-semibold max-sm:hidden">{sol === null ? "… SOL" : `${sol.toFixed(2)} SOL`}</span>
-        <span className="text-dim max-lg:hidden">1 SOL is ${solUsd.toFixed(2)}</span>
+        <span className="text-dim max-lg:hidden">{solUsdIsLive() ? `1 SOL is $${solUsd.toFixed(2)}` : "SOL price…"}</span>
         <WalletButton menu={terminal ? "up" : "rail"} />
       </div>
     </aside>
@@ -141,7 +141,7 @@ function TopBar({ landing }: { landing: boolean }) {
         </nav>
       )}
       <div className="ml-auto flex items-center gap-2">
-        {landing && <WaitlistButton />}
+        {landing && !unlocked && <WaitlistButton />}
         {unlocked && (
           <Link href="/discover" className={buttonVariants({ variant: "go", size: "sm" })}>
             Open the market

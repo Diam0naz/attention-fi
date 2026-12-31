@@ -217,7 +217,14 @@ export function TokenDetailTerminal({ token: tokenProp }: { token: TokenDetail }
               }
             />
             <Figure
-              value={<RollingUsd value={token.marketCap} className={launched ? undefined : "text-dim"} />}
+              value={
+                // A launched token's cap comes from its curve or not at all.
+                launched && source !== "onchain" ? (
+                  <span className="text-dim">{venueLoaded ? "No data" : "…"}</span>
+                ) : (
+                  <RollingUsd value={token.marketCap} className={launched ? undefined : "text-dim"} />
+                )
+              }
               label={source === "onchain" ? "market cap, live" : launched ? "market cap" : "example market cap"}
             />
             <Figure

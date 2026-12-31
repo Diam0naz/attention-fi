@@ -35,15 +35,26 @@ function countUp(root: HTMLElement): () => void {
 }
 
 /**
- * Plays its children's animation when they scroll into view, and again when a
- * mouse comes back to them.
+ * Plays its children's animation once, when they scroll into view.
  *
  * The markup is always the finished picture. `data-motion` is only set here, so
  * without scripts, or with reduced motion, nothing is ever hidden. The
  * animations themselves are in globals.css under `[data-motion]`: `ready` holds
  * the first frame and `play` runs it.
  */
-export function PlayOnce({ children, className, ms }: { children: ReactNode; className?: string; ms: number }) {
+export function PlayOnce({
+  children,
+  className,
+  ms,
+  onHover = false,
+}: {
+  children: ReactNode;
+  className?: string;
+  /** How long the whole animation runs. */
+  ms: number;
+  /** Play again when a mouse returns. Not for anything people stop to read. */
+  onHover?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -77,7 +88,7 @@ export function PlayOnce({ children, className, ms }: { children: ReactNode; cla
     const again = (e: PointerEvent) => {
       if (e.pointerType === "mouse" && performance.now() > endsAt) play();
     };
-    el.addEventListener("pointerenter", again);
+    if (onHover) el.addEventListener("pointerenter", again);
 
     return () => {
       seen.disconnect();
@@ -85,7 +96,7 @@ export function PlayOnce({ children, className, ms }: { children: ReactNode; cla
       stopCount?.();
       el.removeAttribute("data-motion");
     };
-  }, [ms]);
+  }, [ms, onHover]);
 
   return (
     <div ref={ref} className={className}>
