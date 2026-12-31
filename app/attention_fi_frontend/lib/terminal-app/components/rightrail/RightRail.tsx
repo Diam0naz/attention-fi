@@ -24,14 +24,14 @@ export function RightRail() {
 
   return (
     <div className="flex h-full flex-col border-l border-edge bg-panel">
-      <div className="flex h-8 shrink-0 items-center border-b border-edge px-1">
+      <div className="flex h-10 shrink-0 items-center border-b border-edge px-1">
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             className={cn(
-              "h-6 rounded px-2 text-xs transition-colors duration-150",
-              t.id === tab ? "bg-tacc-muted text-tacc" : "text-mid hover:bg-hover hover:text-hi",
+              "h-7 rounded-full px-3 text-[14px] transition-colors duration-150",
+              t.id === tab ? "bg-hi text-canvas" : "text-mid hover:bg-hover hover:text-hi",
             )}
             onClick={() => setTab(t.id)}
           >

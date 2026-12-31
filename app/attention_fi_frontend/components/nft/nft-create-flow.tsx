@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 import { useWallet } from "@/components/wallet/wallet-provider";
 import { WalletConnectModal } from "@/components/wallet/wallet-connect-modal";
 import { TxStatus, type TxState } from "@/components/wallet/tx-status";
-import { PageBackground } from "@/components/reactbits/page-background";
 import { NftCardFace, type NftCardData } from "@/components/nft/nft-card";
 import { Keypair, PublicKey } from "@solana/web3.js";
 import { BN } from "@anchor-lang/core";
@@ -36,21 +35,21 @@ const KINDS: {
   {
     id: "nft",
     name: "Standalone NFT",
-    tag: "COLLECTIBLE",
+    tag: "Collectible",
     desc: "Mint a plain collectible with its own artwork — no auction, no fee-share. A pure 1-of-1 minted straight to your wallet.",
     icon: <ImageIcon className="h-4 w-4" />,
   },
   {
     id: "genesis",
     name: "Genesis (fee-share)",
-    tag: "TRANSFERABLE",
+    tag: "Transferable",
     desc: "Issue NFTs that earn a pro-rata cut of your token's fee stream, forever. Holders claim as fees accrue.",
     icon: <Gift className="h-4 w-4" />,
   },
   {
     id: "auction",
     name: "1-of-1 auction",
-    tag: "DUTCH",
+    tag: "Dutch",
     desc: "List a rare asset you own via descending Dutch auction — the price falls until someone buys. No front-running.",
     icon: <Gavel className="h-4 w-4" />,
   },
@@ -340,17 +339,17 @@ export function NftCreateFlow() {
   if (!connected) {
     return (
       <Shell>
-        <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-8 text-center">
-          <div className="text-[15px] font-bold">
+        <div className="bg-surface p-8 text-center">
+          <div className="text-[18px] font-semibold">
             Connect a wallet to create
           </div>
-          <p className="mx-auto mt-2 max-w-xs text-[12px] leading-relaxed text-[#6B6B6B]">
+          <p className="mx-auto mt-2 max-w-xs text-[14px] leading-relaxed text-dim">
             Issuing genesis NFTs or listing a 1-of-1 requires the wallet that
             owns the asset.
           </p>
           <button
             onClick={() => setWalletOpen(true)}
-            className="mt-5 rounded-sm bg-signal px-6 py-2.5 font-mono text-[12px] font-bold text-[#0A0A0A]">
+            className="mt-5 rounded-full bg-signal px-6 py-2.5 text-[14px] font-semibold text-matte">
             Connect Wallet
           </button>
         </div>
@@ -371,12 +370,12 @@ export function NftCreateFlow() {
             key={i}
             className={cn(
               "h-[3px] flex-1 rounded-full",
-              i <= step ? "bg-signal" : "bg-white/10",
+              i <= step ? "bg-signal" : "bg-raised",
             )}
           />
         ))}
       </div>
-      <div className="mt-4 font-mono text-[9px] uppercase tracking-[0.1em] text-[#6B6B6B]">
+      <div className="mt-4 text-[13px] text-dim">
         Step {step + 1} · {STEPS[step]}
       </div>
 
@@ -394,16 +393,16 @@ export function NftCreateFlow() {
                   "rounded-sm border p-4 text-left transition-colors",
                   kind === k.id
                     ? "border-signal bg-signal/[0.06]"
-                    : "border-white/[0.08] hover:border-white/20",
+                    : "border-line hover:border-line",
                 )}>
                 <div className="flex items-center gap-2">
                   <span className="text-signal">{k.icon}</span>
-                  <span className="text-[13px] font-bold">{k.name}</span>
-                  <span className="ml-auto rounded-full border border-white/15 px-2 py-0.5 font-mono text-[8px] text-[#6B6B6B]">
+                  <span className="text-[15px] font-semibold">{k.name}</span>
+                  <span className="ml-auto rounded-full border border-line px-2 py-0.5 text-[13px] text-dim">
                     {k.tag}
                   </span>
                 </div>
-                <p className="mt-2 text-[11px] leading-relaxed text-[#9aa4af]">
+                <p className="mt-2 text-[14px] leading-relaxed text-soft">
                   {k.desc}
                 </p>
               </button>
@@ -413,9 +412,9 @@ export function NftCreateFlow() {
 
         {/* 2 — configure */}
         {step === 1 && kind === "nft" && (
-          <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-5">
-            <div className="text-[13px] font-bold">Configure NFT</div>
-            <p className="mt-1 text-[11px] text-[#6B6B6B]">
+          <div className="bg-surface p-5">
+            <div className="text-[15px] font-semibold">Configure NFT</div>
+            <p className="mt-1 text-[14px] text-dim">
               A plain 1-of-1 collectible minted straight to your wallet.
             </p>
             <Field label="Name">
@@ -423,7 +422,7 @@ export function NftCreateFlow() {
                 value={nftName}
                 onChange={(e) => setNftName(e.target.value.slice(0, 64))}
                 placeholder="e.g. Founder Badge #1"
-                className="w-full rounded-sm border border-white/10 bg-[#12181f] px-3 py-2.5 text-[13px] outline-none placeholder:text-[#4b5563]"
+                className="w-full rounded-sm bg-raised px-3 py-2.5 text-[15px] outline-none placeholder:text-dim"
               />
             </Field>
             <Field label="Image URL (optional)">
@@ -431,13 +430,13 @@ export function NftCreateFlow() {
                 value={nftImage}
                 onChange={(e) => setNftImage(e.target.value.slice(0, 200))}
                 placeholder="https://…/art.png"
-                className="w-full rounded-sm border border-white/10 bg-[#12181f] px-3 py-2.5 font-mono text-[12px] outline-none placeholder:text-[#4b5563]"
+                className="w-full rounded-sm bg-raised px-3 py-2.5 text-[14px] outline-none placeholder:text-dim"
               />
             </Field>
             {nftImage && (
               <div className="mt-3 flex justify-center">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={nftImage} alt="preview" className="h-28 w-28 rounded-md border border-white/10 object-cover" />
+                <img src={nftImage} alt="preview" className="h-28 w-28 rounded-md border border-line object-cover" />
               </div>
             )}
 
@@ -447,14 +446,14 @@ export function NftCreateFlow() {
             <div className="mt-3">
               {nftImage.trim() ? (
                 uriIsPermanent ? (
-                  <Notice tone="danger" title="THIS LINK CAN'T BE CHANGED LATER">
+                  <Notice tone="danger" title="This link can't be changed later">
                     Listing mints the asset into the auction escrow, which becomes its update
                     authority — so unlike an NFT you mint to yourself, you won&apos;t be able to
                     repoint this URL afterwards. If the host stops serving the file, the NFT is
                     blank in every wallet. Use a URL you control and intend to keep.
                   </Notice>
                 ) : (
-                  <Notice tone="caution" title="USE A URL YOU INTEND TO KEEP">
+                  <Notice tone="caution" title="Use a URL you intend to keep">
                     Written into the asset at mint. You keep update authority on what you mint to
                     yourself, so this can be repointed later — but only by you, and only while you
                     hold that key. If the host stops serving the file before then, the NFT is blank
@@ -473,12 +472,12 @@ export function NftCreateFlow() {
 
             {/* Collection membership is fixed at mint time by Core, so it has
                 to be chosen here rather than added afterwards. */}
-            <div className="mt-4 border-t border-white/[0.08] pt-4">
-              <div className="text-[12px] font-bold">Collection</div>
+            <div className="mt-4 border-t border-line pt-4">
+              <div className="text-[14px] font-semibold">Collection</div>
               {listForSale ? (
                 // start_nft_auction mints and escrows in one instruction and
                 // takes no collection account, so the two can't be combined.
-                <p className="mt-1 text-[11px] leading-relaxed text-[#6B6B6B]">
+                <p className="mt-1 text-[14px] leading-relaxed text-dim">
                   Not available when listing at mint — the listing instruction mints the
                   asset itself and takes no collection. To do both, turn this off, mint
                   into a collection, then list it from the{" "}
@@ -489,7 +488,7 @@ export function NftCreateFlow() {
                 </p>
               ) : (
               <>
-              <p className="mt-1 text-[11px] leading-relaxed text-[#6B6B6B]">
+              <p className="mt-1 text-[14px] leading-relaxed text-dim">
                 Optional. Assets in a collection get the stacked-deck treatment in the
                 marketplace and share one on-chain parent.
               </p>
@@ -498,10 +497,10 @@ export function NftCreateFlow() {
                   type="button"
                   onClick={() => setCollection(null)}
                   className={cn(
-                    "rounded-sm border px-2.5 py-1.5 font-mono text-[11px] transition-colors",
+                    "rounded-sm border px-2.5 py-1.5 text-[14px] transition-colors",
                     collection === null
                       ? "border-signal bg-signal/10 text-signal"
-                      : "border-white/10 text-[#6B6B6B] hover:border-white/25",
+                      : "border-line text-dim hover:border-line",
                   )}
                 >
                   None
@@ -512,10 +511,10 @@ export function NftCreateFlow() {
                     type="button"
                     onClick={() => setCollection(c.address)}
                     className={cn(
-                      "rounded-sm border px-2.5 py-1.5 font-mono text-[11px] transition-colors",
+                      "rounded-sm border px-2.5 py-1.5 text-[14px] transition-colors",
                       collection === c.address
                         ? "border-signal bg-signal/10 text-signal"
-                        : "border-white/10 text-[#6B6B6B] hover:border-white/25",
+                        : "border-line text-dim hover:border-line",
                     )}
                   >
                     {c.name} <span className="opacity-60">· {c.size}</span>
@@ -527,40 +526,40 @@ export function NftCreateFlow() {
                   value={newCollectionName}
                   onChange={(e) => setNewCollectionName(e.target.value.slice(0, 64))}
                   placeholder="New collection name"
-                  className="min-w-0 flex-1 rounded-sm border border-white/10 bg-[#12181f] px-3 py-2 text-[12px] outline-none placeholder:text-[#4b5563]"
+                  className="min-w-0 flex-1 rounded-sm bg-raised px-3 py-2 text-[14px] outline-none placeholder:text-dim"
                 />
                 <button
                   type="button"
                   onClick={() => void createCollection()}
                   disabled={creatingCollection || newCollectionName.trim() === ""}
-                  className="shrink-0 rounded-sm border border-signal/40 bg-signal/10 px-3 py-2 font-mono text-[11px] font-bold text-signal disabled:cursor-not-allowed disabled:opacity-40"
+                  className="shrink-0 bg-surface px-3 py-2 text-[14px] font-semibold text-signal disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  {creatingCollection ? "CREATING…" : "CREATE"}
+                  {creatingCollection ? "Creating…" : "Create"}
                 </button>
               </div>
               </>
               )}
             </div>
 
-            <div className="mt-4 border-t border-white/[0.08] pt-4">
+            <div className="mt-4 border-t border-line pt-4">
               <label className="flex items-center justify-between">
-                <span className="text-[12px] font-bold">List for sale</span>
+                <span className="text-[14px] font-semibold">List for sale</span>
                 <button
                   type="button"
                   onClick={() => setListForSale((v) => !v)}
                   className={cn(
                     "relative h-5 w-9 shrink-0 rounded-full transition-colors",
-                    listForSale ? "bg-signal" : "bg-white/15",
+                    listForSale ? "bg-signal" : "bg-raised",
                   )}>
                   <span
                     className={cn(
-                      "absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-[#0A0A0A] transition-transform",
+                      "absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-matte transition-transform",
                       listForSale ? "translate-x-4" : "translate-x-0",
                     )}
                   />
                 </button>
               </label>
-              <p className="mt-1 text-[11px] leading-relaxed text-[#6B6B6B]">
+              <p className="mt-1 text-[14px] leading-relaxed text-dim">
                 {listForSale
                   ? "Mints straight into a descending Dutch auction — live in the marketplace immediately."
                   : "Off: mints straight to your wallet. Turn on to set a standard and floor price and list it now."}
@@ -574,7 +573,7 @@ export function NftCreateFlow() {
                         value={startUsd}
                         onChange={(e) => setStartUsd(e.target.value.replace(/[^0-9]/g, ""))}
                         inputMode="numeric"
-                        className="w-full rounded-sm border border-white/10 bg-[#12181f] px-3 py-2.5 font-mono text-[13px] outline-none"
+                        className="w-full rounded-sm bg-raised px-3 py-2.5 text-[15px] outline-none"
                       />
                     </Field>
                     <Field label="Floor price ($)">
@@ -582,12 +581,12 @@ export function NftCreateFlow() {
                         value={floorUsd}
                         onChange={(e) => setFloorUsd(e.target.value.replace(/[^0-9]/g, ""))}
                         inputMode="numeric"
-                        className="w-full rounded-sm border border-white/10 bg-[#12181f] px-3 py-2.5 font-mono text-[13px] outline-none"
+                        className="w-full rounded-sm bg-raised px-3 py-2.5 text-[15px] outline-none"
                       />
                     </Field>
                   </div>
                   {+floorUsd >= +startUsd && (
-                    <div className="mt-1 font-mono text-[10px] text-noise">
+                    <div className="mt-1 text-[13px] text-noise">
                       Floor must be below the standard price.
                     </div>
                   )}
@@ -598,10 +597,10 @@ export function NftCreateFlow() {
                           key={d}
                           onClick={() => setDuration(d)}
                           className={cn(
-                            "rounded-sm border px-3 py-1.5 font-mono text-[11px]",
+                            "rounded-sm border px-3 py-1.5 text-[14px]",
                             duration === d
                               ? "border-signal text-signal"
-                              : "border-white/10 text-[#9aa4af]",
+                              : "border-line text-soft",
                           )}>
                           {d}
                         </button>
@@ -615,9 +614,9 @@ export function NftCreateFlow() {
         )}
 
         {step === 1 && kind === "genesis" && (
-          <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-5">
-            <div className="text-[13px] font-bold">Configure genesis</div>
-            <p className="mt-1 text-[11px] text-[#6B6B6B]">
+          <div className="bg-surface p-5">
+            <div className="text-[15px] font-semibold">Configure genesis</div>
+            <p className="mt-1 text-[14px] text-dim">
               Each NFT earns its share of every fee your token collects, split
               pro-rata.
             </p>
@@ -626,7 +625,7 @@ export function NftCreateFlow() {
                 <select
                   value={tokenHandle}
                   onChange={(e) => setTokenHandle(e.target.value)}
-                  className="w-full rounded-sm border border-white/10 bg-[#12181f] px-3 py-2.5 text-[13px] outline-none">
+                  className="w-full rounded-sm bg-raised px-3 py-2.5 text-[15px] outline-none">
                   <option value="">Select a token…</option>
                   {myTokens.map((c) => (
                     <option key={c.handle} value={c.handle}>
@@ -635,7 +634,7 @@ export function NftCreateFlow() {
                   ))}
                 </select>
               ) : (
-                <p className="text-[11px] text-noise">
+                <p className="text-[14px] text-noise">
                   You haven&apos;t launched a token yet — launch one, then issue its genesis shares.
                 </p>
               )}
@@ -645,9 +644,9 @@ export function NftCreateFlow() {
                 value={genesisImage}
                 onChange={(e) => setGenesisImage(e.target.value.slice(0, 200))}
                 placeholder="https://…/token.png"
-                className="w-full rounded-sm border border-white/10 bg-[#12181f] px-3 py-2.5 font-mono text-[12px] outline-none placeholder:text-[#4b5563]"
+                className="w-full rounded-sm bg-raised px-3 py-2.5 text-[14px] outline-none placeholder:text-dim"
               />
-              <p className="mt-1 text-[11px] leading-relaxed text-[#6B6B6B]">
+              <p className="mt-1 text-[14px] leading-relaxed text-dim">
                 Puts your token&apos;s artwork on the NFT and tints the card to match. Leave it
                 empty to keep the standard fee-share colours.
               </p>
@@ -658,7 +657,7 @@ export function NftCreateFlow() {
                 <img
                   src={genesisImage}
                   alt="token artwork preview"
-                  className="h-24 w-24 rounded-md border border-white/10 object-cover"
+                  className="h-24 w-24 rounded-md border border-line object-cover"
                 />
               </div>
             )}
@@ -670,7 +669,7 @@ export function NftCreateFlow() {
                     setSharePct(e.target.value.replace(/[^0-9.]/g, ""))
                   }
                   inputMode="decimal"
-                  className="w-full rounded-sm border border-white/10 bg-[#12181f] px-3 py-2.5 font-mono text-[13px] outline-none"
+                  className="w-full rounded-sm bg-raised px-3 py-2.5 text-[15px] outline-none"
                 />
               </Field>
               <Field label="Supply">
@@ -680,7 +679,7 @@ export function NftCreateFlow() {
                     setSupply(e.target.value.replace(/[^0-9]/g, ""))
                   }
                   inputMode="numeric"
-                  className="w-full rounded-sm border border-white/10 bg-[#12181f] px-3 py-2.5 font-mono text-[13px] outline-none"
+                  className="w-full rounded-sm bg-raised px-3 py-2.5 text-[15px] outline-none"
                 />
               </Field>
             </div>
@@ -701,7 +700,7 @@ export function NftCreateFlow() {
                 meaning what it says, and only the arithmetic reveals it. */}
             <div className="mt-3">
               {+sharePct * +supply > 100 ? (
-                <Notice tone="caution" title="EACH NFT WOULD EARN LESS THAN ITS STATED SHARE">
+                <Notice tone="caution" title="Each NFT would earn less than its stated share">
                   Fees divide across the total allocation, so at{" "}
                   {(+sharePct * +supply || 0).toFixed(1)}% each holder would receive roughly{" "}
                   {((+sharePct / (+sharePct * +supply || 1)) * 100).toFixed(2)}% of the stream, not{" "}
@@ -710,7 +709,7 @@ export function NftCreateFlow() {
                   it. Reduce the share or the supply until the total is 100% or less.
                 </Notice>
               ) : (
-                <Notice tone="info" title="HOW THE FEE SHARE WORKS">
+                <Notice tone="info" title="How the fee share works">
                   Every trade on @{tokenHandle || "your token"} deposits fees into a pool. Holders
                   accrue continuously and claim whenever they like — a genesis NFT sold on
                   secondary carries the earning right with it, and only fees deposited after a
@@ -722,9 +721,9 @@ export function NftCreateFlow() {
         )}
 
         {step === 1 && kind === "auction" && (
-          <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-5">
-            <div className="text-[13px] font-bold">Configure auction</div>
-            <p className="mt-1 text-[11px] text-[#6B6B6B]">
+          <div className="bg-surface p-5">
+            <div className="text-[15px] font-semibold">Configure auction</div>
+            <p className="mt-1 text-[14px] text-dim">
               The price descends from start to floor over the duration. First
               buyer wins.
             </p>
@@ -733,7 +732,7 @@ export function NftCreateFlow() {
                 <select
                   value={assetId}
                   onChange={(e) => setAssetId(e.target.value)}
-                  className="w-full rounded-sm border border-white/10 bg-[#12181f] px-3 py-2.5 text-[13px] outline-none">
+                  className="w-full rounded-sm bg-raised px-3 py-2.5 text-[15px] outline-none">
                   <option value="">Select an asset…</option>
                   {ownedAssets.map((a) => (
                     <option key={a.asset} value={a.asset}>
@@ -742,7 +741,7 @@ export function NftCreateFlow() {
                   ))}
                 </select>
               ) : (
-                <p className="text-[11px] text-noise">
+                <p className="text-[14px] text-noise">
                   You don&apos;t own any listable NFTs yet.
                 </p>
               )}
@@ -755,7 +754,7 @@ export function NftCreateFlow() {
                     setStartUsd(e.target.value.replace(/[^0-9]/g, ""))
                   }
                   inputMode="numeric"
-                  className="w-full rounded-sm border border-white/10 bg-[#12181f] px-3 py-2.5 font-mono text-[13px] outline-none"
+                  className="w-full rounded-sm bg-raised px-3 py-2.5 text-[15px] outline-none"
                 />
               </Field>
               <Field label="Floor price ($)">
@@ -765,12 +764,12 @@ export function NftCreateFlow() {
                     setFloorUsd(e.target.value.replace(/[^0-9]/g, ""))
                   }
                   inputMode="numeric"
-                  className="w-full rounded-sm border border-white/10 bg-[#12181f] px-3 py-2.5 font-mono text-[13px] outline-none"
+                  className="w-full rounded-sm bg-raised px-3 py-2.5 text-[15px] outline-none"
                 />
               </Field>
             </div>
             {+floorUsd >= +startUsd && (
-              <div className="mt-1 font-mono text-[10px] text-noise">
+              <div className="mt-1 text-[13px] text-noise">
                 Floor must be below the start price.
               </div>
             )}
@@ -781,10 +780,10 @@ export function NftCreateFlow() {
                     key={d}
                     onClick={() => setDuration(d)}
                     className={cn(
-                      "rounded-sm border px-3 py-1.5 font-mono text-[11px]",
+                      "rounded-sm border px-3 py-1.5 text-[14px]",
                       duration === d
                         ? "border-signal text-signal"
-                        : "border-white/10 text-[#9aa4af]",
+                        : "border-line text-soft",
                     )}>
                     {d}
                   </button>
@@ -796,13 +795,13 @@ export function NftCreateFlow() {
 
         {/* 3 — review */}
         {step === 2 && (
-          <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-5">
-            <div className="text-[13px] font-bold">Review</div>
+          <div className="bg-surface p-5">
+            <div className="text-[15px] font-semibold">Review</div>
             <div className="mt-4 flex flex-col items-center gap-5 sm:flex-row sm:items-start">
               <div className="w-44 max-w-full shrink-0">
                 <NftCardFace data={previewData} />
               </div>
-              <dl className="flex w-full flex-1 flex-col gap-2.5 font-mono text-[12px]">
+              <dl className="flex w-full flex-1 flex-col gap-2.5 text-[14px]">
               {(kind === "nft"
                 ? [
                     ["Type", kindMeta.name],
@@ -840,8 +839,8 @@ export function NftCreateFlow() {
               ).map(([k, v]) => (
                 <div
                   key={k}
-                  className="flex justify-between border-b border-white/[0.06] pb-2 last:border-0">
-                  <span className="text-[#6B6B6B]">{k}</span>
+                  className="flex justify-between border-b border-line pb-2 last:border-0">
+                  <span className="text-dim">{k}</span>
                   <span>{v}</span>
                 </div>
               ))}
@@ -852,9 +851,9 @@ export function NftCreateFlow() {
 
         {/* 4 — confirm */}
         {step === 3 && (
-          <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-5">
-            <div className="text-[13px] font-bold">Confirm</div>
-            <p className="mt-1 text-[11px] text-[#6B6B6B]">
+          <div className="bg-surface p-5">
+            <div className="text-[15px] font-semibold">Confirm</div>
+            <p className="mt-1 text-[14px] text-dim">
               {kind === "genesis"
                 ? `Minting ${supply} genesis NFTs at ${sharePct}% each for @${tokenHandle}.`
                 : willList
@@ -867,7 +866,7 @@ export function NftCreateFlow() {
               <div className="w-44 max-w-full shrink-0">
                 <NftCardFace data={previewData} />
               </div>
-              <dl className="flex w-full flex-1 flex-col gap-1.5 font-mono text-[11px]">
+              <dl className="flex w-full flex-1 flex-col gap-1.5 text-[14px]">
                 {(kind === "genesis"
                   ? [
                       ["Token", `@${tokenHandle}`],
@@ -898,22 +897,22 @@ export function NftCreateFlow() {
                 ).map(([k, v]) => (
                   <div
                     key={k}
-                    className="flex justify-between border-b border-white/[0.06] pb-1.5">
-                    <span className="text-[#6B6B6B]">{k}</span>
-                    <span className="truncate pl-2 text-[#F5F4F0]">{v}</span>
+                    className="flex justify-between border-b border-line pb-1.5">
+                    <span className="text-dim">{k}</span>
+                    <span className="truncate pl-2 text-ink">{v}</span>
                   </div>
                 ))}
                 <div className="flex justify-between pt-0.5">
-                  <span className="text-[#6B6B6B]">Network fee</span>
-                  <span className="text-[#F5F4F0]">~0.002 SOL</span>
+                  <span className="text-dim">Network fee</span>
+                  <span className="text-ink">~0.002 SOL</span>
                 </div>
               </dl>
             </div>
 
             {/* auction price decay preview */}
             {willList && (
-              <div className="mt-4 rounded-sm border border-white/[0.06] bg-[#12181f] p-3">
-                <div className="flex justify-between font-mono text-[9px] text-[#6B6B6B]">
+              <div className="mt-4 rounded-sm bg-raised p-3">
+                <div className="flex justify-between text-[13px] text-dim">
                   <span>${(+startUsd).toLocaleString()} now</span>
                   <span>
                     ${(+floorUsd).toLocaleString()} at {duration}
@@ -951,14 +950,14 @@ export function NftCreateFlow() {
                     />
                   </svg>
                 </div>
-                <div className="font-mono text-[9px] text-[#4b5563]">
+                <div className="text-[13px] text-dim">
                   price descends linearly · first buyer wins
                 </div>
               </div>
             )}
 
             {/* what happens */}
-            <div className="mt-4 rounded-sm border border-white/[0.06] bg-[#12181f] p-3 text-[11px] leading-relaxed text-[#6B6B6B]">
+            <div className="mt-4 rounded-sm bg-raised p-3 text-[14px] leading-relaxed text-dim">
               {kind === "genesis"
                 ? `On confirm, a Metaplex Core genesis NFT mints to your wallet at ${sharePct}% and a fee-share pool opens for @${tokenHandle}. Holders accrue their share of every trade fee and claim any time. (Batch minting of ${supply} comes later.)`
                 : willList
@@ -1002,7 +1001,7 @@ export function NftCreateFlow() {
                 {tx === "confirmed" && (
                   <Link
                     href="/nft"
-                    className="mt-3 flex items-center justify-center gap-1.5 rounded-sm border border-signal/40 py-2.5 font-mono text-[11px] font-bold text-signal">
+                    className="mt-3 flex items-center justify-center gap-1.5 rounded-full py-2.5 text-[14px] font-semibold bg-raised text-ink hover:bg-line">
                     <Check className="h-3.5 w-3.5" /> View in NFTs
                   </Link>
                 )}
@@ -1016,7 +1015,7 @@ export function NftCreateFlow() {
                 {customArtwork && uriIsPermanent && (
                   <ConfirmGate
                     className="mt-4"
-                    title="ARTWORK CANNOT BE CHANGED AFTER LISTING"
+                    title="Artwork cannot be changed after listing"
                     consequence={
                       <>
                         This asset will point at <span className="break-all">{customArtwork}</span>{" "}
@@ -1033,8 +1032,8 @@ export function NftCreateFlow() {
                 <button
                   onClick={mint}
                   disabled={customArtwork !== null && uriIsPermanent && !artworkGate.acknowledged}
-                  className="mt-4 w-full rounded-sm bg-signal py-3 font-mono text-[13px] font-bold text-[#0A0A0A] disabled:cursor-not-allowed disabled:opacity-40">
-                  {kind === "genesis" ? "MINT GENESIS" : willList ? "START AUCTION" : "MINT NFT"}
+                  className="mt-4 w-full rounded-full bg-signal py-3 text-[15px] font-semibold text-matte disabled:cursor-not-allowed disabled:opacity-40">
+                  {kind === "genesis" ? "Mint genesis" : willList ? "Start auction" : "Mint NFT"}
                 </button>
               </>
             )}
@@ -1049,15 +1048,15 @@ export function NftCreateFlow() {
             {step > 0 && (
               <button
                 onClick={() => setStep((s) => s - 1)}
-                className="rounded-sm border border-white/15 px-4 py-3 font-mono text-[12px] font-bold text-[#F5F4F0]">
+                className="rounded-full px-4 py-3 text-[14px] font-semibold text-ink bg-raised hover:bg-line">
                 Back
               </button>
             )}
             <button
               onClick={() => setStep((s) => Math.min(3, s + 1))}
               disabled={!canContinue}
-              className="flex-1 rounded-sm bg-signal py-3 font-mono text-[12px] font-bold text-[#0A0A0A] disabled:opacity-40">
-              CONTINUE
+              className="flex-1 rounded-full bg-signal py-3 text-[14px] font-semibold text-matte disabled:opacity-40">
+              Continue
             </button>
           </div>
         </div>
@@ -1073,15 +1072,12 @@ export function NftCreateFlow() {
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <div className="pointer-events-none fixed inset-0 -z-10 opacity-80 [mask-image:radial-gradient(ellipse_at_center,#000_25%,transparent_85%)]">
-        <PageBackground />
-      </div>
       <div className="relative mx-auto flex min-h-screen max-w-lg flex-col px-5 py-6">
         <div className="flex items-center gap-2">
-          <Link href="/nft" className="text-[#6B6B6B] hover:text-[#F5F4F0]">
+          <Link href="/nft" className="text-dim hover:text-ink">
             <ArrowLeft className="h-4 w-4" />
           </Link>
-          <span className="text-[15px] font-bold">Create an NFT</span>
+          <span className="text-[18px] font-semibold">Create an NFT</span>
         </div>
         {/* top-aligned to match the token launch wizard; steps hold a min-height
             so a short step (Review) doesn't shrink sharply vs the others */}
@@ -1100,7 +1096,7 @@ function Field({
 }) {
   return (
     <div className="mt-4">
-      <label className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#6B6B6B]">
+      <label className="text-[13px] text-dim">
         {label}
       </label>
       <div className="mt-1.5">{children}</div>

@@ -21,7 +21,7 @@ import type { AppNotification } from "@/components/notifications/notifications-p
 /** Icon per notification type, so a sale reads differently from a return. */
 function TypeIcon({ type }: { type: AppNotification["type"] }) {
   if (type === "graduation") return <Gavel className="h-3.5 w-3.5 text-signal" />;
-  return <Undo2 className="h-3.5 w-3.5 text-[#6B6B6B]" />;
+  return <Undo2 className="h-3.5 w-3.5 text-dim" />;
 }
 
 export function NotificationsDrawer({
@@ -57,20 +57,20 @@ export function NotificationsDrawer({
   return createPortal(
     <div className="fixed inset-0 z-[110] flex bg-black/70 backdrop-blur-sm" onClick={onClose}>
       <div
-        className="ml-auto flex h-full w-full max-w-sm flex-col border-l border-white/10 bg-[#0b1017] shadow-2xl [animation:af-slide-in_.3s_ease-out]"
+        className="ml-auto flex h-full w-full max-w-sm flex-col bg-surface shadow-2xl [animation:af-slide-in_.3s_ease-out]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2 border-b border-white/[0.08] px-5 py-4">
-          <span className="text-[13px] font-bold">Notifications</span>
+        <div className="flex items-center gap-2 border-b border-line px-5 py-4">
+          <span className="text-[15px] font-semibold">Alerts</span>
           {unread > 0 && (
-            <span className="rounded-full bg-signal px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#0A0A0A]">
+            <span className="rounded-full bg-signal px-1.5 py-0.5 text-[13px] font-semibold text-matte">
               {unread}
             </span>
           )}
           <button
             onClick={onClose}
             aria-label="Close"
-            className="ml-auto rounded-md p-1 text-[#6B6B6B] transition-colors hover:bg-white/10 hover:text-[#F5F4F0]"
+            className="ml-auto rounded-md p-1 text-dim transition-colors hover:bg-raised hover:text-ink"
           >
             <X className="h-4 w-4" />
           </button>
@@ -78,11 +78,11 @@ export function NotificationsDrawer({
 
         {items.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-1 px-8 text-center">
-            <span className="font-mono text-[11px] text-[#6B6B6B]">
+            <span className="text-[14px] text-dim">
               {loading ? "Checking…" : "Nothing yet"}
             </span>
-            <p className="font-mono text-[10px] leading-relaxed text-[#4b5563]">
-              Sales and returns on your 1-of-1 listings show up here.
+            <p className="text-[13px] leading-relaxed text-dim">
+              When something of yours needs attention, it shows up here.
             </p>
           </div>
         ) : (
@@ -92,7 +92,7 @@ export function NotificationsDrawer({
                 <div
                   key={n.id}
                   className={cn(
-                    "group flex gap-3 border-b border-white/[0.06] px-5 py-4 transition-colors",
+                    "group flex gap-3 border-b border-line px-5 py-4 transition-colors",
                     !n.read && "bg-signal/[0.03]",
                   )}
                 >
@@ -102,20 +102,20 @@ export function NotificationsDrawer({
                   <div className="min-w-0 flex-1">
                     <div
                       className={cn(
-                        "text-[12.5px] leading-relaxed",
-                        n.read ? "text-[#9aa4af]" : "text-[#F5F4F0]",
+                        "text-[14px] leading-relaxed",
+                        n.read ? "text-soft" : "text-ink",
                       )}
                     >
                       {n.text}
                     </div>
-                    <div className="mt-1 font-mono text-[10px] text-[#6B6B6B]">{n.time}</div>
+                    <div className="mt-1 text-[13px] text-dim">{n.time}</div>
                     {n.href && (
                       <Link
                         href={n.href}
                         onClick={onClose}
-                        className="mt-1.5 inline-block font-mono text-[10px] font-bold text-signal hover:underline"
+                        className="mt-1.5 inline-block text-[13px] font-semibold text-signal hover:underline"
                       >
-                        {n.action ?? "Open"} →
+                        {n.action ?? "Open"}
                       </Link>
                     )}
                   </div>
@@ -131,7 +131,7 @@ export function NotificationsDrawer({
                       "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors",
                       n.read
                         ? "border-signal/40 bg-signal/10 text-signal"
-                        : "border-white/15 text-transparent hover:border-white/40 hover:text-[#6B6B6B]",
+                        : "border-line text-transparent hover:border-line hover:text-dim",
                     )}
                   >
                     <Check className="h-3 w-3" />
@@ -143,7 +143,7 @@ export function NotificationsDrawer({
             <button
               onClick={onMarkAllRead}
               disabled={unread === 0}
-              className="flex items-center justify-center gap-1.5 border-t border-white/[0.08] py-3.5 font-mono text-[11px] text-signal transition-colors hover:bg-white/[0.03] disabled:text-[#4b5563] disabled:hover:bg-transparent"
+              className="flex items-center justify-center gap-1.5 border-t border-line py-3.5 text-[14px] text-signal transition-colors hover:bg-raised disabled:text-dim disabled:hover:bg-transparent"
             >
               <CheckCheck className="h-3.5 w-3.5" />
               {unread === 0 ? "All read" : `Mark all ${unread} read`}

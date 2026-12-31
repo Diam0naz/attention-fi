@@ -10,7 +10,7 @@ import { NetworkActivity } from "./NetworkActivity";
 const TABS: { id: DrawerTab; label: string }[] = [
   { id: "screener", label: "Screener" },
   { id: "alerts", label: "Alerts" },
-  { id: "log", label: "Trade Log" },
+  { id: "log", label: "Trade log" },
   { id: "network", label: "Network" },
 ];
 
@@ -21,14 +21,14 @@ export function BottomDrawer() {
 
   return (
     <div className="flex h-full flex-col border-t border-edge bg-panel">
-      <div className="flex h-8 shrink-0 items-center border-b border-edge px-1">
+      <div className="flex h-10 shrink-0 items-center border-b border-edge px-1">
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             className={cn(
-              "h-6 rounded px-2 text-xs transition-colors duration-150",
-              t.id === tab ? "bg-tacc-muted text-tacc" : "text-mid hover:bg-hover hover:text-hi",
+              "h-7 rounded-full px-3 text-[14px] transition-colors duration-150",
+              t.id === tab ? "bg-hi text-canvas" : "text-mid hover:bg-hover hover:text-hi",
             )}
             onClick={() => setTab(t.id)}
           >
@@ -39,7 +39,7 @@ export function BottomDrawer() {
         <button
           type="button"
           title="Collapse drawer"
-          className="flex h-6 w-6 items-center justify-center rounded text-mid transition-colors duration-150 hover:bg-hover hover:text-hi"
+          className="flex h-7 w-7 items-center justify-center rounded text-mid transition-colors duration-150 hover:bg-hover hover:text-hi"
           onClick={toggle}
         >
           <svg width="10" height="10" viewBox="0 0 10 10">

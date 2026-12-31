@@ -15,7 +15,11 @@ import {
   type LineData,
   type UTCTimestamp,
 } from "lightweight-charts";
-import { Minus, Plus, Maximize2 } from "lucide-react";
+import { Maximize2, Minus, Plus } from "lucide-react";
+import { Choice } from "@/components/ui/choice";
+import { shareOverTime } from "@/lib/mindshare-history";
+import { usd } from "@/lib/format";
+import { useMindshareHistory } from "@/lib/use-mindshare-history";
 import { cn } from "@/lib/utils";
 import { getChartSeries, type Candle, type Volume } from "@/lib/mock-data";
 import { solUsd } from "@/lib/solana/sol-usd";
@@ -34,10 +38,16 @@ interface ApiCandle {
   volume: number;
 }
 
+const INK = "#f5f5f2";
+const LOSS = "#ff5470";
+const SIGNAL = "#00ff85";
+const DIM = "#a3a39f";
+const VOLUME = "#2a2a2a";
+
 /** Convert real SOL-priced OHLCV candles to the market-cap-USD chart series. */
 function toSeries(rows: ApiCandle[]): { candles: Candle[]; volumes: Volume[] } {
-  const usd = solUsd();
-  const k = TOTAL_SUPPLY_WHOLE * usd;
+  const rate = solUsd();
+  const k = TOTAL_SUPPLY_WHOLE * rate;
   const candles = rows.map((c) => ({
     time: c.time,
     open: c.open * k,
@@ -45,31 +55,24 @@ function toSeries(rows: ApiCandle[]): { candles: Candle[]; volumes: Volume[] } {
     low: c.low * k,
     close: c.close * k,
   }));
-  const volumes = rows.map((c) => ({
-    time: c.time,
-    value: c.volume * usd,
-    color: c.close >= c.open ? "rgba(0,255,133,0.5)" : "rgba(255,59,92,0.5)",
-  }));
+  const volumes = rows.map((c) => ({ time: c.time, value: c.volume * rate, color: VOLUME }));
   return { candles, volumes };
 }
 
 const TIMEFRAMES = [
-  { label: "1m", sec: 60 },
-  { label: "5m", sec: 300 },
-  { label: "15m", sec: 900 },
-  { label: "1H", sec: 3600 },
-  { label: "4H", sec: 14_400 },
-  { label: "1D", sec: 86_400 },
-];
+  { value: "60", label: "1m" },
+  { value: "300", label: "5m" },
+  { value: "900", label: "15m" },
+  { value: "3600", label: "1h" },
+  { value: "14400", label: "4h" },
+  { value: "86400", label: "1d" },
+] as const;
+type Timeframe = (typeof TIMEFRAMES)[number]["value"];
 
-const SIGNAL = "#00ff85";
-const NOISE = "#ff3b5c";
-
-function usd(n: number): string {
-  if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(2)}M`;
-  if (n >= 1_000) return `$${(n / 1_000).toFixed(2)}K`;
-  return `$${n.toFixed(0)}`;
-}
+const KINDS = [
+  { value: "candles", label: "Candles" },
+  { value: "line", label: "Line" },
+] as const;
 
 /** Simple moving average; leading values are null until the period fills. */
 function sma(values: number[], period: number): (number | null)[] {
@@ -83,15 +86,16 @@ function sma(values: number[], period: number): (number | null)[] {
   return out;
 }
 
-interface Legend {
-  o: number;
-  h: number;
-  l: number;
-  c: number;
-  v: number;
+interface Readout extends Candle {
+  volume: number;
+  share: number | null;
 }
 
-/** Trading chart with exchange basics: timeframes, candle/line, MA, volume, zoom. */
+/**
+ * Price with attention underneath, on one time axis. Green belongs to
+ * attention, so candles are white when they close up and red when they close
+ * down.
+ */
 export function PriceChart({
   handle,
   marketCap,
@@ -104,93 +108,107 @@ export function PriceChart({
   const ref = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
 
-  const [tfSec, setTfSec] = useState(3600);
+  const [tf, setTf] = useState<Timeframe>("3600");
+  const tfSec = Number(tf);
   const [type, setType] = useState<"candles" | "line">("candles");
-  const [showMA, setShowMA] = useState(true);
-  const [showVol, setShowVol] = useState(true);
-  const [legend, setLegend] = useState<Legend | null>(null);
-  // Real OHLCV from the price-history store, once loaded. Null → use synthetic.
-  const [real, setReal] = useState<{ candles: Candle[]; volumes: Volume[] } | null>(null);
-
-  const synthetic = useMemo(
-    () => getChartSeries(handle, marketCap, tfSec),
-    [handle, marketCap, tfSec],
+  const [show, setShow] = useState({ attention: true, volume: true, averages: false });
+  const [readout, setReadout] = useState<Readout | null>(null);
+  // What the price-history store answered, and for which token and timeframe,
+  // so switching never draws one token's candles under another's name.
+  const [loaded, setLoaded] = useState<{ key: string; series: { candles: Candle[]; volumes: Volume[] } | null } | null>(
+    null,
   );
+  const key = `${mint ?? ""}:${tfSec}`;
 
-  // Pull real history for this mint + timeframe; fall back to synthetic when the
-  // store has nothing yet (fewer than 2 candles) or the token isn't on-chain.
   useEffect(() => {
+    if (!mint) return;
     let cancelled = false;
     void (async () => {
-      if (!mint) {
-        if (!cancelled) setReal(null);
-        return;
-      }
       const now = Math.floor(Date.now() / 1000);
       const from = now - tfSec * 240;
+      let series: { candles: Candle[]; volumes: Volume[] } | null = null;
       try {
         const r = await fetch(`/api/market/candles?mint=${mint}&tf=${tfSec}&from=${from}&to=${now}`);
         const j = (r.ok ? await r.json() : { candles: [] }) as { candles?: ApiCandle[] };
-        if (cancelled) return;
-        const rows = j.candles ?? [];
-        setReal(rows.length >= 2 ? toSeries(rows) : null);
+        if ((j.candles ?? []).length >= 2) series = toSeries(j.candles!);
       } catch {
-        if (!cancelled) setReal(null);
+        // Left null: the panel below says there is no history to draw.
       }
+      if (!cancelled) setLoaded({ key: `${mint}:${tfSec}`, series });
     })();
     return () => {
       cancelled = true;
     };
   }, [mint, tfSec]);
 
-  const { candles, volumes } = real ?? synthetic;
+  // An account with no token has nothing to chart, so it gets an example,
+  // labelled as one. A real token never does: invented candles under a live
+  // price would be read as its history.
+  const example = useMemo(
+    () => (mint ? null : getChartSeries(handle, marketCap, tfSec)),
+    [mint, handle, marketCap, tfSec],
+  );
+  const settled = loaded?.key === key;
+  const series = mint ? (settled ? loaded.series : null) : example;
+
+  const { data: history } = useMindshareHistory();
+  const attention = useMemo(() => shareOverTime(history, handle), [history, handle]);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || !series) return;
+    const { candles, volumes } = series;
 
     const chart = createChart(el, {
       autoSize: true,
       layout: {
-        background: { type: ColorType.Solid, color: "#000000" },
-        textColor: "#6B6B6B",
-        fontFamily: "var(--font-geist-mono), ui-monospace, monospace",
-        fontSize: 11,
+        background: { type: ColorType.Solid, color: "transparent" },
+        textColor: DIM,
+        // Canvas text can't use a CSS variable, so pass the resolved family.
+        fontFamily: getComputedStyle(el).fontFamily,
+        fontSize: 13,
         attributionLogo: false,
+        panes: { separatorColor: "#0a0a0a", enableResize: false },
       },
-      grid: {
-        vertLines: { color: "rgba(255,255,255,0.04)" },
-        horzLines: { color: "rgba(255,255,255,0.04)" },
-      },
-      rightPriceScale: { borderColor: "rgba(255,255,255,0.08)" },
-      timeScale: {
-        borderColor: "rgba(255,255,255,0.08)",
-        timeVisible: true,
-        secondsVisible: false,
-      },
+      grid: { vertLines: { visible: false }, horzLines: { color: "#1f1f1f" } },
+      rightPriceScale: { borderVisible: false },
+      timeScale: { borderVisible: false, timeVisible: tfSec < 86_400, secondsVisible: false },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: "rgba(0,255,133,0.35)", labelBackgroundColor: SIGNAL },
-        horzLine: { color: "rgba(0,255,133,0.35)", labelBackgroundColor: SIGNAL },
+        vertLine: { color: DIM, labelBackgroundColor: "#303030" },
+        horzLine: { color: DIM, labelBackgroundColor: "#303030" },
       },
-      // Don't hijack the wheel — the page scrolls normally over the chart and
-      // zoom is driven by the toolbar buttons / pinch instead.
+      // The page keeps scrolling when the pointer is over the chart; zoom is the
+      // buttons or a pinch.
       handleScale: { mouseWheel: false, axisPressedMouseMove: true, pinch: true },
       handleScroll: { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
     });
     chartRef.current = chart;
 
     const times = candles.map((c) => c.time as UTCTimestamp);
-    const closes = candles.map((c) => c.close);
+    // Set per series, not for the whole chart: the attention pane is in percent.
+    const dollars = { type: "custom" as const, formatter: (v: number) => usd(v), minMove: 0.01 };
+
+    if (show.volume) {
+      const vol = chart.addSeries(HistogramSeries, {
+        priceScaleId: "",
+        color: VOLUME,
+        priceLineVisible: false,
+        lastValueVisible: false,
+      });
+      vol.priceScale().applyOptions({ scaleMargins: { top: 0.84, bottom: 0 } });
+      vol.setData(volumes.map((v): HistogramData => ({ time: v.time as UTCTimestamp, value: v.value })));
+    }
 
     if (type === "candles") {
       const s = chart.addSeries(CandlestickSeries, {
-        upColor: SIGNAL,
-        downColor: NOISE,
-        wickUpColor: SIGNAL,
-        wickDownColor: NOISE,
+        upColor: INK,
+        downColor: LOSS,
+        wickUpColor: INK,
+        wickDownColor: LOSS,
         borderVisible: false,
-        priceFormat: { type: "price", precision: 0, minMove: 1 },
+        priceLineColor: DIM,
+        priceFormat: dollars,
       });
       s.setData(
         candles.map(
@@ -204,63 +222,70 @@ export function PriceChart({
         ),
       );
     } else {
-      const s = chart.addSeries(AreaSeries, {
-        lineColor: SIGNAL,
-        topColor: "rgba(0,255,133,0.28)",
-        bottomColor: "rgba(0,255,133,0)",
-        lineWidth: 2,
-        priceFormat: { type: "price", precision: 0, minMove: 1 },
-      });
+      const s = chart.addSeries(LineSeries, { color: INK, lineWidth: 2, priceLineColor: DIM, priceFormat: dollars });
       s.setData(candles.map((c): LineData => ({ time: c.time as UTCTimestamp, value: c.close })));
     }
 
-    if (showMA) {
-      for (const spec of [
-        { period: 7, color: "#5b8fff" },
-        { period: 25, color: "#f5b300" },
-      ]) {
+    if (show.averages) {
+      const closes = candles.map((c) => c.close);
+      for (const [period, color] of [
+        [7, "#cfcfca"],
+        [25, "#7c7c78"],
+      ] as const) {
         const line = chart.addSeries(LineSeries, {
-          color: spec.color,
+          color,
           lineWidth: 1,
+          priceFormat: dollars,
           priceLineVisible: false,
           lastValueVisible: false,
           crosshairMarkerVisible: false,
         });
-        const vals = sma(closes, spec.period);
-        const data: LineData[] = [];
-        for (let i = 0; i < vals.length; i++) {
-          const v = vals[i];
-          if (v != null) data.push({ time: times[i]!, value: v });
-        }
-        line.setData(data);
+        line.setData(
+          sma(closes, period).flatMap((v, i): LineData[] => (v === null ? [] : [{ time: times[i]!, value: v }])),
+        );
       }
     }
 
-    if (showVol) {
-      const volSeries = chart.addSeries(HistogramSeries, {
-        priceFormat: { type: "volume" },
-        priceScaleId: "",
-      });
-      volSeries.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
-      volSeries.setData(
-        volumes.map((v): HistogramData => ({ time: v.time as UTCTimestamp, value: v.value, color: v.color })),
+    if (show.attention && attention) {
+      const area = chart.addSeries(
+        AreaSeries,
+        {
+          lineColor: SIGNAL,
+          topColor: SIGNAL,
+          bottomColor: SIGNAL,
+          lineWidth: 1,
+          priceLineVisible: false,
+          priceFormat: { type: "custom", formatter: (v: number) => `${v.toFixed(2)}%`, minMove: 0.01 },
+          // From zero, so the height of the green is the size of the share.
+          autoscaleInfoProvider: (original: () => { priceRange: { minValue: number; maxValue: number } | null } | null) => {
+            const info = original();
+            return info?.priceRange
+              ? { ...info, priceRange: { minValue: 0, maxValue: info.priceRange.maxValue * 1.1 } }
+              : info;
+          },
+        },
+        1,
       );
+      area.setData(
+        times.flatMap((time): LineData[] => {
+          const v = attention(time as number);
+          return v === null ? [] : [{ time, value: v }];
+        }),
+      );
+      area.priceScale().applyOptions({ scaleMargins: { top: 0.1, bottom: 0 } });
+      const [price, share] = chart.panes();
+      price?.setStretchFactor(3);
+      share?.setStretchFactor(1);
     }
 
-    // OHLC readout follows the crosshair, defaulting to the latest candle.
-    const last = candles[candles.length - 1];
-    const lastVol = volumes[volumes.length - 1];
-    const resetLegend = () => {
-      if (last && lastVol) setLegend({ o: last.open, h: last.high, l: last.low, c: last.close, v: lastVol.value });
-    };
-    resetLegend();
-
-    chart.subscribeCrosshairMove((param) => {
-      if (!param.time) return resetLegend();
-      const i = times.indexOf(param.time as UTCTimestamp);
+    const read = (i: number) => {
       const c = candles[i];
-      const v = volumes[i];
-      if (c && v) setLegend({ o: c.open, h: c.high, l: c.low, c: c.close, v: v.value });
+      if (c) setReadout({ ...c, volume: volumes[i]?.value ?? 0, share: attention?.(c.time) ?? null });
+    };
+    read(candles.length - 1);
+    chart.subscribeCrosshairMove((param) => {
+      const i = param.time ? times.indexOf(param.time as UTCTimestamp) : -1;
+      read(i < 0 ? candles.length - 1 : i);
     });
 
     chart.timeScale().fitContent();
@@ -268,7 +293,7 @@ export function PriceChart({
       chart.remove();
       chartRef.current = null;
     };
-  }, [candles, volumes, type, showMA, showVol]);
+  }, [series, attention, type, show, tfSec]);
 
   function zoom(factor: number) {
     const ts = chartRef.current?.timeScale();
@@ -277,117 +302,99 @@ export function PriceChart({
     ts.applyOptions({ barSpacing: Math.min(60, Math.max(1.5, current * factor)) });
   }
 
-  const up = legend ? legend.c >= legend.o : true;
-
   return (
     <div>
-      {/* toolbar */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.06] bg-[#0b1017] px-2.5 py-2">
-        <div className="flex overflow-hidden rounded-sm border border-white/10">
-          {TIMEFRAMES.map((t) => (
-            <button
-              key={t.label}
-              onClick={() => setTfSec(t.sec)}
-              className={cn(
-                "px-2 py-1 font-mono text-[10px] font-bold transition-colors",
-                tfSec === t.sec ? "bg-signal text-[#0A0A0A]" : "text-[#6B6B6B] hover:text-[#F5F4F0]",
-              )}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex overflow-hidden rounded-sm border border-white/10">
-          {(["candles", "line"] as const).map((v) => (
-            <button
-              key={v}
-              onClick={() => setType(v)}
-              className={cn(
-                "px-2 py-1 font-mono text-[10px] font-bold uppercase transition-colors",
-                type === v ? "bg-white/10 text-[#F5F4F0]" : "text-[#6B6B6B] hover:text-[#F5F4F0]",
-              )}
-            >
-              {v}
-            </button>
-          ))}
-        </div>
-
-        <button
-          onClick={() => setShowMA((s) => !s)}
-          className={cn(
-            "rounded-sm border px-2 py-1 font-mono text-[10px] font-bold transition-colors",
-            showMA ? "border-pulse/50 text-pulse" : "border-white/10 text-[#6B6B6B]",
-          )}
-        >
-          MA
-        </button>
-        <button
-          onClick={() => setShowVol((s) => !s)}
-          className={cn(
-            "rounded-sm border px-2 py-1 font-mono text-[10px] font-bold transition-colors",
-            showVol ? "border-signal/50 text-signal" : "border-white/10 text-[#6B6B6B]",
-          )}
-        >
-          VOL
-        </button>
-
-        <div className="ml-auto flex items-center gap-1">
-          <IconBtn onClick={() => zoom(1 / 1.3)} label="Zoom out">
-            <Minus className="h-3 w-3" />
-          </IconBtn>
-          <IconBtn onClick={() => zoom(1.3)} label="Zoom in">
-            <Plus className="h-3 w-3" />
-          </IconBtn>
-          <IconBtn onClick={() => chartRef.current?.timeScale().fitContent()} label="Fit">
-            <Maximize2 className="h-3 w-3" />
-          </IconBtn>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+        <Choice label="Candle length" options={TIMEFRAMES} value={tf} onChange={setTf} className="-ml-1 [&_button]:px-3" />
+        <Choice label="Chart type" options={KINDS} value={type} onChange={setType} className="[&_button]:px-3" />
+        <div className="flex flex-wrap gap-4 text-[15px]">
+          <Toggle on={show.attention} onClick={() => setShow((s) => ({ ...s, attention: !s.attention }))}>
+            Attention
+          </Toggle>
+          <Toggle on={show.volume} onClick={() => setShow((s) => ({ ...s, volume: !s.volume }))}>
+            Volume
+          </Toggle>
+          <Toggle on={show.averages} onClick={() => setShow((s) => ({ ...s, averages: !s.averages }))}>
+            Averages
+          </Toggle>
         </div>
       </div>
 
-      {/* OHLC readout */}
-      <div className="flex flex-wrap gap-x-3 gap-y-1 bg-black px-3 pt-2 font-mono text-[10px]">
-        <span className="text-[#6B6B6B]">
-          @{handle} · {TIMEFRAMES.find((t) => t.sec === tfSec)?.label}
-        </span>
-        {legend && (
-          <>
-            {(
-              [
-                ["O", legend.o],
-                ["H", legend.h],
-                ["L", legend.l],
-                ["C", legend.c],
-              ] as const
-            ).map(([k, val]) => (
-              <span key={k} className="text-[#6B6B6B]">
-                {k} <span className={up ? "text-signal" : "text-noise"}>{usd(val)}</span>
-              </span>
-            ))}
-            <span className="text-[#6B6B6B]">
-              Vol <span className="text-[#9aa4af]">{usd(legend.v)}</span>
-            </span>
-          </>
-        )}
-        {showMA && (
-          <span className="ml-auto flex gap-2">
-            <span className="text-pulse">MA7</span>
-            <span className="text-[#f5b300]">MA25</span>
-          </span>
-        )}
-      </div>
-
-      <div ref={ref} className="h-[320px] w-full touch-pan-y sm:h-[380px]" />
+      {series ? (
+        <>
+          <div className="mt-1.5 flex items-start gap-4">
+          <div className="flex min-h-10 flex-wrap content-center items-center gap-x-4 text-[14px] text-dim">
+            {!mint && <span className="text-ink">Example prices. This account has no token yet.</span>}
+            {readout && (
+              <>
+                {(
+                  [
+                    ["Open", readout.open],
+                    ["High", readout.high],
+                    ["Low", readout.low],
+                    ["Close", readout.close],
+                    ["Volume", readout.volume],
+                  ] as const
+                ).map(([k, v]) => (
+                  <span key={k}>
+                    {k}{" "}
+                    <b className={cn("font-semibold", k === "Close" && readout.close < readout.open ? "text-noise" : "text-ink")}>
+                      {usd(v)}
+                    </b>
+                  </span>
+                ))}
+                {readout.share !== null && (
+                  <span className="text-signal">
+                    Attention <b className="font-semibold">{readout.share.toFixed(2)}%</b>
+                  </span>
+                )}
+              </>
+            )}
+          </div>
+        <div className="ml-auto flex shrink-0 gap-1">
+          <IconButton onClick={() => zoom(1 / 1.3)} label="Zoom out">
+            <Minus className="size-4" />
+          </IconButton>
+          <IconButton onClick={() => zoom(1.3)} label="Zoom in">
+            <Plus className="size-4" />
+          </IconButton>
+          <IconButton onClick={() => chartRef.current?.timeScale().fitContent()} label="Show everything">
+            <Maximize2 className="size-4" />
+          </IconButton>
+        </div>
+          </div>
+          <div ref={ref} className="mt-1 h-[360px] w-full touch-pan-y sm:h-[430px]" />
+        </>
+      ) : (
+        <div className="mt-3 grid h-[300px] place-items-center bg-surface px-5 text-center text-dim">
+          {settled ? "No price history yet. Candles appear here once people trade it." : "Reading price history…"}
+        </div>
+      )}
     </div>
   );
 }
 
-function IconBtn({ onClick, label, children }: { onClick: () => void; label: string; children: React.ReactNode }) {
+function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={cn("flex min-h-10 items-center gap-2 transition-colors", on ? "text-ink" : "text-dim hover:text-ink")}
+    >
+      <span aria-hidden className={cn("size-3.5 border-[1.5px]", on ? "border-ink bg-ink" : "border-dim")} />
+      {children}
+    </button>
+  );
+}
+
+function IconButton({ onClick, label, children }: { onClick: () => void; label: string; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
       onClick={onClick}
       aria-label={label}
-      className="rounded-sm border border-white/10 p-1 text-[#9aa4af] transition-colors hover:border-white/25 hover:text-[#F5F4F0]"
+      className="grid size-10 place-items-center rounded-full text-dim transition-colors hover:bg-raised hover:text-ink"
     >
       {children}
     </button>

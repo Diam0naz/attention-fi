@@ -36,6 +36,8 @@ import type { Candle, ChartType } from "@/lib/terminal-app/lib/types";
 import { useIndicators } from "@/lib/terminal-app/stores/indicators";
 import { useSettings } from "@/lib/terminal-app/stores/settings";
 import { useTrading } from "@/lib/terminal-app/stores/trading";
+import { shareOverTime } from "@/lib/mindshare-history";
+import { useMindshareHistory } from "@/lib/use-mindshare-history";
 
 const BACKFILL_TRIGGER_BARS = 60;
 
@@ -51,6 +53,9 @@ interface ChartPaneProps {
 }
 
 type MainSeries = ISeriesApi<SeriesType>;
+
+/** Axis labels are white text, which green would drown out. */
+const LABEL_BG = "#303030";
 
 function ts(t: number): UTCTimestamp {
   return t as UTCTimestamp;
@@ -100,7 +105,15 @@ export function ChartPane({ paneId, feed, symbol, sync, isPrimary }: ChartPanePr
   const overlayInstancesRef = useRef(overlayInstances);
   overlayInstancesRef.current = overlayInstances;
   const showVolume = useIndicators((s) => s.showVolume);
+  // Only AttentionFi markets have a share of attention behind them.
+  const onAttention = useSettings((s) => s.provider) === "attentionfi";
+  const { data: attentionHistory } = useMindshareHistory();
+  const shareAt = useMemo(
+    () => (onAttention ? shareOverTime(attentionHistory, symbol) : null),
+    [onAttention, attentionHistory, symbol],
+  );
 
+  const [empty, setEmpty] = useState(false);
   const [chartHandles, setChartHandles] = useState<{
     chart: IChartApi;
     series: MainSeries;
@@ -109,6 +122,7 @@ export function ChartPane({ paneId, feed, symbol, sync, isPrimary }: ChartPanePr
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<MainSeries | null>(null);
   const volumeRef = useRef<ISeriesApi<"Histogram"> | null>(null);
+  const attentionRef = useRef<ISeriesApi<"Area"> | null>(null);
   const overlaySeriesRef = useRef<Map<string, ISeriesApi<"Line">>>(new Map());
   const haRef = useRef<Candle[]>([]);
   const applyingRange = useRef(false);
@@ -128,7 +142,7 @@ export function ChartPane({ paneId, feed, symbol, sync, isPrimary }: ChartPanePr
         background: { type: ColorType.Solid, color: "transparent" },
         textColor: t.text,
         fontFamily: t.fontNum,
-        fontSize: 10,
+        fontSize: 12,
         attributionLogo: false,
       },
       grid: {
@@ -137,8 +151,8 @@ export function ChartPane({ paneId, feed, symbol, sync, isPrimary }: ChartPanePr
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: t.crosshair, width: 1, style: LineStyle.LargeDashed, labelBackgroundColor: t.accent },
-        horzLine: { color: t.crosshair, width: 1, style: LineStyle.LargeDashed, labelBackgroundColor: t.accent },
+        vertLine: { color: t.crosshair, width: 1, style: LineStyle.LargeDashed, labelBackgroundColor: LABEL_BG },
+        horzLine: { color: t.crosshair, width: 1, style: LineStyle.LargeDashed, labelBackgroundColor: LABEL_BG },
       },
       timeScale: {
         borderColor: t.border,
@@ -149,7 +163,7 @@ export function ChartPane({ paneId, feed, symbol, sync, isPrimary }: ChartPanePr
       },
       rightPriceScale: {
         borderColor: t.border,
-        scaleMargins: { top: 0.08, bottom: 0.2 },
+        scaleMargins: { top: 0.08, bottom: 0.28 },
       },
       localization: {
         priceFormatter: (p: number) => fmtPrice(p),
@@ -162,6 +176,7 @@ export function ChartPane({ paneId, feed, symbol, sync, isPrimary }: ChartPanePr
       chartRef.current = null;
       seriesRef.current = null;
       volumeRef.current = null;
+      attentionRef.current = null;
       overlays.clear();
       chart.remove();
     };
@@ -182,8 +197,8 @@ export function ChartPane({ paneId, feed, symbol, sync, isPrimary }: ChartPanePr
         },
         grid: { vertLines: { color: t.grid }, horzLines: { color: t.grid } },
         crosshair: {
-          vertLine: { color: t.crosshair, labelBackgroundColor: t.accent },
-          horzLine: { color: t.crosshair, labelBackgroundColor: t.accent },
+          vertLine: { color: t.crosshair, labelBackgroundColor: LABEL_BG },
+          horzLine: { color: t.crosshair, labelBackgroundColor: LABEL_BG },
         },
         timeScale: { borderColor: t.border },
         rightPriceScale: { borderColor: t.border },
@@ -226,7 +241,7 @@ export function ChartPane({ paneId, feed, symbol, sync, isPrimary }: ChartPanePr
         priceLineVisible: false,
       });
       vol.priceScale().applyOptions({
-        scaleMargins: { top: 0.8, bottom: 0 },
+        scaleMargins: { top: 0.74, bottom: 0.15 },
         visible: false,
       });
       volumeRef.current = vol;
@@ -236,6 +251,55 @@ export function ChartPane({ paneId, feed, symbol, sync, isPrimary }: ChartPanePr
       volumeRef.current = null;
     }
   }, [showVolume, feed]);
+
+  /* ----- attention strip along the bottom, on the candles' own time axis ---- */
+
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart || !shareAt) return;
+    const accent = readChartTheme().accent;
+    const area = chart.addSeries(AreaSeries, {
+      priceScaleId: "attention",
+      lineColor: accent,
+      topColor: accent,
+      bottomColor: accent,
+      lineWidth: 1,
+      lastValueVisible: false,
+      priceLineVisible: false,
+      crosshairMarkerVisible: false,
+      // From zero, so the height of the strip is the size of the share.
+      autoscaleInfoProvider: (original: () => { priceRange: { minValue: number; maxValue: number } | null } | null) => {
+        const info = original();
+        return info?.priceRange
+          ? { ...info, priceRange: { minValue: 0, maxValue: info.priceRange.maxValue } }
+          : info;
+      },
+    });
+    area.priceScale().applyOptions({ scaleMargins: { top: 0.88, bottom: 0 }, visible: false });
+    attentionRef.current = area;
+    const fill = () =>
+      area.setData(
+        feed.candles.flatMap((c): LineData[] => {
+          const v = shareAt(c.time);
+          return v === null ? [] : [{ time: ts(c.time), value: v }];
+        }),
+      );
+    fill();
+    const unsub = feed.subscribe((event) => {
+      if (event === "history") return fill();
+      const bar = feed.candles[feed.candles.length - 1];
+      const v = bar ? shareAt(bar.time) : null;
+      if (bar && v !== null) area.update({ time: ts(bar.time), value: v });
+    });
+    return () => {
+      unsub();
+      // The chart itself may already be gone when the whole pane unmounts.
+      if (attentionRef.current === area) {
+        chart.removeSeries(area);
+        attentionRef.current = null;
+      }
+    };
+  }, [shareAt, feed, theme]);
 
   /* ----- price scale mode ---------------------------------------------- */
 
@@ -268,6 +332,12 @@ export function ChartPane({ paneId, feed, symbol, sync, isPrimary }: ChartPanePr
     if (!series) return;
     haRef.current = chartType === "heikin-ashi" ? toHeikinAshi(feed.candles) : [];
     const data = sourceCandles();
+    // The axis can't mark steps smaller than this, and the default of 0.01
+    // leaves a token priced in millionths of a SOL with no marks at all.
+    const last = Math.abs(data[data.length - 1]?.close ?? 1) || 1;
+    series.applyOptions({
+      priceFormat: { type: "custom", minMove: 10 ** (Math.floor(Math.log10(last)) - 3), formatter: (p: number) => fmtPrice(p) },
+    });
     if (isOhlcType(chartType)) {
       series.setData(toCandleData(data));
     } else {
@@ -340,6 +410,7 @@ export function ChartPane({ paneId, feed, symbol, sync, isPrimary }: ChartPanePr
 
   useEffect(() => {
     const unsub = feed.subscribe((event) => {
+      setEmpty(feed.candles.length === 0);
       if (event === "history") pushHistory();
       else pushLive();
     });
@@ -541,7 +612,7 @@ export function ChartPane({ paneId, feed, symbol, sync, isPrimary }: ChartPanePr
           lineWidth: 1,
           lineStyle: LineStyle.Dashed,
           axisLabelVisible: true,
-          title: `${o.side.toUpperCase()} ${o.qty}`,
+          title: `${o.side === "buy" ? "Buy" : "Sell"} ${o.qty}`,
         }),
       );
     }
@@ -553,7 +624,7 @@ export function ChartPane({ paneId, feed, symbol, sync, isPrimary }: ChartPanePr
           lineWidth: 1,
           lineStyle: LineStyle.SparseDotted,
           axisLabelVisible: true,
-          title: `POS ${position.qty > 0 ? "+" : ""}${position.qty}`,
+          title: `Position ${position.qty > 0 ? "+" : ""}${position.qty}`,
         }),
       );
     }
@@ -574,16 +645,23 @@ export function ChartPane({ paneId, feed, symbol, sync, isPrimary }: ChartPanePr
       >
         <span className="font-semibold text-hi">{ticker}</span>
         {handle && <span className="text-low">{handle}</span>}
-        <LegendCell label="O" cell="o" />
-        <LegendCell label="H" cell="h" />
-        <LegendCell label="L" cell="l" />
-        <LegendCell label="C" cell="c" />
-        <LegendCell label="Vol" cell="v" />
-        <span data-cell="chg" className="text-mid" />
+        <span className={empty ? "hidden" : "flex items-center gap-2"}>
+          <LegendCell label="O" cell="o" />
+          <LegendCell label="H" cell="h" />
+          <LegendCell label="L" cell="l" />
+          <LegendCell label="C" cell="c" />
+          <LegendCell label="Vol" cell="v" />
+          <span data-cell="chg" className="text-mid" />
+        </span>
       </div>
+      {empty && (
+        <p className="absolute inset-0 z-10 grid place-items-center px-6 text-center text-[15px] text-mid">
+          No price for {ticker} yet. Its bonding curve can’t be read right now.
+        </p>
+      )}
       <div
         ref={countdownRef}
-        className="num pointer-events-none absolute right-0 z-20 hidden rounded-l-sm px-1 py-px text-2xs text-white"
+        className="num pointer-events-none absolute right-0 z-20 hidden rounded-l-sm px-1 py-px text-2xs text-canvas"
       />
       {chartHandles && (
         <IndicatorPaintLayer

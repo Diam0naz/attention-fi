@@ -45,14 +45,14 @@ export function Positions() {
           return (
             <div key={p.symbol} className="border-b border-edge px-2 py-1.5">
               <div className="flex items-center justify-between">
-                <span className="num text-xs font-medium text-hi">{p.symbol}</span>
+                <span className="num text-[14px] font-medium text-hi">{p.symbol}</span>
                 <span
                   className={cn(
                     "num rounded px-1 text-2xs",
                     p.qty > 0 ? "bg-up-muted text-up" : "bg-down-muted text-down",
                   )}
                 >
-                  {p.qty > 0 ? "LONG" : "SHORT"} {Math.abs(p.qty)}
+                  {p.qty > 0 ? "LONG" : "Short"} {Math.abs(p.qty)}
                 </span>
               </div>
               <div className="mt-1 grid grid-cols-3 gap-1 text-2xs">
@@ -66,7 +66,7 @@ export function Positions() {
               </div>
               <button
                 type="button"
-                className="mt-1.5 h-6 w-full rounded border border-edge text-2xs text-mid transition-colors duration-150 hover:border-edge-strong hover:bg-hover hover:text-hi"
+                className="mt-1.5 h-7 w-full rounded-full bg-elevated text-2xs text-mid transition-colors duration-150 hover:border-edge-strong hover:bg-hover hover:text-hi"
                 onClick={() => closePosition(p.symbol)}
               >
                 Close at market
@@ -93,7 +93,7 @@ export function Positions() {
             </div>
             <button
               type="button"
-              className="h-5 rounded border border-edge px-1.5 text-2xs text-mid transition-colors duration-150 hover:border-edge-strong hover:text-down"
+              className="h-5 rounded-full bg-elevated px-1.5 text-2xs text-mid transition-colors duration-150 hover:border-edge-strong hover:text-down"
               onClick={() => cancelOrder(o.id)}
             >
               Cancel
@@ -109,7 +109,7 @@ function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="bg-panel px-2 py-1.5">
       <div className="text-2xs text-low">{label}</div>
-      <div className={cn("num text-xs", value >= 0 ? "text-up" : "text-down")}>
+      <div className={cn("num text-[14px]", value >= 0 ? "text-up" : "text-down")}>
         {fmtSigned(value, 2)}
       </div>
     </div>
@@ -137,7 +137,7 @@ function Cell({
 
 function SectionHeader({ children }: { children: React.ReactNode }) {
   return (
-    <div className="border-b border-edge bg-elevated px-2 py-1 text-2xs font-medium uppercase tracking-wider text-low">
+    <div className="border-b border-edge bg-elevated px-2 py-1 text-2xs font-medium text-low">
       {children}
     </div>
   );

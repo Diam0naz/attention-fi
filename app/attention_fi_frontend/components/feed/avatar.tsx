@@ -4,15 +4,17 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { tokenImage } from "@/lib/mock-data";
 
-const GRADIENT = "bg-[repeating-linear-gradient(45deg,#1c2733,#1c2733_4px,#222f3d_4px,#222f3d_8px)]";
-
 /** Token avatar: a generated image (or the creator's own, if launched with one)
- *  with a graceful fallback to the gradient tile. */
+ *  with the handle's first letter when there is no picture to show. */
 export function Avatar({ handle, image, className }: { handle: string; image?: string; className?: string }) {
   const [failed, setFailed] = useState(false);
   return (
-    <span className={cn("inline-block shrink-0 overflow-hidden rounded-full", GRADIENT, className)}>
-      {!failed && (
+    <span className={cn("grid shrink-0 place-items-center overflow-hidden rounded-full bg-raised [container-type:size]", className)}>
+      {failed ? (
+        <span aria-hidden className="text-[46cqh] leading-none font-semibold text-soft uppercase">
+          {handle.slice(0, 1)}
+        </span>
+      ) : (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={tokenImage(handle, image)}

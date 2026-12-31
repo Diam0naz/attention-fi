@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { fetchAllCurves, fetchGlobal, marketCapSol, spotPriceSol, type CurveState } from "@/lib/solana/curve";
+import { fetchAllCurves, fetchGlobal, LAMPORTS_PER_SOL, marketCapSol, spotPriceSol, type CurveState } from "@/lib/solana/curve";
 import { getReadonlyProgram } from "@/lib/solana/program";
-import { allTokenHandles, handleToMint, launchedMeta } from "@/lib/solana/registry";
+import { allTokenHandles, handleToMint, launchedMeta, syncRegistry } from "@/lib/solana/registry";
 import { solUsd } from "@/lib/solana/sol-usd";
 import { ALL_TOKENS, tierFromMindshare, type Tier, type Token } from "@/lib/mock-data";
 import type { MindshareSource } from "@/lib/mindshare-engine";
@@ -20,10 +20,18 @@ import type { MindshareSource } from "@/lib/mindshare-engine";
 export interface IndexedToken extends Token {
   /** true when a launched bonding curve backs this entry */
   live: boolean;
+  /** true when a token exists for this handle, whether or not its curve could be read */
+  launched?: boolean;
   /** SOL per whole token (live entries only) */
   spotSol?: number;
   /** mint address (live entries only) */
   mint?: string;
+  /** SOL raised on the curve so far (live entries only) */
+  raisedSol?: number;
+  /** SOL the curve closes at (live entries only) */
+  graduationSol?: number;
+  /** true once the curve has filled and closed (live entries only) */
+  graduated?: boolean;
   /**
    * Where this entry's mindshare came from. "engine" means a simulated value
    * for an illustrative handle; anything else was measured from a real social
@@ -100,8 +108,14 @@ async function fetchMindshareMap(): Promise<Map<string, MindshareEntry>> {
 function buildIndex(
   curves: CurveState[],
   decimals: number,
+  graduationSol: number,
   mindshareMap: Map<string, MindshareEntry>,
 ): IndexState {
+  const progress = (curve: CurveState) => ({
+    raisedSol: Number(curve.realSolReserves) / LAMPORTS_PER_SOL,
+    graduationSol,
+    graduated: curve.complete,
+  });
   const mintToHandle = new Map<string, string>();
   for (const handle of allTokenHandles()) {
     const mint = handleToMint(handle);
@@ -122,13 +136,14 @@ function buildIndex(
     seen.add(handle);
     const curve = liveByHandle.get(handle);
     if (!curve) {
-      tokens.push({ ...base, live: false });
+      tokens.push({ ...base, live: false, launched: handleToMint(handle) !== null });
       continue;
     }
     tokens.push({
       ...base,
       live: true,
       mint: curve.mint,
+      ...progress(curve),
       spotSol: spotPriceSol(curve, decimals),
       marketCap: Math.max(1, Math.round(marketCapSol(curve, decimals) * solUsd())),
       tier: TIER_BY_INDEX[curve.tier] ?? base.tier,
@@ -154,7 +169,31 @@ function buildIndex(
       image: meta?.image,
       live: true,
       mint: curve.mint,
+      ...progress(curve),
       spotSol: spotPriceSol(curve, decimals),
+    });
+  }
+
+  // Launched, but its curve wasn't in the snapshot: the read failed, or the
+  // curve isn't on this network. Leaving it out would hide a token people hold.
+  for (const handle of new Set(mintToHandle.values())) {
+    if (seen.has(handle) || liveByHandle.has(handle)) continue;
+    const meta = launchedMeta(handle);
+    tokens.push({
+      rank: 0,
+      handle,
+      name: meta?.name || titleCase(handle),
+      vertical: "Narrative",
+      mindshare: 0.08,
+      marketCap: 0,
+      delta24h: 0,
+      tier: "New",
+      verified: false,
+      spark: [],
+      image: meta?.image,
+      live: false,
+      launched: true,
+      mint: handleToMint(handle)?.toBase58(),
     });
   }
 
@@ -190,11 +229,19 @@ export function fetchTokenIndex(force = false): Promise<IndexState> {
       fetchAllCurves(program),
       globalOnce,
       fetchMindshareMap(),
+      // Without the server's list, a token launched in another browser has a
+      // curve nobody here can put a name to.
+      syncRegistry().catch(() => undefined),
     ]);
     // Rebuild when either source has data — live attention should upgrade the
     // feed even before any token is launched on-chain.
     if (curves.length > 0 || mindshareMap.size > 0) {
-      cache = buildIndex(curves, global?.tokenDecimals ?? 6, mindshareMap);
+      cache = buildIndex(
+        curves,
+        global?.tokenDecimals ?? 6,
+        Number(global?.graduationSol ?? 85_000_000_000n) / LAMPORTS_PER_SOL,
+        mindshareMap,
+      );
       for (const cb of listeners) cb(cache);
     }
     return cache;

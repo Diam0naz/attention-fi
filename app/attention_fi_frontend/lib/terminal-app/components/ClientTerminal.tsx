@@ -3,7 +3,8 @@
 import { useCallback, useSyncExternalStore } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { Monitor } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /**
  * The terminal is a fully client-side surface: charts, websockets and
@@ -14,7 +15,7 @@ const Terminal = dynamic(() => import("./Terminal").then((m) => m.Terminal), {
   ssr: false,
   loading: () => (
     <div className="flex h-screen items-center justify-center bg-canvas">
-      <div className="text-xs text-low">Loading terminal…</div>
+      <div className="text-dim">Loading terminal…</div>
     </div>
   ),
 });
@@ -44,33 +45,18 @@ function useIsDesktop(): boolean {
 
 function DesktopOnlyNotice() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#0A0A0A] px-6 text-center">
-      <div className="w-full max-w-sm rounded-sm border border-white/[0.1] bg-[#0f1620] p-7">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-signal/30 bg-signal/[0.06]">
-          <Monitor className="h-5 w-5 text-signal" />
-        </div>
-
-        <h1 className="mt-4 text-[16px] font-bold text-[#F5F4F0]">Built for a bigger screen</h1>
-        <p className="mt-2 font-mono text-[11px] leading-relaxed text-[#6B6B6B]">
-          The trading terminal runs multi-pane charts, an order book and a
-          watchlist side by side. That doesn&apos;t fold down onto a phone
-          honestly — so rather than ship a cramped version, we&apos;d rather you
-          saw it properly. Open this page on a desktop.
-        </p>
-
-        <div className="mt-5 flex flex-col gap-2">
-          <Link
-            href="/"
-            className="rounded-sm bg-signal py-2.5 font-mono text-[11px] font-bold tracking-wide text-[#0A0A0A]"
-          >
-            BACK TO THE FEED
-          </Link>
-          <p className="font-mono text-[10px] text-[#4b5563]">
-            Everything else — trading, launching, NFTs — works on mobile.
-          </p>
-        </div>
-      </div>
-    </div>
+    <main className="grid min-h-screen content-center px-4">
+      <h1 className="max-w-[14ch] text-[clamp(34px,9vw,56px)] font-semibold tracking-[-0.03em]">
+        The terminal needs a bigger screen.
+      </h1>
+      <p className="mt-4 max-w-[48ch] text-soft">
+        It keeps several charts, an order book and a watchlist side by side, and that doesn’t fit on a phone. Open this
+        page on a computer. Everything else works here.
+      </p>
+      <Link href="/discover" className={cn(buttonVariants({ variant: "go" }), "mt-6 w-fit")}>
+        Open the market
+      </Link>
+    </main>
   );
 }
 

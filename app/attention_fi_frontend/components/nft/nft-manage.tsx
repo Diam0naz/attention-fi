@@ -846,11 +846,11 @@ export function NftManage({ section }: { section: Section }) {
   if (!connected) {
     return (
       <Shell title={META[section].title}>
-        <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-8 text-center">
-          <div className="text-[15px] font-bold">Connect a wallet to manage NFTs</div>
+        <div className="bg-surface p-8 text-center">
+          <div className="text-[18px] font-semibold">Connect a wallet to manage NFTs</div>
           <button
             onClick={() => setWalletOpen(true)}
-            className="mt-5 rounded-sm bg-signal px-6 py-2.5 font-mono text-[12px] font-bold text-[#0A0A0A]"
+            className="mt-5 rounded-full bg-signal px-6 py-2.5 text-[14px] font-semibold text-matte"
           >
             Connect Wallet
           </button>
@@ -894,7 +894,7 @@ export function NftManage({ section }: { section: Section }) {
         (portfolioStatus === "loading" ? (
           // Never fall through to "Get verified" before the read lands — that
           // tells a verified wallet it isn't.
-          <div className="rounded-sm border border-dashed border-white/12 p-8 text-center font-mono text-[11px] text-[#6B6B6B]">
+          <div className="rounded-sm border border-dashed border-line p-8 text-center text-[14px] text-dim">
             Checking this wallet for a verification credential…
           </div>
         ) : verified ? (
@@ -920,27 +920,27 @@ export function NftManage({ section }: { section: Section }) {
                   confirmation and a write — so the card says so instead of
                   sitting on the old art as though nothing happened. */}
               {skinBusy && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-xl bg-[#0A0A0A]/75 backdrop-blur-[2px]">
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-xl bg-matte/75 backdrop-blur-[2px]">
                   <Loader2 className="h-5 w-5 animate-spin text-signal" />
-                  <span className="px-3 text-center font-mono text-[10px] leading-relaxed text-[#F5F4F0]">
+                  <span className="px-3 text-center text-[13px] leading-relaxed text-ink">
                     Restyling your badge…
                   </span>
                 </div>
               )}
             </div>
-            <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-5">
-              <div className="flex items-center gap-2 text-[15px] font-bold text-signal">
+            <div className="bg-surface p-5">
+              <div className="flex items-center gap-2 text-[18px] font-semibold text-signal">
                 <BadgeCheck className="h-5 w-5" /> Verified @{handle}
               </div>
-              <p className="mt-2 text-[12px] leading-relaxed text-[#6B6B6B]">
+              <p className="mt-2 text-[14px] leading-relaxed text-dim">
                 A soulbound SAS credential binds this handle to your wallet on-chain. It gates
                 creator-fee claims and can never be transferred or sold.
               </p>
-              <dl className="mt-4 flex flex-col gap-2 font-mono text-[11px]">
-                <Row k="STATUS" v="Active" accent />
-                <Row k="STANDARD" v="SAS · Metaplex Core" />
-                <Row k="TRANSFERABLE" v="No (soulbound)" />
-                <Row k="GATES" v="Creator-fee claims" />
+              <dl className="mt-4 flex flex-col gap-2 text-[14px]">
+                <Row k="Status" v="Active" accent />
+                <Row k="Standard" v="SAS · Metaplex Core" />
+                <Row k="Transferable" v="No (soulbound)" />
+                <Row k="Gates" v="Creator-fee claims" />
               </dl>
               {address && (
                 <SkinPicker
@@ -952,9 +952,9 @@ export function NftManage({ section }: { section: Section }) {
             </div>
           </div>
         ) : (
-          <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-6">
-            <div className="text-[14px] font-bold">Get verified</div>
-            <p className="mt-1 max-w-md text-[12px] leading-relaxed text-[#6B6B6B]">
+          <div className="bg-surface p-6">
+            <div className="text-[16px] font-semibold">Get verified</div>
+            <p className="mt-1 max-w-md text-[14px] leading-relaxed text-dim">
               Prove you own an X handle to mint a soulbound credential — required before you can
               claim creator fees on tokens you launch.
             </p>
@@ -965,12 +965,12 @@ export function NftManage({ section }: { section: Section }) {
                 ["Soulbound credential mints", "binds handle ↔ wallet forever", verified],
               ].map(([t, d, done], i) => (
                 <li key={i} className="flex items-start gap-3">
-                  <span className={cn("mt-0.5 flex h-5 w-5 items-center justify-center rounded-full border font-mono text-[10px]", done ? "border-signal bg-signal text-[#0A0A0A]" : "border-white/20 text-[#6B6B6B]")}>
+                  <span className={cn("mt-0.5 flex h-5 w-5 items-center justify-center rounded-full border text-[13px]", done ? "border-signal bg-signal text-matte" : "border-line text-dim")}>
                     {done ? "✓" : i + 1}
                   </span>
                   <div>
-                    <div className="text-[12px] font-semibold">{t}</div>
-                    <div className="font-mono text-[10px] text-[#6B6B6B]">{d}</div>
+                    <div className="text-[14px] font-semibold">{t}</div>
+                    <div className="text-[13px] text-dim">{d}</div>
                   </div>
                 </li>
               ))}
@@ -981,11 +981,11 @@ export function NftManage({ section }: { section: Section }) {
                 of it. */}
             <Link
               href="/launch"
-              className="mt-4 block w-full rounded-sm bg-signal py-3 text-center font-mono text-[12px] font-bold text-[#0A0A0A]"
+              className="mt-4 block w-full rounded-full bg-signal py-3 text-center text-[14px] font-semibold text-matte"
             >
               START VERIFICATION →
             </Link>
-            <p className="mt-2 text-center font-mono text-[10px] leading-relaxed text-[#4b5563]">
+            <p className="mt-2 text-center text-[13px] leading-relaxed text-dim">
               Takes one wallet signature and an X authorisation. No gas beyond the mint.
             </p>
           </div>
@@ -994,7 +994,7 @@ export function NftManage({ section }: { section: Section }) {
       {/* PERK */}
       {section === "perk" &&
         (portfolioStatus === "loading" ? (
-          <div className="rounded-sm border border-dashed border-white/12 p-8 text-center font-mono text-[11px] text-[#6B6B6B]">
+          <div className="rounded-sm border border-dashed border-line p-8 text-center text-[14px] text-dim">
             Reading this wallet&apos;s on-chain holdings…
           </div>
         ) : level > 0 ? (
@@ -1019,24 +1019,24 @@ export function NftManage({ section }: { section: Section }) {
                 }
               />
             </div>
-            <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-5">
-              <div className="flex items-center gap-2 text-[15px] font-bold text-signal">
+            <div className="bg-surface p-5">
+              <div className="flex items-center gap-2 text-[18px] font-semibold text-signal">
                 <TrendingUp className="h-5 w-5" /> {PERK_TIER_NAMES[level - 1] ?? "Perk"} · Level{" "}
                 {level}
               </div>
-              <p className="mt-2 text-[12px] leading-relaxed text-[#6B6B6B]">
+              <p className="mt-2 text-[14px] leading-relaxed text-dim">
                 Cuts the protocol fee on every trade you make. The discount lives in the
                 asset&apos;s on-chain Attributes, which only the program can rewrite — so it
                 can&apos;t be edited, and it can&apos;t be sold away from you.
               </p>
 
-              <dl className="mt-4 flex flex-col gap-2 font-mono text-[11px]">
-                <Row k="FEE DISCOUNT" v={`${(discountBps / 100).toFixed(0)}% off every trade`} accent />
-                <Row k="STANDARD" v="Metaplex Core · Attributes" />
-                <Row k="TRANSFERABLE" v="No (soulbound)" />
-                <Row k="APPLIES TO" v="Buys, sells and bids" />
+              <dl className="mt-4 flex flex-col gap-2 text-[14px]">
+                <Row k="Fee discount" v={`${(discountBps / 100).toFixed(0)}% off every trade`} accent />
+                <Row k="Standard" v="Metaplex Core · Attributes" />
+                <Row k="Transferable" v="No (soulbound)" />
+                <Row k="Applies to" v="Buys, sells and bids" />
                 <Row
-                  k="NEXT LEVEL"
+                  k="Next level"
                   v={
                     level >= MAX_LEVEL
                       ? "Max level reached"
@@ -1053,12 +1053,12 @@ export function NftManage({ section }: { section: Section }) {
                       key={i}
                       className={cn(
                         "h-1.5 flex-1 rounded-full",
-                        i < level ? "bg-signal" : "bg-white/10",
+                        i < level ? "bg-signal" : "bg-raised",
                       )}
                     />
                   ))}
                 </div>
-                <div className="mt-1.5 flex justify-between font-mono text-[10px] text-[#6B6B6B]">
+                <div className="mt-1.5 flex justify-between text-[13px] text-dim">
                   <span>Level {level} of {MAX_LEVEL}</span>
                   {/* DISCOUNT_PER_LEVEL_BPS is 1000 — a tenth of the fee per
                       level, not a hundredth. This line said "1% more" and
@@ -1069,7 +1069,7 @@ export function NftManage({ section }: { section: Section }) {
                 </div>
               </div>
 
-              <p className="mt-4 border-t border-white/[0.06] pt-3 text-[11px] leading-relaxed text-[#6B6B6B]">
+              <p className="mt-4 border-t border-line pt-3 text-[14px] leading-relaxed text-dim">
                 Levels are earned by trading. Once your cumulative activity clears the next
                 threshold you level yourself up — the protocol can&apos;t withhold it and
                 doesn&apos;t sign for it.
@@ -1089,12 +1089,12 @@ export function NftManage({ section }: { section: Section }) {
           // Granted but unclaimed: the entitlement exists on-chain and the
           // recipient mints it themselves. Without this the grant was
           // unreachable — nothing in the app called claim_perk.
-          <div className="rounded-sm border border-signal/30 bg-signal/[0.04] p-6 text-center">
+          <div className="bg-surface p-6 text-center">
             <TrendingUp className="mx-auto h-6 w-6 text-signal" />
-            <div className="mt-3 text-[15px] font-bold">
+            <div className="mt-3 text-[18px] font-semibold">
               You&apos;ve been granted a Level {perkGrant.level} perk
             </div>
-            <p className="mx-auto mt-1.5 max-w-md text-[12px] leading-relaxed text-[#6B6B6B]">
+            <p className="mx-auto mt-1.5 max-w-md text-[14px] leading-relaxed text-dim">
               {PERK_TIER_NAMES[perkGrant.level - 1] ?? "Perk"} · {perkGrant.level}% off every
               trade, forever. Claiming mints it to your wallet — you pay only the network cost
               of the mint, and it&apos;s soulbound once claimed.
@@ -1102,22 +1102,22 @@ export function NftManage({ section }: { section: Section }) {
             <button
               onClick={() => void claimPerk()}
               disabled={claiming}
-              className="mt-5 rounded-sm bg-signal px-6 py-2.5 font-mono text-[12px] font-bold text-[#0A0A0A] disabled:opacity-50"
+              className="mt-5 rounded-full bg-signal px-6 py-2.5 text-[14px] font-semibold text-matte disabled:opacity-50"
             >
-              {claiming ? "CLAIMING…" : "CLAIM YOUR PERK"}
+              {claiming ? "Claiming…" : "Claim your perk"}
             </button>
           </div>
         ) : (
-          <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-6">
+          <div className="bg-surface p-6">
             <TrendingUp className="h-6 w-6 text-signal" />
-            <div className="mt-3 text-[14px] font-bold">Perks are earned by trading</div>
-            <p className="mt-1 max-w-lg text-[12px] leading-relaxed text-[#6B6B6B]">
+            <div className="mt-3 text-[16px] font-semibold">Perks are earned by trading</div>
+            <p className="mt-1 max-w-lg text-[14px] leading-relaxed text-dim">
               A perk cuts the protocol fee on every trade you make — a tenth of the fee per
               level, up to half of it at level {MAX_LEVEL}. Nobody issues it: the thresholds
               are on-chain, your trading is counted on-chain, and the program mints the perk
               when the numbers say you&apos;ve earned it.
             </p>
-            <p className="mt-3 max-w-lg text-[12px] leading-relaxed text-[#6B6B6B]">
+            <p className="mt-3 max-w-lg text-[14px] leading-relaxed text-dim">
               A perk is soulbound to your wallet once minted, and its discount lives in
               on-chain Attributes only the program can rewrite — so it can&apos;t be edited,
               and it can&apos;t be sold to a bigger wallet.
@@ -1141,7 +1141,7 @@ export function NftManage({ section }: { section: Section }) {
       {/* GENESIS */}
       {section === "genesis" &&
         (portfolioStatus === "loading" ? (
-          <div className="rounded-sm border border-dashed border-white/12 p-8 text-center font-mono text-[11px] text-[#6B6B6B]">
+          <div className="rounded-sm border border-dashed border-line p-8 text-center text-[14px] text-dim">
             Reading this wallet&apos;s on-chain holdings…
           </div>
         ) : genesisNfts.length ? (
@@ -1165,7 +1165,7 @@ export function NftManage({ section }: { section: Section }) {
                 ...(artworkUrl(g.uri) ? { image: artworkUrl(g.uri)! } : {}),
               };
               return (
-              <div key={g.asset} className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-4">
+              <div key={g.asset} className="bg-surface p-4">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                 {/* w-44, matching the verification badge and the create-flow
                     preview. At the w-28 this used to be, NftCardFace's p-4 left
@@ -1175,8 +1175,8 @@ export function NftManage({ section }: { section: Section }) {
                   <NftCardFace data={card} />
                 </button>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate font-mono text-[13px] font-bold">{g.id}</div>
-                  <div className="mt-0.5 font-mono text-[11px] text-[#6B6B6B]">
+                  <div className="truncate text-[15px] font-semibold">{g.id}</div>
+                  <div className="mt-0.5 text-[14px] text-dim">
                     {(g.shareBps / 100).toFixed(1)}% of{" "}
                     {token ? (
                       <Link href={`/token/${token.handle}`} className="text-signal hover:underline">
@@ -1189,15 +1189,15 @@ export function NftManage({ section }: { section: Section }) {
                     )}{" "}
                     fees
                   </div>
-                  <div className="mt-2 font-mono text-[10px] text-[#6B6B6B]">CLAIMABLE</div>
-                  <div className="font-mono text-[18px] font-bold text-signal">{sol(g.claimableLamports)} SOL</div>
+                  <div className="mt-2 text-[13px] text-dim">Claimable</div>
+                  <div className="text-[18px] font-semibold text-signal">{sol(g.claimableLamports)} SOL</div>
                 </div>
                 <button
                   onClick={() => void claimGenesis(g)}
                   disabled={g.claimableLamports === 0n}
-                  className="rounded-sm bg-signal px-5 py-2.5 font-mono text-[11px] font-bold text-[#0A0A0A] disabled:opacity-40"
+                  className="rounded-full bg-signal px-5 py-2.5 text-[14px] font-semibold text-matte disabled:opacity-40"
                 >
-                  CLAIM
+                  Claim
                 </button>
               </div>
               {address && (
@@ -1215,16 +1215,16 @@ export function NftManage({ section }: { section: Section }) {
             })}
           </div>
         ) : (
-          <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-6 text-center">
-            <Gift className="mx-auto h-6 w-6 text-pulse" />
-            <div className="mt-3 text-[14px] font-bold">No genesis NFTs yet</div>
-            <p className="mx-auto mt-1 max-w-sm text-[12px] leading-relaxed text-[#6B6B6B]">
+          <div className="bg-surface p-6 text-center">
+            <Gift className="mx-auto h-6 w-6 text-soft" />
+            <div className="mt-3 text-[16px] font-semibold">No genesis NFTs yet</div>
+            <p className="mx-auto mt-1 max-w-sm text-[14px] leading-relaxed text-dim">
               Genesis NFTs earn a pro-rata cut of a subject&apos;s fee stream forever. Win one in the
               1-of-1 auctions, or issue your own for a token you created.
             </p>
             <div className="mt-4 flex justify-center gap-2">
-              <Link href="/nft/auctions" className="rounded-sm border border-white/15 px-4 py-2 font-mono text-[11px] font-bold">Browse auctions</Link>
-              <Link href="/nft/create" className="rounded-sm bg-signal px-4 py-2 font-mono text-[11px] font-bold text-[#0A0A0A]">Issue genesis →</Link>
+              <Link href="/nft/auctions" className="rounded-full px-4 py-2 text-[14px] font-semibold bg-raised hover:bg-line">Browse auctions</Link>
+              <Link href="/nft/create" className="rounded-full bg-signal px-4 py-2 text-[14px] font-semibold text-matte">Issue genesis →</Link>
             </div>
           </div>
         ))}
@@ -1237,10 +1237,10 @@ export function NftManage({ section }: { section: Section }) {
       {section === "collectibles" && (
         <div>
           <div className="flex items-center justify-between">
-            <h2 className="text-[13px] font-bold">Your collectibles</h2>
+            <h2 className="text-[15px] font-semibold">Your collectibles</h2>
             <RefreshButton onRefresh={() => setCollectiblesNonce((n) => n + 1)} />
           </div>
-          <p className="mt-1 font-mono text-[10px] leading-relaxed text-[#6B6B6B]">
+          <p className="mt-1 text-[13px] leading-relaxed text-dim">
             Every plain collectible this wallet holds — minted here, bought at auction, or
             reclaimed after one ended without a buyer. Perk, verification and genesis NFTs have
             their own sections and never appear here.
@@ -1251,7 +1251,7 @@ export function NftManage({ section }: { section: Section }) {
               {[0, 1, 2].map((i) => (
                 <div
                   key={i}
-                  className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-3"
+                  className="bg-surface p-3"
                 >
                   <div className="af-skeleton aspect-square w-full rounded-md" />
                   <div className="af-skeleton mt-2.5 h-3 w-2/3 rounded-sm" />
@@ -1265,7 +1265,7 @@ export function NftManage({ section }: { section: Section }) {
                 {listableAssets.map((a) => (
                   <div
                     key={a.asset}
-                    className="af-pack-card group rounded-sm border border-white/[0.08] bg-[#0f1620] p-3"
+                    className="af-pack-card group bg-surface p-3"
                   >
                     <div className="aspect-square w-full overflow-hidden rounded-md bg-black/40">
                       {artworkUrl(a.uri) ? (
@@ -1278,12 +1278,12 @@ export function NftManage({ section }: { section: Section }) {
                         />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center">
-                          <Boxes className="h-6 w-6 text-[#3a4553]" />
+                          <Boxes className="h-6 w-6 text-dim" />
                         </div>
                       )}
                     </div>
-                    <div className="mt-2.5 truncate text-[12px] font-bold">{a.name}</div>
-                    <div className="mt-0.5 font-mono text-[10px] text-[#6B6B6B]">
+                    <div className="mt-2.5 truncate text-[14px] font-semibold">{a.name}</div>
+                    <div className="mt-0.5 text-[13px] text-dim">
                       {a.collection ? `in ${short(a.collection)}` : "no collection"}
                     </div>
                     <button
@@ -1292,7 +1292,7 @@ export function NftManage({ section }: { section: Section }) {
                         setBurnTarget(a);
                         setBurnAck(false);
                       }}
-                      className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-sm border border-noise/30 px-2 py-1.5 font-mono text-[10px] font-bold text-noise transition-colors hover:bg-noise/10"
+                      className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-noise/30 px-2 py-1.5 text-[13px] font-semibold text-noise transition-colors hover:bg-noise/10"
                     >
                       <Trash2 className="h-3 w-3" />
                       Burn
@@ -1311,17 +1311,17 @@ export function NftManage({ section }: { section: Section }) {
               </Notice>
             </>
           ) : (
-            <div className="mt-4 rounded-sm border border-white/[0.08] bg-[#0f1620] p-6 text-center">
-              <Boxes className="mx-auto h-6 w-6 text-[#3a4553]" />
-              <div className="mt-3 text-[14px] font-bold">No loose collectibles</div>
-              <p className="mx-auto mt-1 max-w-sm text-[12px] leading-relaxed text-[#6B6B6B]">
+            <div className="mt-4 bg-surface p-6 text-center">
+              <Boxes className="mx-auto h-6 w-6 text-dim" />
+              <div className="mt-3 text-[16px] font-semibold">No loose collectibles</div>
+              <p className="mx-auto mt-1 max-w-sm text-[14px] leading-relaxed text-dim">
                 Assets currently escrowed in a live auction aren&apos;t counted — they belong to the
                 auction until it settles or you reclaim them.
               </p>
               <div className="mt-4 flex justify-center">
                 <Link
                   href="/nft/create"
-                  className="inline-flex items-center gap-1 rounded-sm bg-signal px-4 py-2 font-mono text-[11px] font-bold text-[#0A0A0A]"
+                  className="inline-flex items-center gap-1 rounded-full bg-signal px-4 py-2 text-[14px] font-semibold text-matte"
                 >
                   <Plus className="h-3 w-3" />
                   Mint one
@@ -1337,10 +1337,10 @@ export function NftManage({ section }: { section: Section }) {
       {section === "collections" && (
         <div>
           <div className="flex items-center justify-between">
-            <h2 className="text-[13px] font-bold">Your collections</h2>
+            <h2 className="text-[15px] font-semibold">Your collections</h2>
             <RefreshButton onRefresh={() => setCollectionsNonce((n) => n + 1)} />
           </div>
-          <p className="mt-1 font-mono text-[10px] leading-relaxed text-[#6B6B6B]">
+          <p className="mt-1 text-[13px] leading-relaxed text-dim">
             A collection is an on-chain parent that assets can belong to — they share it as their
             update authority and get the stacked-deck treatment on their cards. Pick one at mint
             time, or move assets in and out here afterwards.
@@ -1351,7 +1351,7 @@ export function NftManage({ section }: { section: Section }) {
               {[0, 1].map((i) => (
                 <div
                   key={i}
-                  className="flex items-start gap-4 rounded-sm border border-white/[0.08] bg-[#0f1620] p-4"
+                  className="flex items-start gap-4 bg-surface p-4"
                 >
                   <div className="af-skeleton h-24 w-[72px] shrink-0 rounded-md" />
                   <div className="flex-1 space-y-2 pt-1">
@@ -1363,7 +1363,7 @@ export function NftManage({ section }: { section: Section }) {
               ))}
             </div>
           ) : collections.length === 0 ? (
-            <div className="mt-4 rounded-sm border border-dashed border-white/12 p-8 text-center font-mono text-[11px] text-[#6B6B6B]">
+            <div className="mt-4 rounded-sm border border-dashed border-line p-8 text-center text-[14px] text-dim">
               No collections yet. Create one below, then add NFTs you already hold.
             </div>
           ) : address ? (
@@ -1388,16 +1388,16 @@ export function NftManage({ section }: { section: Section }) {
                   newCollectionRef.current?.focus();
                   newCollectionRef.current?.scrollIntoView({ block: "center" });
                 }}
-                className="group flex items-center gap-4 rounded-sm border border-dashed border-white/[0.08] p-4 text-left transition-colors hover:border-signal/40"
+                className="group flex items-center gap-4 rounded-sm border border-dashed border-line p-4 text-left transition-colors hover:border-signal/40"
               >
-                <span className="af-pack-empty flex h-24 w-[72px] shrink-0 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-white/12 group-hover:border-signal/40">
-                  <Plus className="h-4 w-4 text-[#4b5563] transition-colors group-hover:text-signal" />
+                <span className="af-pack-empty flex h-24 w-[72px] shrink-0 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-line group-hover:border-signal/40">
+                  <Plus className="h-4 w-4 text-dim transition-colors group-hover:text-signal" />
                 </span>
                 <span>
-                  <span className="block text-[13px] font-bold text-[#6B6B6B] transition-colors group-hover:text-[#F5F4F0]">
+                  <span className="block text-[15px] font-semibold text-dim transition-colors group-hover:text-ink">
                     New collection
                   </span>
-                  <span className="mt-0.5 block font-mono text-[10px] text-[#4b5563]">
+                  <span className="mt-0.5 block text-[13px] text-dim">
                     Group NFTs you already hold
                   </span>
                 </span>
@@ -1405,21 +1405,21 @@ export function NftManage({ section }: { section: Section }) {
             </div>
           ) : null}
 
-          <h2 className="mt-8 text-[13px] font-bold">New collection</h2>
+          <h2 className="mt-8 text-[15px] font-semibold">New collection</h2>
           <div className="mt-2 flex max-w-md gap-1.5">
             <input
               ref={newCollectionRef}
               value={newCollectionName}
               onChange={(e) => setNewCollectionName(e.target.value.slice(0, 64))}
               placeholder="New collection name"
-              className="min-w-0 flex-1 rounded-sm border border-white/10 bg-[#12181f] px-3 py-2 text-[12px] outline-none placeholder:text-[#4b5563]"
+              className="min-w-0 flex-1 rounded-sm bg-raised px-3 py-2 text-[14px] outline-none placeholder:text-dim"
             />
             <button
               onClick={() => void createCollection()}
               disabled={creatingCollection || newCollectionName.trim() === ""}
-              className="shrink-0 rounded-sm border border-signal/40 bg-signal/10 px-3 py-2 font-mono text-[11px] font-bold text-signal disabled:cursor-not-allowed disabled:opacity-40"
+              className="shrink-0 bg-surface px-3 py-2 text-[14px] font-semibold text-signal disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {creatingCollection ? "CREATING…" : "CREATE"}
+              {creatingCollection ? "Creating…" : "Create"}
             </button>
           </div>
         </div>
@@ -1454,18 +1454,18 @@ export function NftManage({ section }: { section: Section }) {
           <div>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <h2 className="text-[13px] font-bold">Your listings</h2>
+                <h2 className="text-[15px] font-semibold">Your listings</h2>
                 <RefreshButton onRefresh={refreshAuctions} />
               </div>
               {listableAssets.length > 0 ? (
                 <button
                   onClick={() => setListOpen(true)}
-                  className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-signal"
+                  className="inline-flex items-center gap-1 text-[14px] font-semibold text-signal"
                 >
                   <Plus className="h-3 w-3" /> List a 1-of-1
                 </button>
               ) : (
-                <Link href="/nft/create" className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-signal">
+                <Link href="/nft/create" className="inline-flex items-center gap-1 text-[14px] font-semibold text-signal">
                   <Plus className="h-3 w-3" /> Mint a 1-of-1
                 </Link>
               )}
@@ -1473,11 +1473,11 @@ export function NftManage({ section }: { section: Section }) {
             {auctionsStatus === "loading" ? (
               <AuctionSkeletonGrid count={3} />
             ) : auctionsStatus === "error" ? (
-              <p className="mt-2 rounded-sm border border-dashed border-noise/30 p-5 text-center font-mono text-[11px] text-noise">
+              <p className="mt-2 rounded-sm border border-dashed border-noise/30 p-5 text-center text-[14px] text-noise">
                 Couldn&apos;t reach the chain to load auctions.
               </p>
             ) : mine.length === 0 ? (
-              <p className="mt-2 rounded-sm border border-dashed border-white/12 p-5 text-center font-mono text-[11px] text-[#6B6B6B]">
+              <p className="mt-2 rounded-sm border border-dashed border-line p-5 text-center text-[14px] text-dim">
                 No active listings — list a rare asset to start a descending Dutch auction.
               </p>
             ) : (
@@ -1496,15 +1496,15 @@ export function NftManage({ section }: { section: Section }) {
               </div>
             )}
 
-            <h2 className="mt-8 text-[13px] font-bold">Live market</h2>
+            <h2 className="mt-8 text-[15px] font-semibold">Live market</h2>
             {auctionsStatus === "loading" ? (
               <AuctionSkeletonGrid count={3} />
             ) : auctionsStatus === "error" ? (
-              <p className="mt-2 rounded-sm border border-dashed border-noise/30 p-5 text-center font-mono text-[11px] text-noise">
+              <p className="mt-2 rounded-sm border border-dashed border-noise/30 p-5 text-center text-[14px] text-noise">
                 Couldn&apos;t reach the chain to load the market.
               </p>
             ) : market.length === 0 ? (
-              <p className="mt-2 rounded-sm border border-dashed border-white/12 p-5 text-center font-mono text-[11px] text-[#6B6B6B]">
+              <p className="mt-2 rounded-sm border border-dashed border-line p-5 text-center text-[14px] text-dim">
                 {mine.length > 0
                   ? "No listings from other creators yet — your own are above."
                   : "No open auctions right now — check back soon."}
@@ -1525,8 +1525,8 @@ export function NftManage({ section }: { section: Section }) {
 
             {liveCollections.length > 0 && (
               <>
-                <h2 className="mt-8 text-[13px] font-bold">Collections for sale</h2>
-                <p className="mt-1 font-mono text-[10px] leading-relaxed text-[#6B6B6B]">
+                <h2 className="mt-8 text-[15px] font-semibold">Collections for sale</h2>
+                <p className="mt-1 text-[13px] leading-relaxed text-dim">
                   Buying one transfers its update authority, and with it every piece inside — no
                   asset changes hands individually. Members can&apos;t be listed separately while
                   the set is up, so the count you see is the count you get.
@@ -1572,21 +1572,21 @@ export function NftManage({ section }: { section: Section }) {
             {expired.length > 0 && (
               <>
                 <div className="mt-8 flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-[13px] font-bold">Ended without a buyer</h2>
+                  <h2 className="text-[15px] font-semibold">Ended without a buyer</h2>
                   {mineExpired.length > 1 && (
                     <button
                       onClick={() => void reclaimAll(mineExpired)}
                       disabled={reclaimingAll}
-                      className="inline-flex items-center gap-1.5 rounded-sm border border-signal/40 bg-signal/10 px-3 py-1.5 font-mono text-[10px] font-bold text-signal disabled:cursor-not-allowed disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 bg-surface px-3 py-1.5 text-[13px] font-semibold text-signal disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       {reclaimingAll && <Loader2 className="h-3 w-3 animate-spin" />}
                       {reclaimingAll
-                        ? "RECLAIMING…"
-                        : `RECLAIM ALL (${mineExpired.length})`}
+                        ? "Reclaiming…"
+                        : `Reclaim all (${mineExpired.length})`}
                     </button>
                   )}
                 </div>
-                <p className="mt-1 font-mono text-[10px] leading-relaxed text-[#6B6B6B]">
+                <p className="mt-1 text-[13px] leading-relaxed text-dim">
                   The asset is still held in escrow by the auction. Reclaiming returns it to
                   whoever listed it — anyone can trigger it, and it can only ever go back to
                   the lister.
@@ -1661,19 +1661,19 @@ function AuctionSkeletonGrid({ count }: { count: number }) {
     <div className="mt-3 grid gap-3 sm:grid-cols-3" aria-hidden>
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="flex flex-col">
-          <div className="aspect-3/4 animate-pulse rounded-xl bg-white/[0.05]" />
-          <div className="mt-3 rounded-sm border border-white/[0.08] bg-[#0f1620] p-3.5">
+          <div className="aspect-3/4 animate-pulse rounded-xl bg-raised" />
+          <div className="mt-3 bg-surface p-3.5">
             <div className="flex items-center justify-between gap-2">
-              <div className="h-3 w-2/5 animate-pulse rounded bg-white/[0.07]" />
-              <div className="h-2.5 w-1/4 animate-pulse rounded bg-white/[0.05]" />
+              <div className="h-3 w-2/5 animate-pulse rounded bg-raised" />
+              <div className="h-2.5 w-1/4 animate-pulse rounded bg-raised" />
             </div>
-            <div className="mt-2 h-4 w-1/2 animate-pulse rounded bg-white/[0.07]" />
-            <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/[0.06]" />
+            <div className="mt-2 h-4 w-1/2 animate-pulse rounded bg-raised" />
+            <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-raised" />
             <div className="mt-2 flex justify-between">
-              <div className="h-2.5 w-1/3 animate-pulse rounded bg-white/[0.05]" />
-              <div className="h-2.5 w-1/4 animate-pulse rounded bg-white/[0.05]" />
+              <div className="h-2.5 w-1/3 animate-pulse rounded bg-raised" />
+              <div className="h-2.5 w-1/4 animate-pulse rounded bg-raised" />
             </div>
-            <div className="mt-3 h-8 w-full animate-pulse rounded-sm bg-white/[0.06]" />
+            <div className="mt-3 h-8 w-full animate-pulse rounded-sm bg-raised" />
           </div>
         </div>
       ))}
@@ -1721,11 +1721,11 @@ function AuctionCard({
         <div className="relative">
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 translate-x-1 translate-y-1 -rotate-2 rounded-xl border border-white/[0.08] bg-[#101820] opacity-60 transition-transform duration-300 ease-out group-hover:translate-x-2.5 group-hover:translate-y-2 group-hover:-rotate-6"
+            className="pointer-events-none absolute inset-0 translate-x-1 translate-y-1 -rotate-2 rounded-xl bg-surface opacity-60 transition-transform duration-300 ease-out group-hover:translate-x-2.5 group-hover:translate-y-2 group-hover:-rotate-6"
           />
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 translate-x-2 translate-y-2 rotate-1 rounded-xl border border-white/[0.05] bg-[#0c1219] opacity-35 transition-transform duration-300 ease-out group-hover:translate-x-5 group-hover:translate-y-4 group-hover:rotate-5"
+            className="pointer-events-none absolute inset-0 translate-x-2 translate-y-2 rotate-1 rounded-xl bg-surface opacity-35 transition-transform duration-300 ease-out group-hover:translate-x-5 group-hover:translate-y-4 group-hover:rotate-5"
           />
           <div className="relative transition-transform duration-300 ease-out group-hover:-translate-y-1">
             <NftCardFace data={cardData} />
@@ -1738,24 +1738,24 @@ function AuctionCard({
       )}
 
       {/* details card below the deck */}
-      <div className="mt-3 rounded-sm border border-white/[0.08] bg-[#0f1620] p-3.5">
+      <div className="mt-3 bg-surface p-3.5">
         <div className="flex items-center justify-between">
-          <span className="truncate font-mono text-[12px] font-bold">{auction.name}</span>
-          <span className="shrink-0 font-mono text-[10px] text-[#6B6B6B]">by {short(auction.creator)}</span>
+          <span className="truncate text-[14px] font-semibold">{auction.name}</span>
+          <span className="shrink-0 text-[13px] text-dim">by {short(auction.creator)}</span>
         </div>
         {/* Labelled, not disguised. A listing ranked above others because
             someone paid should say so — an unmarked paid position is an ad
             pretending to be a ranking. */}
         {promoted && (
-          <div className="mt-1.5 inline-flex items-center gap-1 rounded-sm border border-signal/40 bg-signal/[0.08] px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-wide text-signal">
-            PROMOTED
+          <div className="mt-1.5 inline-flex items-center gap-1 bg-surface px-1.5 py-0.5 text-[13px] font-semibold text-signal">
+            Promoted
           </div>
         )}
-        <div className="mt-1.5 font-mono text-[18px] font-bold text-signal">{sol(price)} SOL</div>
-        <div className="mt-1 h-1 overflow-hidden rounded-full bg-white/[0.06]">
+        <div className="mt-1.5 text-[18px] font-semibold text-signal">{sol(price)} SOL</div>
+        <div className="mt-1 h-1 overflow-hidden rounded-full bg-raised">
           <div className="h-full rounded-full bg-signal/70" style={{ width: `${Math.max(4, pct)}%` }} />
         </div>
-        <div className="mt-1.5 flex justify-between font-mono text-[10px] text-[#6B6B6B]">
+        <div className="mt-1.5 flex justify-between text-[13px] text-dim">
           <span>{secondsLeft > 0 ? `${countdown(secondsLeft)} left` : "ended"}</span>
           <span>floor {sol(auction.floorPrice)}</span>
         </div>
@@ -1764,30 +1764,30 @@ function AuctionCard({
           // here would only produce a guaranteed on-chain rejection.
           <button
             onClick={() => onReclaim(auction)}
-            className="mt-3 w-full rounded-sm border border-signal/40 bg-signal/10 py-2 font-mono text-[11px] font-bold text-signal"
+            className="mt-3 w-full bg-surface py-2 text-[14px] font-semibold text-signal"
           >
-            {mine ? "RECLAIM ASSET" : "RETURN TO LISTER"}
+            {mine ? "Reclaim asset" : "Return to lister"}
           </button>
         ) : mine ? (
           <div className="mt-3 flex flex-col gap-1.5">
-            <div className="w-full rounded-sm border border-white/10 py-2 text-center font-mono text-[11px] text-[#6B6B6B]">
-              LISTED BY YOU
+            <div className="w-full rounded-sm border border-line py-2 text-center text-[14px] text-dim">
+              Listed by you
             </div>
             {onPromote && (
               <button
                 onClick={onPromote}
-                className="w-full rounded-sm border border-signal/40 py-1.5 font-mono text-[10px] font-bold text-signal transition-colors hover:bg-signal/10"
+                className="w-full rounded-full py-1.5 text-[13px] font-semibold transition-colors bg-raised text-ink hover:bg-line"
               >
-                {promoted ? "EXTEND PLACEMENT" : "PROMOTE THIS LISTING"}
+                {promoted ? "Extend placement" : "Promote this listing"}
               </button>
             )}
           </div>
         ) : (
           <button
             onClick={() => onBuy(auction)}
-            className="mt-3 w-full rounded-sm bg-signal py-2 font-mono text-[11px] font-bold text-[#0A0A0A]"
+            className="mt-3 w-full rounded-full bg-signal py-2 text-[14px] font-semibold text-matte"
           >
-            BUY NOW
+            Buy now
           </button>
         )}
       </div>
@@ -1806,13 +1806,13 @@ function Shell({
 }) {
   return (
     <div className="flex min-h-screen flex-col">
-      <nav className="flex items-center gap-3 border-b border-white/[0.08] px-5 py-3">
-        <Link href="/nft" className="inline-flex items-center gap-1.5 text-[#6B6B6B] hover:text-[#F5F4F0]">
+      <nav className="flex items-center gap-3 border-b border-line px-5 py-3">
+        <Link href="/nft" className="inline-flex items-center gap-1.5 text-dim hover:text-ink">
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span className="font-mono text-[11px]">NFTs</span>
+          <span className="text-[14px]">NFTs</span>
         </Link>
-        <span className="text-[#4b5563]">/</span>
-        <span className="inline-flex items-center gap-1.5 font-mono text-[12px] text-signal">
+        <span className="text-dim">/</span>
+        <span className="inline-flex items-center gap-1.5 text-[14px] text-signal">
           {icon}
           {title}
         </span>
@@ -1868,22 +1868,22 @@ function ListExistingModal({
       onClick={onCancel}
     >
       <div
-        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-sm border border-white/[0.1] bg-[#0f1620] p-5"
+        className="max-h-[90vh] w-full max-w-md overflow-y-auto bg-surface p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between">
           <div>
-            <div className="text-[14px] font-bold">List a 1-of-1</div>
-            <div className="mt-0.5 font-mono text-[11px] text-[#6B6B6B]">
+            <div className="text-[16px] font-semibold">List a 1-of-1</div>
+            <div className="mt-0.5 text-[14px] text-dim">
               Escrows the asset until it sells or the window closes.
             </div>
           </div>
-          <button onClick={onCancel} aria-label="Close" className="text-[#6B6B6B] hover:text-[#F5F4F0]">
+          <button onClick={onCancel} aria-label="Close" className="text-dim hover:text-ink">
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mt-4 font-mono text-[10px] uppercase tracking-[0.12em] text-[#6B6B6B]">
+        <div className="mt-4 text-[13px] text-dim">
           Choose an asset
         </div>
         <div className="mt-2 grid grid-cols-3 gap-2">
@@ -1895,11 +1895,11 @@ function ListExistingModal({
                 "overflow-hidden rounded-sm border p-1.5 text-left transition-colors",
                 picked?.asset === a.asset
                   ? "border-signal bg-signal/10"
-                  : "border-white/[0.08] hover:border-white/25",
+                  : "border-line hover:border-line",
               )}
             >
-              <div className="truncate font-mono text-[10px] font-bold">{a.name}</div>
-              <div className="truncate font-mono text-[9px] text-[#6B6B6B]">{short(a.asset)}</div>
+              <div className="truncate text-[13px] font-semibold">{a.name}</div>
+              <div className="truncate text-[13px] text-dim">{short(a.asset)}</div>
             </button>
           ))}
         </div>
@@ -1911,7 +1911,7 @@ function ListExistingModal({
         </div>
 
         {startNum < floorNum && (
-          <p className="mt-2 font-mono text-[10px] text-noise">
+          <p className="mt-2 text-[13px] text-noise">
             Start price must be at or above the floor — the price only descends.
           </p>
         )}
@@ -1919,11 +1919,11 @@ function ListExistingModal({
         <button
           disabled={invalid}
           onClick={() => picked && onList(picked, startNum, floorNum, hoursNum)}
-          className="mt-4 w-full rounded-sm bg-signal py-2.5 font-mono text-[11px] font-bold text-[#0A0A0A] disabled:cursor-not-allowed disabled:opacity-40"
+          className="mt-4 w-full rounded-full bg-signal py-2.5 text-[14px] font-semibold text-matte disabled:cursor-not-allowed disabled:opacity-40"
         >
-          LIST FOR AUCTION
+          List for auction
         </button>
-        <p className="mt-2 text-center font-mono text-[10px] leading-relaxed text-[#4b5563]">
+        <p className="mt-2 text-center text-[13px] leading-relaxed text-dim">
           If nobody buys, reclaim it from &ldquo;Ended without a buyer&rdquo; once the window closes.
         </p>
       </div>
@@ -1942,12 +1942,12 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="font-mono text-[10px] text-[#6B6B6B]">{label}</span>
+      <span className="text-[13px] text-dim">{label}</span>
       <input
         inputMode="decimal"
         value={value}
         onChange={(e) => onChange(e.target.value.replace(/[^0-9.]/g, ""))}
-        className="mt-1 w-full rounded-sm border border-white/[0.08] bg-[#0A0A0A] px-2 py-1.5 font-mono text-[12px] outline-none focus:border-signal/50"
+        className="mt-1 w-full rounded-sm border border-line bg-matte px-2 py-1.5 text-[14px] outline-none focus:border-signal/50"
       />
     </label>
   );
@@ -1955,9 +1955,9 @@ function Field({
 
 function Row({ k, v, accent }: { k: string; v: string; accent?: boolean }) {
   return (
-    <div className="flex justify-between border-b border-white/[0.06] pb-2 last:border-0">
-      <span className="text-[#6B6B6B]">{k}</span>
-      <span className={accent ? "text-signal" : "text-[#F5F4F0]"}>{v}</span>
+    <div className="flex justify-between border-b border-line pb-2 last:border-0">
+      <span className="text-dim">{k}</span>
+      <span className={accent ? "text-signal" : "text-ink"}>{v}</span>
     </div>
   );
 }
@@ -2008,36 +2008,36 @@ function BurnConfirm({
       onClick={busy ? undefined : onCancel}
     >
       <div
-        className="w-full max-w-sm rounded-sm border border-white/[0.1] bg-[#0f1620] p-5"
+        className="w-full max-w-sm bg-surface p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between">
           <div className="min-w-0">
-            <div className="text-[14px] font-bold">Burn collectible</div>
-            <div className="mt-0.5 truncate font-mono text-[11px] text-[#6B6B6B]">{asset.name}</div>
+            <div className="text-[16px] font-semibold">Burn collectible</div>
+            <div className="mt-0.5 truncate text-[14px] text-dim">{asset.name}</div>
           </div>
           <button
             onClick={onCancel}
             disabled={busy}
             aria-label="Close"
-            className="text-[#6B6B6B] hover:text-[#F5F4F0] disabled:opacity-40"
+            className="text-dim hover:text-ink disabled:opacity-40"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mt-4 flex items-center gap-3 rounded-sm border border-white/[0.08] bg-[#0A0A0A] p-3">
+        <div className="mt-4 flex items-center gap-3 rounded-sm border border-line bg-matte p-3">
           <div className="h-14 w-14 shrink-0 overflow-hidden rounded-md bg-black/40">
             {artworkUrl(asset.uri) ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={artworkUrl(asset.uri)} alt={asset.name} className="h-full w-full object-cover" />
             ) : (
               <div className="flex h-full w-full items-center justify-center">
-                <Boxes className="h-5 w-5 text-[#3a4553]" />
+                <Boxes className="h-5 w-5 text-dim" />
               </div>
             )}
           </div>
-          <div className="min-w-0 font-mono text-[10px] leading-relaxed text-[#6B6B6B]">
+          <div className="min-w-0 text-[13px] leading-relaxed text-dim">
             <div className="truncate">{short(asset.asset)}</div>
             {asset.collection && (
               <div className="truncate">leaves {short(asset.collection)}</div>
@@ -2064,14 +2064,14 @@ function BurnConfirm({
           <button
             onClick={onCancel}
             disabled={busy}
-            className="flex-1 rounded-sm border border-white/15 px-4 py-2 font-mono text-[11px] font-bold disabled:opacity-40"
+            className="flex-1 rounded-full px-4 py-2 text-[14px] font-semibold disabled:opacity-40 bg-raised hover:bg-line"
           >
             Keep it
           </button>
           <button
             onClick={onConfirm}
             disabled={!acknowledged || busy}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-sm bg-noise px-4 py-2 font-mono text-[11px] font-bold text-[#0A0A0A] disabled:opacity-40"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-noise px-4 py-2 text-[14px] font-semibold text-matte disabled:opacity-40"
           >
             {busy && <Loader2 className="h-3 w-3 animate-spin" />}
             {busy ? "Burning…" : "Burn"}
@@ -2105,45 +2105,45 @@ function BuyConfirm({
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-sm rounded-sm border border-white/[0.1] bg-[#0f1620] p-5"
+        className="w-full max-w-sm bg-surface p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between">
           <div>
-            <div className="text-[14px] font-bold">Buy 1-of-1</div>
-            <div className="mt-0.5 truncate font-mono text-[11px] text-[#6B6B6B]">
+            <div className="text-[16px] font-semibold">Buy 1-of-1</div>
+            <div className="mt-0.5 truncate text-[14px] text-dim">
               {auction.name}
             </div>
           </div>
-          <button onClick={onCancel} aria-label="Close" className="text-[#6B6B6B] hover:text-[#F5F4F0]">
+          <button onClick={onCancel} aria-label="Close" className="text-dim hover:text-ink">
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mt-4 rounded-sm border border-white/[0.08] bg-[#0A0A0A] p-3">
-          <div className="font-mono text-[22px] font-bold text-signal tabular-nums">
-            {sol(price)} <span className="text-[12px] text-[#6B6B6B]">SOL</span>
+        <div className="mt-4 rounded-sm border border-line bg-matte p-3">
+          <div className="text-[22px] font-semibold text-signal tabular-nums">
+            {sol(price)} <span className="text-[14px] text-dim">SOL</span>
           </div>
-          <div className="mt-0.5 font-mono text-[10px] text-[#6B6B6B]">
+          <div className="mt-0.5 text-[13px] text-dim">
             CURRENT PRICE · still falling toward {sol(auction.floorPrice)}
           </div>
         </div>
 
-        <dl className="mt-3 flex flex-col gap-2 font-mono text-[11px]">
+        <dl className="mt-3 flex flex-col gap-2 text-[14px]">
           {[
             ["Max authorised", `${sol(maxPrice)} SOL`],
             ["Time remaining", secondsLeft > 0 ? countdown(secondsLeft) : "ended"],
             ["Seller", short(auction.creator)],
             ["Asset", short(auction.asset)],
           ].map(([k, v]) => (
-            <div key={k} className="flex justify-between border-b border-white/[0.06] pb-1.5 last:border-0">
-              <span className="text-[#6B6B6B]">{k}</span>
+            <div key={k} className="flex justify-between border-b border-line pb-1.5 last:border-0">
+              <span className="text-dim">{k}</span>
               <span>{v}</span>
             </div>
           ))}
         </dl>
 
-        <p className="mt-3 font-mono text-[10px] leading-relaxed text-[#4b5563]">
+        <p className="mt-3 text-[13px] leading-relaxed text-dim">
           The price only falls before the auction ends. The small cushion above
           the displayed price absorbs clock drift — you are never charged more
           than the chain&apos;s price at settlement.
@@ -2152,19 +2152,19 @@ function BuyConfirm({
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button
             onClick={onCancel}
-            className="rounded-sm border border-white/12 py-2.5 font-mono text-[11px] font-bold text-[#6B6B6B] hover:text-[#F5F4F0]"
+            className="rounded-full py-2.5 text-[14px] font-semibold text-dim hover:text-ink bg-raised hover:bg-line"
           >
-            CANCEL
+            Cancel
           </button>
           <button
             onClick={onConfirm}
             disabled={secondsLeft <= 0}
             className={cn(
-              "rounded-sm bg-signal py-2.5 font-mono text-[11px] font-bold text-[#0A0A0A]",
+              "rounded-full bg-signal py-2.5 text-[14px] font-semibold text-matte",
               secondsLeft <= 0 && "cursor-not-allowed opacity-40",
             )}
           >
-            {secondsLeft <= 0 ? "ENDED" : "CONFIRM BUY"}
+            {secondsLeft <= 0 ? "Ended" : "Confirm buy"}
           </button>
         </div>
       </div>

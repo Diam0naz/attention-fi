@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, BadgeCheck, Camera, Check, Copy, Sparkles } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { BadgeCheck, Camera } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useWallet } from "@/components/wallet/wallet-provider";
 import { WalletConnectModal } from "@/components/wallet/wallet-connect-modal";
@@ -21,16 +22,16 @@ import { useHoldings } from "@/lib/solana/use-holdings";
 import { CreatorFeesPanel } from "@/components/profile/creator-fees-panel";
 import { useNftPortfolio } from "@/components/nft/use-nft-portfolio";
 import { SCOPE } from "@/lib/scope";
+import { Avatar } from "@/components/feed/avatar";
+import { tone } from "@/components/market/attention-field";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Figure, Rolling, RollingUsd } from "@/components/ui/figure";
+import { usd } from "@/lib/format";
 import { RefreshButton } from "@/components/ui/refresh-button";
 import { syncRegistry } from "@/lib/solana/registry";
 
-function usd(n: number): string {
-  if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `$${(n / 1_000).toFixed(1)}K`;
-  return `$${n.toLocaleString()}`;
-}
-
 export function ProfileView() {
+  const router = useRouter();
   const { connected, address, shortAddress } = useWallet();
   const [walletOpen, setWalletOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -50,7 +51,6 @@ export function ProfileView() {
   const {
     holdings,
     totalUsd,
-    claimableUsd,
     claimable,
     claimableLamports,
     loaded: holdingsLoaded,
@@ -102,7 +102,9 @@ export function ProfileView() {
       const entry = indexed.find((i) => i.handle === t.handle);
       return {
         handle: t.handle,
+        mint: t.mint,
         name: t.name ?? t.handle,
+        image: entry?.image,
         // Market cap only exists for a bonding curve; the other mechanisms
         // price differently and this panel doesn't try to.
         marketCap: entry?.marketCap ?? 0,
@@ -145,222 +147,219 @@ export function ProfileView() {
     reader.readAsDataURL(file);
   }
 
-  // No longer gated on the NFT read: verification is one line of this page, and
-  // a slow or failed credential lookup shouldn't hide the whole profile.
   if (!connected) {
     return (
-      <div className="flex min-h-screen flex-col">
-        <TopBar />
-        <div className="flex flex-1 items-center justify-center px-5">
-          <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-8 text-center">
-            <div className="text-[15px] font-bold">Connect a wallet to view your profile</div>
-            <p className="mx-auto mt-2 max-w-xs text-[12px] leading-relaxed text-[#6B6B6B]">
-              Your holdings, launched tokens, and claimable creator fees live here.
-            </p>
-            <button
-              onClick={() => setWalletOpen(true)}
-              className="mt-5 rounded-sm bg-signal px-6 py-2.5 font-mono text-[12px] font-bold text-[#0A0A0A]"
-            >
-              Connect Wallet
-            </button>
-          </div>
-        </div>
-        <Footer />
+      <main className="grid min-h-[70vh] content-center px-4 lg:px-6.5">
+        <h1 className="max-w-[16ch] text-[clamp(38px,5.4vw,72px)] font-semibold tracking-[-0.035em]">
+          Connect a wallet to see your portfolio.
+        </h1>
+        <Button variant="go" className="mt-7 w-fit" onClick={() => setWalletOpen(true)}>
+          Connect wallet
+        </Button>
         <WalletConnectModal open={walletOpen} onClose={() => setWalletOpen(false)} />
-      </div>
+      </main>
     );
   }
 
-  // Real on-chain NFTs once connected — never masked with mock data.
+  // Real on-chain NFTs once connected, never masked with mock data.
   const nftCollection = ownedOnchain.data;
+  const verification = nftPortfolio.data?.verification;
+  const ranked = [...holdings].sort((a, b) => b.valueUsd - a.valueUsd);
+  // A sliver nobody could read or press is left to the table underneath.
+  const bar = totalUsd > 0 ? ranked.filter((h) => h.valueUsd / totalUsd >= 0.03) : [];
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <TopBar />
-
-      <div className="mx-auto w-full max-w-4xl flex-1 px-5 py-7">
-        {/* overview */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <button
-            onClick={() => fileRef.current?.click()}
-            className="group relative h-14 w-14 shrink-0 overflow-hidden rounded-full border border-white/10"
-            aria-label="Set profile picture"
-          >
-            {pfp ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={pfp} alt="Profile" className="h-full w-full object-cover" />
-            ) : (
-              <span className="flex h-full w-full items-center justify-center bg-[repeating-linear-gradient(45deg,#1c2733,#1c2733_5px,#222f3d_5px,#222f3d_10px)] font-mono text-[15px] font-bold text-signal">
-                {address?.slice(0, 2)}
-              </span>
-            )}
-            <span className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
-              <Camera className="h-4 w-4 text-white" />
+    <div>
+      <main className="px-4 pt-4 pb-10 lg:px-6.5 lg:pt-6.5">
+        <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+          <h1 className="text-[clamp(44px,7vw,92px)] leading-none font-semibold tracking-[-0.04em]">
+            <span className="sr-only">Portfolio value: </span>
+            {holdingsLoaded ? <RollingUsd value={totalUsd} /> : <span className="text-dim">Reading…</span>}
+            <span aria-hidden className="mt-2.5 block text-[15px] leading-normal font-normal tracking-normal text-dim">
+              in attention tokens
             </span>
-          </button>
-          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onPickFile} />
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 font-mono text-[15px] font-bold">
-              {shortAddress}
+          </h1>
+          <div className="flex flex-wrap items-end gap-x-9 gap-y-3.5">
+            <Figure value={solBalance != null ? <Rolling value={solBalance} decimals={2} /> : "…"} label="SOL in wallet" />
+            <Figure value={usdcBalance != null ? `$${usdcBalance.toFixed(2)}` : "…"} label="USDC" />
+            <div className="flex items-center gap-3">
               <button
-                onClick={copyAddress}
-                className="text-[#4b5563] transition-colors hover:text-signal"
-                aria-label="Copy address"
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                className="group relative size-12 shrink-0 overflow-hidden rounded-full bg-raised"
+                aria-label="Change your picture"
               >
-                {copied ? <Check className="h-3.5 w-3.5 text-signal" /> : <Copy className="h-3.5 w-3.5" />}
-              </button>
-            </div>
-            <div className="mt-1 flex items-center gap-2 text-[12px] text-[#6B6B6B]">
-              {nftPortfolio.status === "loading" ? (
-                <span>Checking verification…</span>
-              ) : nftPortfolio.data?.verification ? (
-                <span className="inline-flex items-center gap-1 text-signal">
-                  <BadgeCheck className="h-3.5 w-3.5" /> Verified @
-                  {nftPortfolio.data.verification.handle}
+                {pfp ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={pfp} alt="" className="size-full object-cover" />
+                ) : (
+                  <span className="grid size-full place-items-center font-semibold">{address?.slice(0, 2)}</span>
+                )}
+                <span className="absolute inset-0 grid place-items-center bg-black/60 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                  <Camera className="size-4" />
                 </span>
-              ) : (
-                <span>Handle not verified</span>
-              )}
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:ml-auto">
-            <Stat label="PORTFOLIO" value={holdingsLoaded ? usd(totalUsd) : "…"} />
-            <Stat
-              label="CLAIMABLE FEES"
-              value={holdingsLoaded ? usd(claimableUsd) : "…"}
-              accent
-            />
-            <Stat label="SOL BALANCE" value={solBalance != null ? solBalance.toFixed(3) : "…"} />
-            <Stat label="USDC" value={usdcBalance != null ? `$${usdcBalance.toFixed(2)}` : "…"} />
-          </div>
-        </div>
-
-        {/* The claim for the stat above. Sits directly under the overview
-            because a balance and the button that releases it belong together —
-            they were a screen apart, which is to say the button didn't exist. */}
-        <div className="mt-5">
-          <CreatorFeesPanel
-            claims={claimable}
-            totalLamports={claimableLamports}
-            verified={Boolean(nftPortfolio.data?.verification)}
-            loaded={holdingsLoaded}
-            onClaimed={() => setHoldingsNonce((n) => n + 1)}
-          />
-        </div>
-
-        {/* holdings */}
-        <Section title="Holdings" count={holdings.length}>
-          <div className="overflow-hidden rounded-sm border border-white/[0.06]">
-            <div className="grid grid-cols-[1fr_auto_88px] gap-3 bg-white/[0.03] px-4 py-2 font-mono text-[9px] uppercase tracking-[0.08em] text-[#6B6B6B]">
-              <span>Token</span>
-              <span className="text-right">Exit cost</span>
-              <span className="text-right">Value</span>
-            </div>
-            {!holdingsLoaded ? (
-              <div className="border-t border-white/[0.05] px-4 py-6 text-center font-mono text-[11px] text-[#6B6B6B]">
-                Reading balances…
-              </div>
-            ) : holdings.length === 0 ? (
-              <div className="border-t border-white/[0.05] px-4 py-6 text-center">
-                <p className="font-mono text-[11px] text-[#6B6B6B]">
-                  No AttentionFi tokens in this wallet yet.
-                </p>
-                <Link
-                  href="/discover"
-                  className="mt-3 inline-block rounded-sm bg-signal px-4 py-2 font-mono text-[11px] font-bold text-[#0A0A0A]"
+              </button>
+              <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onPickFile} />
+              <div>
+                <button
+                  type="button"
+                  onClick={copyAddress}
+                  title="Copy the address"
+                  className="block text-[17px] font-semibold underline decoration-line underline-offset-4 hover:decoration-signal"
                 >
-                  Find a token
-                </Link>
+                  {copied ? "Copied" : shortAddress}
+                </button>
+                <span className="mt-0.5 flex items-center gap-1.5 text-[14px] text-dim">
+                  {nftPortfolio.status === "loading" ? (
+                    "Checking verification…"
+                  ) : verification ? (
+                    <>
+                      <BadgeCheck aria-hidden className="size-4 text-ink" />
+                      verified as @{verification.handle}
+                    </>
+                  ) : (
+                    <Link href="/launch" className="underline decoration-line underline-offset-4 hover:text-ink">
+                      Verify your X account
+                    </Link>
+                  )}
+                </span>
               </div>
-            ) : (
-              holdings.map((h) => (
+            </div>
+          </div>
+        </header>
+
+        {bar.length > 1 && (
+          <div className="mt-7 flex h-[150px]">
+            {bar.map((h, i) => {
+              const { bg, ink } = tone(i * 2.4, 12);
+              return (
                 <Link
                   key={h.mint}
                   href={`/token/${h.handle}`}
-                  className="grid grid-cols-[1fr_auto_88px] items-center gap-3 border-t border-white/[0.05] px-4 py-2.5 transition-colors hover:bg-white/[0.02]"
+                  style={{ flexGrow: h.valueUsd, background: bg, color: ink }}
+                  className="flex min-w-0 basis-0 flex-col justify-between overflow-hidden border-r border-matte px-3.5 py-3 whitespace-nowrap last:border-r-0 focus-visible:-outline-offset-4"
                 >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span className="h-6 w-6 shrink-0 rounded-full bg-[repeating-linear-gradient(45deg,#1c2733,#1c2733_3px,#222f3d_3px,#222f3d_6px)]" />
-                    <span className="truncate text-[13px] font-semibold">@{h.handle}</span>
-                    <span className="font-mono text-[10px] text-[#6B6B6B]">
-                      {h.amount.toLocaleString(undefined, { maximumFractionDigits: 0 })} $
-                      {h.symbol}
-                    </span>
-                    {/* A value you can't currently realise is a different thing
-                        from a value, and the row would otherwise look ordinary. */}
-                    {h.stranded && (
-                      <span
-                        className="shrink-0 rounded-sm border border-signal/40 px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase tracking-[0.08em] text-signal"
-                        title="Graduated but not yet migrated — can't be sold until someone runs the migration. Anyone can."
-                      >
-                        Locked
-                      </span>
-                    )}
-                    {h.graduated && (
-                      <span className="shrink-0 font-mono text-[8px] uppercase tracking-[0.08em] text-[#6B6B6B]">
-                        AMM
-                      </span>
-                    )}
-                  </span>
-                  {/* What the position costs to exit, not a price change. The
-                      mock reported a 24h delta this app has no history for. */}
-                  <span
-                    className="text-right font-mono text-[12px] text-[#6B6B6B]"
-                    title="How much less than spot this position fetches if sold in one go"
-                  >
-                    {h.stranded ? "—" : h.slippage >= 0.001 ? `-${(h.slippage * 100).toFixed(1)}%` : "—"}
-                  </span>
-                  <span className="text-right font-mono text-[13px]">{usd(h.valueUsd)}</span>
+                  <b className="text-[17px] font-semibold tracking-[-0.02em] font-stretch-[88%] sm:text-[22px]">{h.handle}</b>
+                  <span>{((h.valueUsd / totalUsd) * 100).toFixed(0)}%</span>
                 </Link>
-              ))
-            )}
+              );
+            })}
           </div>
-        </Section>
+        )}
 
-        {/* created tokens — real launches from this browser's registry */}
-        <Section title="Tokens you created" count={created.length}>
+        {!holdingsLoaded ? (
+          <p className="mt-7 text-dim">Reading balances…</p>
+        ) : ranked.length === 0 ? (
+          <div className="mt-7">
+            <p className="text-dim">No tokens yet. Buy one and it shows up here.</p>
+            <Link href="/discover" className={cn(buttonVariants({ variant: "go" }), "mt-4")}>
+              Open the market
+            </Link>
+          </div>
+        ) : (
+          <table className="mt-5 w-full">
+            <thead className="text-[14px] text-dim">
+              <tr>
+                <th className="py-2.5 text-left font-normal">Token</th>
+                <th className="py-2.5 pl-4 text-right font-normal max-sm:hidden">Amount</th>
+                {/* What the position costs to sell in one go, not a price
+                    change: there's no history here to report one from. */}
+                <th className="py-2.5 pl-4 text-right font-normal">Cost to exit</th>
+                <th className="py-2.5 pl-4 text-right font-normal">Value</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ranked.map((h) => {
+                const entry = indexed.find((t) => t.handle === h.handle);
+                return (
+                  <tr
+                    key={h.mint}
+                    onClick={() => router.push(`/token/${h.handle}`)}
+                    className="cursor-pointer border-t border-[#1c1c1c] transition-colors hover:bg-surface"
+                  >
+                    <td className="py-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <Avatar handle={h.handle} image={entry?.image} className="size-9" />
+                        <div className="min-w-0">
+                          <Link
+                            href={`/token/${h.handle}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="block truncate text-[17px] font-semibold"
+                          >
+                            {h.handle}
+                          </Link>
+                          <div className="text-[14px] text-dim">
+                            {/* A value you can't currently realise is a
+                                different thing from a value. */}
+                            {h.stranded
+                              ? "Can’t be sold until someone creates its pool"
+                              : h.graduated
+                                ? "On its own pool"
+                                : "On the bonding curve"}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-3 pl-4 text-right whitespace-nowrap text-dim max-sm:hidden">
+                      {h.amount.toLocaleString("en-US", { maximumFractionDigits: 0 })} {h.symbol}
+                    </td>
+                    <td className="py-3 pl-4 text-right whitespace-nowrap text-dim">
+                      {h.stranded ? "Locked" : `${h.slippage >= 0.001 ? "\u2212" : ""}${(h.slippage * 100).toFixed(1)}%`}
+                    </td>
+                    <td className="py-3 pl-4 text-right font-semibold whitespace-nowrap">{usd(h.valueUsd)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+
+        {/* The total and the button that releases it belong together. */}
+        {(created.length > 0 || claimable.length > 0) && (
+          <CreatorFeesPanel
+            claims={claimable}
+            totalLamports={claimableLamports}
+            verified={Boolean(verification)}
+            loaded={holdingsLoaded}
+            created={created}
+            onClaimed={() => setHoldingsNonce((n) => n + 1)}
+          />
+        )}
+
+        <Section title="Tokens you launched">
           {created.length === 0 ? (
-            <div className="rounded-sm border border-dashed border-white/12 p-6 text-center">
-              <p className="font-mono text-[11px] text-[#6B6B6B]">
-                You haven&apos;t launched any tokens yet.
-              </p>
-              <Link
-                href="/launch"
-                className="mt-3 inline-block rounded-sm bg-signal px-4 py-2 font-mono text-[11px] font-bold text-[#0A0A0A]"
-              >
+            <div>
+              <p className="text-dim">None yet.</p>
+              <Link href="/launch" className={cn(buttonVariants(), "mt-4")}>
                 Launch a token
               </Link>
             </div>
           ) : (
-            <div className="flex flex-col gap-2.5">
+            <ul>
               {created.map((c) => (
-                <Link
-                  key={c.handle}
-                  href={`/token/${c.handle}`}
-                  className="group rounded-sm border border-white/[0.08] bg-[#0f1620] p-4 transition-colors hover:border-signal/40"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="text-[14px] font-bold group-hover:text-signal">@{c.handle}</span>
-                    <span
-                      className={cn(
-                        "rounded-full border px-2 py-0.5 font-mono text-[8px]",
-                        c.live
-                          ? "border-signal/40 text-signal"
-                          : "border-white/15 text-[#6B6B6B]",
-                      )}
-                    >
-                      {c.live ? "LIVE" : "PENDING"}
-                    </span>
-                    <span className="ml-auto font-mono text-[12px] text-[#6B6B6B]">
-                      {c.live ? `MCAP ${usd(c.marketCap)}` : "—"}
-                    </span>
+                <li key={c.handle} className="flex items-center gap-3 border-t border-[#1c1c1c] py-3 first:border-t-0">
+                  <Avatar handle={c.handle} image={c.image} className="size-9" />
+                  <div className="min-w-0">
+                    <Link href={`/token/${c.handle}`} className="block truncate text-[17px] font-semibold hover:underline">
+                      {c.handle}
+                    </Link>
+                    <div className="truncate text-[14px] text-dim">{c.name}</div>
                   </div>
-                  <div className="mt-1 font-mono text-[10px] text-[#6B6B6B]">
-                    {c.name} · open the token page →
-                  </div>
-                </Link>
+                  <span className="ml-auto text-right">
+                    {!c.live ? (
+                      <span className="text-dim">Not confirmed yet</span>
+                    ) : c.marketCap > 0 ? (
+                      <>
+                        {usd(c.marketCap)}
+                        <span className="block text-[14px] text-dim">market cap</span>
+                      </>
+                    ) : (
+                      "Live"
+                    )}
+                  </span>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </Section>
 
@@ -370,12 +369,12 @@ export function ProfileView() {
           {ownedOnchain.status === "loading" ? (
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {Array.from({ length: 4 }, (_, i) => (
-                <div key={i} className="aspect-3/4 animate-pulse rounded-sm bg-white/4" />
+                <div key={i} className="aspect-3/4 animate-pulse rounded-sm bg-raised" />
               ))}
             </div>
           ) : ownedOnchain.status === "error" ? (
-            <p className="text-[12px] text-noise">
-              Couldn&apos;t reach the chain to load your NFTs — check your connection and reload.
+            <p className="text-[14px] text-noise">
+              Couldn&apos;t reach the chain to load your NFTs. Check your connection and reload.
             </p>
           ) : nftCollection.length > 0 ? (
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
@@ -384,19 +383,19 @@ export function ProfileView() {
               ))}
             </div>
           ) : (
-            <p className="text-[12px] text-[#6B6B6B]">
-              No NFTs yet — verify your handle or mint a perk to start your collection.
+            <p className="text-[14px] text-dim">
+              No NFTs yet. Verify your handle or mint a perk to start.
             </p>
           )}
           <Link
             href="/nft"
-            className="mt-4 inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-signal hover:underline"
+            className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-signal hover:underline"
           >
-            <Sparkles className="h-3.5 w-3.5" /> Manage NFTs & auctions →
+            Manage NFTs and auctions
           </Link>
         </Section>
         )}
-      </div>
+      </main>
 
       <Footer />
       <WalletConnectModal open={walletOpen} onClose={() => setWalletOpen(false)} />
@@ -405,58 +404,21 @@ export function ProfileView() {
   );
 }
 
-/**
- * Breadcrumb row only. The wallet address and Disconnect live in the global nav
- * directly above; carrying a second copy here meant two controls for one piece
- * of state, and on a phone the extra chip pushed the row wide enough to
- * overflow horizontally.
- */
-function TopBar() {
-  return (
-    <nav className="flex items-center gap-4 border-b border-white/[0.08] px-5 py-3">
-      <Link href="/" className="inline-flex items-center gap-1.5 text-[#6B6B6B] hover:text-[#F5F4F0]">
-        <ArrowLeft className="h-3.5 w-3.5" />
-        <span className="font-mono text-[11px]">Feed</span>
-      </Link>
-      <span className="text-[#4b5563]">/</span>
-      <span className="font-mono text-[12px]">Profile</span>
-      <Link
-        href="/discover"
-        className="ml-auto font-mono text-[11px] text-[#6B6B6B] transition-colors hover:text-signal"
-      >
-        Discover
-      </Link>
-    </nav>
-  );
-}
-
-function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
-  return (
-    <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] px-4 py-2.5">
-      <div className="font-mono text-[9px] text-[#6B6B6B]">{label}</div>
-      <div className={cn("mt-0.5 font-mono text-[18px] font-bold", accent && "text-signal")}>{value}</div>
-    </div>
-  );
-}
-
 function Section({
   title,
-  count,
   action,
   children,
 }: {
   title: string;
-  count?: number;
   /** Optional control (e.g. refresh) pinned to the right of the heading. */
   action?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <section className="mt-8">
-      <div className="mb-3 flex items-baseline gap-2">
-        <h2 className="text-[14px] font-bold">{title}</h2>
-        {count !== undefined && <span className="font-mono text-[11px] text-[#6B6B6B]">{count}</span>}
-        {action && <span className="ml-auto self-center">{action}</span>}
+    <section className="mt-9">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h2 className="text-[24px] font-semibold">{title}</h2>
+        {action}
       </div>
       {children}
     </section>

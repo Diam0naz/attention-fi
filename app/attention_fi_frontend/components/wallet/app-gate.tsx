@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Wallet } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { WalletConnectModal } from "@/components/wallet/wallet-connect-modal";
 import { useAppAccess } from "@/components/wallet/use-app-access";
 import { isGatedPath } from "@/lib/v0-gate";
@@ -32,35 +32,28 @@ export function AppGate({ children }: { children: ReactNode }) {
   // have access to, however briefly.
   if (pending) {
     return (
-      <main className="flex min-h-[60vh] items-center justify-center px-5">
-        <p className="font-mono text-[11px] tracking-wide text-[#4b5563]">Restoring session…</p>
+      <main className="grid min-h-[60vh] place-items-center px-4">
+        <p className="text-dim">Restoring your session…</p>
       </main>
     );
   }
 
   return (
-    <main className="flex min-h-[60vh] items-center justify-center px-5">
-      <div className="w-full max-w-sm text-center">
-        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-sm border border-signal/40 bg-signal/[0.06]">
-          <Wallet className="h-5 w-5 text-signal" />
-        </div>
-        <h1 className="mt-4 font-mono text-[13px] font-bold tracking-wide text-[#F5F4F0]">
-          Connect a wallet to continue
+    <main className="grid min-h-[70vh] items-center px-4 sm:px-[3vw]">
+      <div className="max-w-2xl">
+        <h1 className="text-[clamp(38px,5.4vw,72px)] font-semibold tracking-[-0.035em]">
+          Connect a wallet to see this page.
         </h1>
-        <p className="mt-2 text-[12px] leading-relaxed text-[#6B6B6B]">
-          Trading, launching and your profile live behind a wallet. The feed stays open —
-          watch the market from the{" "}
-          <Link href="/" className="text-signal transition-colors hover:underline">
+        <p className="mt-5 max-w-[52ch] text-[18px] text-soft">
+          Trading, launching and your portfolio need one. You can still watch the market from the{" "}
+          <Link href="/" className="underline decoration-line underline-offset-4 hover:decoration-signal">
             home page
           </Link>{" "}
           without connecting.
         </p>
-        <button
-          onClick={() => setModalOpen(true)}
-          className="mt-5 w-full rounded-sm border border-signal/50 px-3 py-2 font-mono text-[11px] font-bold tracking-wide text-signal transition-colors hover:bg-signal/10"
-        >
-          Connect Wallet
-        </button>
+        <Button variant="go" className="mt-7" onClick={() => setModalOpen(true)}>
+          Connect wallet
+        </Button>
       </div>
       <WalletConnectModal open={modalOpen} onClose={() => setModalOpen(false)} />
     </main>

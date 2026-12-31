@@ -72,7 +72,7 @@ export function CollectionMarketCard({
     listing.duration === 0 ? null : listing.startTime + listing.duration - Math.floor(now / 1000);
 
   return (
-    <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-4">
+    <div className="bg-surface p-4">
       <div className="flex flex-wrap items-start gap-4">
         <CollectionDeck
           name={listing.name}
@@ -86,18 +86,18 @@ export function CollectionMarketCard({
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="truncate text-[13px] font-bold">{listing.name}</span>
+            <span className="truncate text-[15px] font-semibold">{listing.name}</span>
             {promoted && (
-              <span className="shrink-0 rounded-sm border border-signal/40 bg-signal/[0.08] px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-wide text-signal">
-                PROMOTED
+              <span className="shrink-0 bg-surface px-1.5 py-0.5 text-[13px] font-semibold text-signal">
+                Promoted
               </span>
             )}
           </div>
-          <div className="mt-0.5 font-mono text-[10px] text-[#6B6B6B]">
+          <div className="mt-0.5 text-[13px] text-dim">
             {listing.size} {listing.size === 1 ? "piece" : "pieces"} ·{" "}
             {short(listing.collection)}
           </div>
-          <div className="mt-1 font-mono text-[10px] text-[#6B6B6B]">
+          <div className="mt-1 text-[13px] text-dim">
             {listing.duration === 0
               ? "No deadline"
               : secondsLeft !== null && secondsLeft > 0
@@ -115,8 +115,8 @@ export function CollectionMarketCard({
         </div>
 
         <div className="text-right">
-          <div className="font-mono text-[10px] text-[#6B6B6B]">PRICE</div>
-          <div className="font-mono text-[18px] font-bold tabular-nums text-signal">
+          <div className="text-[13px] text-dim">Price</div>
+          <div className="text-[18px] font-semibold tabular-nums text-signal">
             {sol(price)}
           </div>
         </div>
@@ -125,31 +125,31 @@ export function CollectionMarketCard({
           <div className="flex flex-col gap-1.5">
             <button
               onClick={() => onDelist(listing)}
-              className="rounded-sm border border-noise/40 px-4 py-2 font-mono text-[11px] font-bold text-noise"
+              className="rounded-sm border border-noise/40 px-4 py-2 text-[14px] font-semibold text-noise"
             >
-              DELIST
+              Delist
             </button>
             {onPromote && (
               <button
                 onClick={onPromote}
-                className="rounded-sm border border-signal/40 px-4 py-1.5 font-mono text-[10px] font-bold text-signal transition-colors hover:bg-signal/10"
+                className="rounded-full px-4 py-1.5 text-[13px] font-semibold transition-colors bg-raised text-ink hover:bg-line"
               >
-                {promoted ? "EXTEND" : "PROMOTE"}
+                {promoted ? "Extend" : "Promote"}
               </button>
             )}
           </div>
         ) : (
           <button
             onClick={() => onBuy(listing)}
-            className="rounded-sm bg-signal px-5 py-2.5 font-mono text-[11px] font-bold text-[#0A0A0A]"
+            className="rounded-full bg-signal px-5 py-2.5 text-[14px] font-semibold text-matte"
           >
-            BUY SET
+            Buy set
           </button>
         )}
       </div>
 
       {open && (
-        <div className="mt-4 border-t border-white/[0.06] pt-4">
+        <div className="mt-4 border-t border-line pt-4">
           {members === null ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {Array.from({ length: Math.min(4, listing.size || 3) }, (_, i) => (
@@ -157,7 +157,7 @@ export function CollectionMarketCard({
               ))}
             </div>
           ) : members.length === 0 ? (
-            <p className="font-mono text-[11px] text-[#6B6B6B]">
+            <p className="text-[14px] text-dim">
               This set is empty — buying it transfers authority over a collection with nothing
               in it.
             </p>
@@ -169,13 +169,13 @@ export function CollectionMarketCard({
                     <NftCardFace
                       data={deckCard(m, { name: listing.name, size: listing.size })}
                     />
-                    <span className="truncate text-center font-mono text-[9px] uppercase tracking-[0.08em] text-[#6B6B6B]">
+                    <span className="truncate text-center text-[13px] text-dim">
                       {m.name}
                     </span>
                   </div>
                 ))}
               </div>
-              <p className="mt-3 font-mono text-[10px] leading-relaxed text-[#4b5563]">
+              <p className="mt-3 text-[13px] leading-relaxed text-dim">
                 Buying the set transfers the collection&apos;s update authority, and with it every
                 piece above — no asset changes hands individually.
               </p>
@@ -215,19 +215,19 @@ export function MarketPager({
       <button
         onClick={() => onPage(Math.max(0, page - 1))}
         disabled={page === 0}
-        className="rounded-sm border border-white/10 px-3 py-1.5 font-mono text-[10px] text-[#6B6B6B] transition-colors hover:border-signal/40 hover:text-signal disabled:cursor-not-allowed disabled:opacity-30"
+        className="rounded-sm border border-line px-3 py-1.5 text-[13px] text-dim transition-colors hover:border-signal/40 hover:text-signal disabled:cursor-not-allowed disabled:opacity-30"
       >
         ← PREV
       </button>
-      <span className="font-mono text-[10px] text-[#6B6B6B]">
+      <span className="text-[13px] text-dim">
         {page + 1} / {pages}
       </span>
       <button
         onClick={() => onPage(Math.min(pages - 1, page + 1))}
         disabled={page >= pages - 1}
-        className="rounded-sm border border-white/10 px-3 py-1.5 font-mono text-[10px] text-[#6B6B6B] transition-colors hover:border-signal/40 hover:text-signal disabled:cursor-not-allowed disabled:opacity-30"
+        className="rounded-sm border border-line px-3 py-1.5 text-[13px] text-dim transition-colors hover:border-signal/40 hover:text-signal disabled:cursor-not-allowed disabled:opacity-30"
       >
-        NEXT →
+        Next
       </button>
     </div>
   );

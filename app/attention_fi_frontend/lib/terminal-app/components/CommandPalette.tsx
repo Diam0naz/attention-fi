@@ -252,10 +252,10 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             onClick={() => execute(cmd)}
           >
             <span className="flex items-center gap-2">
-              <span className="w-20 shrink-0 text-2xs uppercase tracking-wide text-low">
+              <span className="w-20 shrink-0 text-2xs text-low">
                 {cmd.group}
               </span>
-              <span className="text-xs text-hi">{cmd.label}</span>
+              <span className="text-[14px] text-hi">{cmd.label}</span>
             </span>
             {cmd.hint && <span className="text-2xs text-low">{cmd.hint}</span>}
           </button>

@@ -27,7 +27,7 @@ export function IndicatorMenu() {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         className={cn(
-          "flex h-6 items-center gap-1 rounded border border-edge bg-tinput px-2 text-xs text-hi",
+          "flex h-7 items-center gap-1 rounded-sm bg-tinput px-2 text-[14px] text-hi",
           "transition-colors duration-150 hover:border-edge-strong hover:bg-hover",
         )}
       >
@@ -51,7 +51,7 @@ export function IndicatorMenu() {
             </>
           )}
           <SectionLabel>Volume</SectionLabel>
-          <label className="mb-2 flex cursor-pointer items-center justify-between rounded-sm px-2 py-1 text-xs text-hi transition-colors duration-100 hover:bg-hover">
+          <label className="mb-2 flex cursor-pointer items-center justify-between rounded-sm px-2 py-1 text-[14px] text-hi transition-colors duration-100 hover:bg-hover">
             Volume histogram
             <Toggle checked={showVolume} onChange={toggleVolume} />
           </label>
@@ -67,7 +67,7 @@ export function IndicatorMenu() {
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="px-2 pb-1 pt-1.5 text-2xs font-medium uppercase tracking-wider text-low">
+    <div className="px-2 pb-1 pt-1.5 text-2xs font-medium text-low">
       {children}
     </div>
   );
@@ -86,7 +86,7 @@ function AddList({
         <button
           key={t}
           type="button"
-          className="flex w-full items-center justify-between rounded-sm px-2 py-1 text-left text-xs text-hi transition-colors duration-100 hover:bg-hover"
+          className="flex w-full items-center justify-between rounded-sm px-2 py-1 text-left text-[14px] text-hi transition-colors duration-100 hover:bg-hover"
           onClick={() => onAdd(t)}
         >
           {INDICATORS[t].label}
@@ -103,12 +103,12 @@ function ActiveIndicatorRow({ inst }: { inst: IndicatorInstance }) {
   const toggleVisible = useIndicators((s) => s.toggleVisible);
 
   return (
-    <div className="rounded border border-edge bg-elevated">
+    <div className="rounded bg-elevated">
       <div className="flex items-center gap-1 px-2 py-1">
         <button
           type="button"
           className={cn(
-            "num flex-1 text-left text-xs transition-colors duration-100",
+            "num flex-1 text-left text-[14px] transition-colors duration-100",
             inst.visible ? "text-hi" : "text-low line-through",
           )}
           onClick={() => setOpen((v) => !v)}
@@ -155,7 +155,7 @@ function IndicatorSettings({ inst }: { inst: IndicatorInstance }) {
               max={p.max}
               step={p.step}
               value={Number(inst.params[p.key] ?? p.default)}
-              className="num h-5 w-16 rounded border border-edge bg-tinput px-1 text-right text-2xs text-hi transition-colors duration-150 focus:border-focus focus:outline-none"
+              className="num h-5 w-16 rounded-sm bg-tinput px-1 text-right text-2xs text-hi transition-colors duration-150 focus:border-focus focus:outline-none"
               onChange={(e) => {
                 const v = parseFloat(e.target.value);
                 if (Number.isFinite(v)) setParam(inst.id, p.key, v);

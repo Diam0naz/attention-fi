@@ -125,27 +125,27 @@ export function PerkProgress({
   const canClaim = perk === null && (activity?.earnedLevel ?? 0) >= 1;
 
   return (
-    <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-5">
+    <div className="bg-surface p-5">
       <div className="flex items-center gap-2">
         <TrendingUp className="h-4 w-4 text-signal" />
-        <span className="text-[13px] font-bold">Your trading activity</span>
+        <span className="text-[15px] font-semibold">Your trading activity</span>
         {status === "ready" && activity && (
-          <span className="ml-auto font-mono text-[11px] text-signal">
+          <span className="ml-auto text-[14px] text-signal">
             {activity.scoreSol.toFixed(2)} SOL
           </span>
         )}
       </div>
 
       {status === "unread" ? (
-        <p className="mt-3 font-mono text-[11px] text-[#6B6B6B]">Reading your activity…</p>
+        <p className="mt-3 text-[14px] text-dim">Reading your activity…</p>
       ) : status === "none" ? (
         <>
-          <p className="mt-2 max-w-lg text-[12px] leading-relaxed text-[#6B6B6B]">
+          <p className="mt-2 max-w-lg text-[14px] leading-relaxed text-dim">
             Perk levels are gated on how much you&apos;ve traded, and that has to be counted
             somewhere. Opening the record is a one-time transaction you sign and pay for —
             after it, every trade you make counts toward the next level automatically.
           </p>
-          <Notice tone="info" title="NOTHING BEFORE THIS POINT COUNTS" className="mt-3 max-w-lg">
+          <Notice tone="info" title="Nothing before this point counts" className="mt-3 max-w-lg">
             The record starts at zero. Trades you made earlier aren&apos;t backfilled, because
             the only way to credit them would be an admin writing numbers into your account —
             which is the arrangement this whole path exists to remove.
@@ -160,15 +160,15 @@ export function PerkProgress({
               )
             }
             disabled={busy || !signProgram}
-            className="mt-4 rounded-sm bg-signal px-5 py-2.5 font-mono text-[11px] font-bold text-[#0A0A0A] disabled:opacity-40"
+            className="mt-4 rounded-full bg-signal px-5 py-2.5 text-[14px] font-semibold text-matte disabled:opacity-40"
           >
-            {busy ? "OPENING…" : "START COUNTING MY TRADING"}
+            {busy ? "Opening…" : "Start counting my trading"}
           </button>
         </>
       ) : (
         activity && (
           <>
-            <div className="mt-1 font-mono text-[10px] text-[#6B6B6B]">
+            <div className="mt-1 text-[13px] text-dim">
               {activity.volumeSol.toFixed(2)} SOL traded
               {activity.depositsSol > 0 && (
                 <> · {activity.depositsSol.toFixed(2)} SOL committed, counted double</>
@@ -183,13 +183,13 @@ export function PerkProgress({
                   <div
                     key={required}
                     className={cn(
-                      "rounded-sm border px-2.5 py-1.5 font-mono text-[10px]",
+                      "rounded-sm border px-2.5 py-1.5 text-[13px]",
                       cleared
                         ? "border-signal/40 bg-signal/[0.06] text-signal"
-                        : "border-white/10 text-[#6B6B6B]",
+                        : "border-line text-dim",
                     )}
                   >
-                    <span className={cleared ? "font-bold" : "text-[#F5F4F0]"}>
+                    <span className={cleared ? "font-semibold" : "text-ink"}>
                       {TIER_NAMES[i]}
                     </span>{" "}
                     · {required} SOL · {discountPct(i + 1)}% off
@@ -199,7 +199,7 @@ export function PerkProgress({
             </div>
 
             {activity.toNextSol !== null && activity.toNextSol > 0 && (
-              <p className="mt-3 font-mono text-[11px] text-[#6B6B6B]">
+              <p className="mt-3 text-[14px] text-dim">
                 {activity.toNextSol.toFixed(2)} SOL of trading to the next level.
               </p>
             )}
@@ -222,11 +222,11 @@ export function PerkProgress({
                   )
                 }
                 disabled={busy || !signProgram}
-                className="mt-4 rounded-sm bg-signal px-5 py-2.5 font-mono text-[11px] font-bold text-[#0A0A0A] disabled:opacity-40"
+                className="mt-4 rounded-full bg-signal px-5 py-2.5 text-[14px] font-semibold text-matte disabled:opacity-40"
               >
                 {busy
-                  ? "CLAIMING…"
-                  : `CLAIM YOUR LEVEL ${activity.earnedLevel} PERK`}
+                  ? "Claiming…"
+                  : `Claim your level ${activity.earnedLevel} perk`}
               </button>
             )}
 
@@ -241,14 +241,14 @@ export function PerkProgress({
                   )
                 }
                 disabled={busy || !signProgram}
-                className="mt-4 rounded-sm bg-signal px-5 py-2.5 font-mono text-[11px] font-bold text-[#0A0A0A] disabled:opacity-40"
+                className="mt-4 rounded-full bg-signal px-5 py-2.5 text-[14px] font-semibold text-matte disabled:opacity-40"
               >
-                {busy ? "LEVELLING UP…" : `LEVEL UP TO ${held + 1}`}
+                {busy ? "Levelling up…" : `Level up to ${held + 1}`}
               </button>
             )}
 
             {!canClaim && !canLevelUp && perk === null && (
-              <p className="mt-4 max-w-lg text-[12px] leading-relaxed text-[#6B6B6B]">
+              <p className="mt-4 max-w-lg text-[14px] leading-relaxed text-dim">
                 {PERK_THRESHOLDS_SOL[0]} SOL of trading mints your first perk. No grant, no
                 waiting — the program checks the number and issues it.
               </p>

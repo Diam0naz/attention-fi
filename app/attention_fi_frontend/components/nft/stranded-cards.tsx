@@ -104,7 +104,7 @@ export function StrandedCards() {
 
   if (!connected) {
     return (
-      <Notice tone="info" title="CONNECT THE WALLET THAT SOLD THE COLLECTION">
+      <Notice tone="info" title="Connect the wallet that sold the collection">
         Only the wallet still holding the cards can hand them over — mpl-core requires the
         owner&apos;s signature, and neither the buyer nor the protocol can substitute for it.
       </Notice>
@@ -112,12 +112,12 @@ export function StrandedCards() {
   }
 
   if (cards === null) {
-    return <p className="font-mono text-[11px] text-[#6B6B6B]">Checking…</p>;
+    return <p className="text-[14px] text-dim">Checking…</p>;
   }
 
   if (cards.length === 0) {
     return (
-      <Notice tone="info" title="NOTHING OWED">
+      <Notice tone="info" title="Nothing owed">
         No cards from sold collections are sitting in this wallet. Collections sold from now on
         hand their members over as part of the sale, so this stays empty.
       </Notice>
@@ -130,12 +130,12 @@ export function StrandedCards() {
     <div className="rounded-sm border border-noise/30 bg-noise/[0.04] p-4">
       <div className="flex items-center gap-2">
         <PackageOpen className="h-4 w-4 text-noise" />
-        <span className="text-[13px] font-bold">
+        <span className="text-[15px] font-semibold">
           {cards.length} card{cards.length > 1 ? "s" : ""} owed to {owedTo.length} buyer
           {owedTo.length > 1 ? "s" : ""}
         </span>
       </div>
-      <p className="mt-2 max-w-2xl text-[11.5px] leading-relaxed text-[#9a9a9a]">
+      <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-soft">
         These collections sold before the sale handed over their members, so the cards stayed
         here while the deck went to the buyer. Delivering them completes sales that were already
         paid for.
@@ -145,10 +145,10 @@ export function StrandedCards() {
         {cards.map((c) => (
           <div
             key={c.asset}
-            className="flex flex-wrap items-center gap-3 rounded-sm border border-white/[0.08] bg-[#0A0A0A] px-3 py-2"
+            className="flex flex-wrap items-center gap-3 rounded-sm border border-line bg-matte px-3 py-2"
           >
-            <span className="text-[12px]">{c.name}</span>
-            <span className="font-mono text-[10px] text-[#6B6B6B]">
+            <span className="text-[14px]">{c.name}</span>
+            <span className="text-[13px] text-dim">
               {short(c.collection)} → {short(c.owedTo)}
             </span>
           </div>
@@ -158,12 +158,12 @@ export function StrandedCards() {
       <button
         onClick={() => void deliver()}
         disabled={busy}
-        className="mt-4 w-full rounded-sm bg-signal py-2.5 font-mono text-[12px] font-bold text-[#0A0A0A] disabled:opacity-40"
+        className="mt-4 w-full rounded-full bg-signal py-2.5 text-[14px] font-semibold text-matte disabled:opacity-40"
       >
-        {busy ? "DELIVERING…" : `DELIVER ${cards.length} CARD${cards.length > 1 ? "S" : ""}`}
+        {busy ? "Delivering…" : `Deliver ${cards.length} card${cards.length > 1 ? "s" : ""}`}
       </button>
       {cards.length > PER_TX && (
-        <p className="mt-2 text-center font-mono text-[10px] text-[#6B6B6B]">
+        <p className="mt-2 text-center text-[13px] text-dim">
           {Math.ceil(cards.length / PER_TX)} transactions — approve each
         </p>
       )}

@@ -32,10 +32,10 @@ export function DrawingToolsMenu() {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         className={cn(
-          "flex h-6 items-center gap-1 rounded border px-2 text-xs",
+          "flex h-7 items-center gap-1 rounded border px-2 text-[14px]",
           "transition-colors duration-150",
           activeTool
-            ? "border-focus bg-tacc-muted text-tacc"
+            ? "border-focus bg-hi text-canvas"
             : "border-edge bg-tinput text-hi hover:border-edge-strong hover:bg-hover",
         )}
       >
@@ -47,7 +47,7 @@ export function DrawingToolsMenu() {
             key={t.tool}
             type="button"
             className={cn(
-              "flex w-full items-center justify-between rounded-sm px-2 py-1 text-left text-xs",
+              "flex w-full items-center justify-between rounded-sm px-2 py-1 text-left text-[14px]",
               "transition-colors duration-100 hover:bg-hover",
               t.tool === activeTool ? "text-tacc" : "text-hi",
             )}
@@ -64,7 +64,7 @@ export function DrawingToolsMenu() {
           <button
             type="button"
             disabled={count === 0}
-            className="flex w-full items-center justify-between rounded-sm px-2 py-1 text-left text-xs text-down transition-colors duration-100 hover:bg-hover"
+            className="flex w-full items-center justify-between rounded-sm px-2 py-1 text-left text-[14px] text-down transition-colors duration-100 hover:bg-hover"
             onClick={() => {
               clearSymbol(symbol);
               setOpen(false);

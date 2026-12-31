@@ -123,7 +123,7 @@ export function AttentionOrderEntry() {
   if (!mint) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-1 p-4 text-center">
-        <span className="text-xs text-mid">@{symbol} isn&apos;t a live AttentionFi token</span>
+        <span className="text-[14px] text-mid">@{symbol} isn&apos;t a live AttentionFi token</span>
         <span className="text-2xs text-low">
           Pick a launched token from the watchlist, or launch one from /launch
         </span>
@@ -205,64 +205,59 @@ export function AttentionOrderEntry() {
         {/* Ticker first: it's the unit every figure below is denominated in.
             The handle follows because it's the reason the market exists. */}
         <span className="flex min-w-0 items-baseline gap-1.5">
-          <span className="num truncate text-xs font-medium text-hi">{ticker}</span>
+          <span className="num truncate text-[14px] font-medium text-hi">{ticker}</span>
           <span className="num truncate text-2xs text-low">{handle}</span>
         </span>
         <span
           className={cn(
-            "rounded px-1.5 py-0.5 text-2xs uppercase",
+            "rounded px-1.5 py-0.5 text-2xs",
             !venue || stranded ? "bg-warn-muted text-warn" : "bg-up-muted text-up",
           )}
         >
           {!venue
-            ? "loading venue…"
+            ? "Loading…"
             : venue.kind === "pool"
-              ? "amm pool · devnet"
+              ? "Pool, devnet"
               : stranded
-                ? "awaiting migration"
-                : "curve · devnet"}
+                ? "Needs its pool"
+                : "Curve, devnet"}
         </span>
       </div>
 
       {stranded && (
-        <div className="rounded border border-warn/40 bg-warn-muted p-2">
-          <p className="text-2xs leading-4 text-warn">
-            This token hit its graduation threshold, so the curve has stopped
-            trading — and its AMM pool doesn&apos;t exist yet, so nothing else
-            has picked it up. Until the migration runs it can&apos;t be bought or
-            sold at all.
+        <div className="bg-warn-muted p-2.5">
+          <p className="text-2xs leading-snug text-warn">
+            This token reached its graduation threshold, so the curve has stopped and its pool doesn&apos;t exist yet.
+            Until that runs it can&apos;t be bought or sold.
           </p>
-          <p className="mt-1 text-2xs leading-4 text-mid">
+          <p className="mt-1 text-2xs leading-snug text-mid">
             Anyone can run it, including you. It moves the curve&apos;s SOL and
-            remaining tokens into the pool; it doesn&apos;t take a cut and
-            doesn&apos;t need the creator.
+            remaining tokens into the pool and takes no cut.
           </p>
           <button
             type="button"
             disabled={!connected || !program || tx.kind === "pending"}
-            className="mt-2 h-7 w-full rounded bg-warn text-2xs font-semibold uppercase tracking-wide text-black transition-opacity duration-150 hover:opacity-90 disabled:opacity-50"
+            className="mt-2 h-8 w-full rounded bg-warn text-2xs font-semibold text-black transition-opacity duration-150 hover:opacity-90 disabled:opacity-50"
             onClick={() => void graduate()}
           >
             {tx.kind === "pending"
               ? "Confirm in wallet…"
               : connected
-                ? "Run migration"
-                : "Connect wallet to migrate"}
+                ? "Create the pool"
+                : "Connect to create the pool"}
           </button>
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-1 rounded border border-edge bg-tinput p-0.5">
+      <div className="grid grid-cols-2 gap-1 rounded-full bg-tinput p-0.5">
         {(["buy", "sell"] as const).map((s) => (
           <button
             key={s}
             type="button"
             className={cn(
-              "h-7 rounded-sm text-xs font-medium uppercase tracking-wide transition-colors duration-150",
+              "h-8 rounded-full text-[14px] font-semibold transition-colors duration-150",
               s === side
-                ? s === "buy"
-                  ? "bg-up-muted text-up"
-                  : "bg-down-muted text-down"
+                ? "bg-hi text-canvas"
                 : "text-mid hover:bg-hover hover:text-hi",
             )}
             onClick={() => {
@@ -270,7 +265,7 @@ export function AttentionOrderEntry() {
               setTx({ kind: "idle" });
             }}
           >
-            {s}
+            {s === "buy" ? "Buy" : "Sell"}
           </button>
         ))}
       </div>
@@ -296,7 +291,7 @@ export function AttentionOrderEntry() {
           min="0"
           step="any"
           value={amount}
-          className="num h-7 w-full rounded border border-edge bg-tinput px-2 text-right text-xs text-hi transition-colors duration-150 focus:border-focus focus:outline-none"
+          className="num h-8 w-full rounded-sm bg-tinput px-2 text-right text-[14px] text-hi transition-colors duration-150 focus:border-focus focus:outline-none"
           onChange={(e) => setAmount(e.target.value)}
         />
         {sizeBase !== null && sizeBase > 0 && (
@@ -306,9 +301,9 @@ export function AttentionOrderEntry() {
                 key={f}
                 type="button"
                 onClick={() => setAmount(fmtAmount(sizeBase * f))}
-                className="num flex-1 rounded border border-edge py-0.5 text-2xs text-mid transition-colors duration-150 hover:border-focus hover:text-hi"
+                className="num flex-1 rounded-full bg-elevated py-0.5 text-2xs text-mid transition-colors duration-150 hover:border-focus hover:text-hi"
               >
-                {f === 1 ? "MAX" : `${f * 100}%`}
+                {f === 1 ? "Max" : `${f * 100}%`}
               </button>
             ))}
           </div>
@@ -317,15 +312,15 @@ export function AttentionOrderEntry() {
 
       <div className="flex items-center justify-between">
         <span className="text-2xs text-low">Slippage</span>
-        <div className="flex items-center rounded border border-edge bg-tinput p-0.5">
+        <div className="flex items-center rounded-full bg-tinput p-0.5">
           {SLIPPAGE_OPTIONS.map((bps) => (
             <button
               key={bps}
               type="button"
               className={cn(
-                "num rounded-sm px-1.5 py-0.5 text-2xs transition-colors duration-150",
+                "num rounded-full px-1.5 py-0.5 text-2xs transition-colors duration-150",
                 bps === slippageBps
-                  ? "bg-tacc-muted text-tacc"
+                  ? "bg-hi text-canvas"
                   : "text-mid hover:bg-hover hover:text-hi",
               )}
               onClick={() => setSlippageBps(bps)}
@@ -360,14 +355,12 @@ export function AttentionOrderEntry() {
           threshold also closes the curve — to buys and to sells — and no later
           transaction can reopen it. */}
       {wouldGraduate && (
-        <div className="rounded border border-down/40 bg-down-muted p-2">
-          <p className="text-2xs leading-4 text-down">
-            This buy graduates @{symbol}. The curve closes on the spot — no more
-            buys, no more sells — until the AMM migration is run.
+        <div className="bg-down-muted p-2.5">
+          <p className="text-2xs leading-snug text-down">
+            This buy graduates {ticker}. The curve closes for good, sells included, until someone creates the pool.
           </p>
-          <p className="mt-1 text-2xs leading-4 text-mid">
-            Anyone can run the migration straight after, including you. There is
-            no way back to the curve. Keep the order under{" "}
+          <p className="mt-1 text-2xs leading-snug text-mid">
+            Anyone can do that straight after, including you. Keep the order under{" "}
             {outlook!.remainingSol.toFixed(3)} SOL to leave it trading.
           </p>
         </div>
@@ -378,21 +371,21 @@ export function AttentionOrderEntry() {
           type="button"
           disabled={!canSubmit}
           className={cn(
-            "h-8 rounded text-xs font-semibold uppercase tracking-wide text-white transition-opacity duration-150",
-            side === "buy" ? "bg-up hover:opacity-90" : "bg-down hover:opacity-90",
+            "h-10 rounded-full text-[14px] font-semibold text-canvas transition-opacity duration-150",
+            side === "buy" ? "bg-tacc hover:opacity-90" : "bg-down hover:opacity-90",
           )}
           onClick={() => void submit()}
         >
           {tx.kind === "pending"
             ? "Confirm in wallet…"
             : wouldGraduate
-              ? "buy & graduate"
-              : `${side} on-chain`}
+              ? `Buy and graduate ${ticker}`
+              : `${side === "buy" ? "Buy" : "Sell"} ${ticker}`}
         </button>
       ) : (
         <button
           type="button"
-          className="h-8 rounded border border-focus bg-tacc-muted text-xs font-medium text-tacc transition-colors duration-150 hover:bg-hover"
+          className="h-10 rounded border border-focus bg-tacc-muted text-[14px] font-medium text-tacc transition-colors duration-150 hover:bg-hover"
           onClick={() => setWalletModal(true)}
         >
           Connect wallet to trade
@@ -406,17 +399,17 @@ export function AttentionOrderEntry() {
           rel="noreferrer"
           className="num truncate text-2xs text-up underline-offset-2 hover:underline"
         >
-          Confirmed: {tx.sig.slice(0, 20)}… ↗
+          Confirmed: {tx.sig.slice(0, 20)}…
         </a>
       )}
       {tx.kind === "error" && (
-        <p className="text-2xs leading-4 text-down">{tx.message}</p>
+        <p className="text-2xs leading-snug text-down">{tx.message}</p>
       )}
 
-      <p className="text-2xs leading-4 text-low">
+      <p className="text-2xs leading-snug text-low">
         {venue?.kind === "pool"
-          ? "This token has graduated — trades execute against its constant-product AMM pool on devnet. Quotes are net of the swap fee, which stays in the pool. The instruction enforces your slippage minimum."
-          : "Trades execute against the bonding curve program on devnet. Estimates use current reserves; the instruction enforces your slippage minimum."}
+          ? "Graduated. Trades on its own pool, on devnet. The estimate already takes off the swap fee."
+          : "Trades on the bonding curve, on devnet. The estimate already takes off the fee."}
       </p>
       <WalletConnectModal open={walletModal} onClose={() => setWalletModal(false)} />
     </div>

@@ -109,23 +109,23 @@ export function PromoteDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-5">
-      <div className="w-full max-w-sm rounded-sm border border-white/[0.1] bg-[#0f1620] p-5">
+      <div className="w-full max-w-sm bg-surface p-5">
         <div className="flex items-start gap-2">
           <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-signal" />
           <div className="min-w-0 flex-1">
-            <div className="text-[13px] font-bold">Promote this listing</div>
-            <div className="mt-0.5 truncate font-mono text-[10px] text-[#6B6B6B]">{name}</div>
+            <div className="text-[15px] font-semibold">Promote this listing</div>
+            <div className="mt-0.5 truncate text-[13px] text-dim">{name}</div>
           </div>
           <button
             onClick={onClose}
             aria-label="Close"
-            className="rounded-sm p-1 text-[#6B6B6B] transition-colors hover:bg-white/10 hover:text-[#F5F4F0]"
+            className="rounded-sm p-1 text-dim transition-colors hover:bg-raised hover:text-ink"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        <p className="mt-3 text-[11.5px] leading-relaxed text-[#9a9a9a]">
+        <p className="mt-3 text-[14px] leading-relaxed text-soft">
           A promoted listing ranks above unpaid ones in the market, and is labelled as promoted
           wherever it appears. It buys position, not concealment.
         </p>
@@ -137,8 +137,8 @@ export function PromoteDialog({
               onClick={() => setDays(d)}
               className={
                 d === days
-                  ? "rounded-sm border border-signal bg-signal/10 py-1.5 font-mono text-[10px] font-bold text-signal"
-                  : "rounded-sm border border-white/10 py-1.5 font-mono text-[10px] text-[#6B6B6B] transition-colors hover:border-signal/40 hover:text-signal"
+                  ? "border-signal bg-surface py-1.5 text-[13px] font-semibold text-signal"
+                  : "rounded-sm border border-line py-1.5 text-[13px] text-dim transition-colors hover:border-signal/40 hover:text-signal"
               }
             >
               {d}d
@@ -146,15 +146,15 @@ export function PromoteDialog({
           ))}
         </div>
 
-        <div className="mt-3 flex justify-between font-mono text-[11px]">
-          <span className="text-[#6B6B6B]">Total</span>
-          <span className="font-bold text-signal">
+        <div className="mt-3 flex justify-between text-[14px]">
+          <span className="text-dim">Total</span>
+          <span className="font-semibold text-signal">
             {totalSol === null ? "—" : `${totalSol.toFixed(4)} SOL`}
           </span>
         </div>
 
         {perDay === null && (
-          <Notice tone="caution" title="NO FEE SCHEDULE ON THIS DEPLOYMENT" className="mt-3">
+          <Notice tone="caution" title="No fee schedule on this deployment" className="mt-3">
             <code>FeeConfig</code> doesn&apos;t exist yet, so placement has no price and cannot
             be bought. An admin creates it from the admin console.
           </Notice>
@@ -168,9 +168,9 @@ export function PromoteDialog({
         <button
           onClick={() => void submit()}
           disabled={busy || perDay === null || !program}
-          className="mt-4 w-full rounded-sm bg-signal py-2.5 font-mono text-[11px] font-bold text-[#0A0A0A] disabled:opacity-40"
+          className="mt-4 w-full rounded-full bg-signal py-2.5 text-[14px] font-semibold text-matte disabled:opacity-40"
         >
-          {busy ? "BUYING PLACEMENT…" : "BUY PLACEMENT"}
+          {busy ? "Buying placement…" : "Buy placement"}
         </button>
 
         {tx && (

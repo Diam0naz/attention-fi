@@ -415,7 +415,7 @@ export function DrawingLayer({
       <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 z-10" />
       {selected && !editing && (
         <div className="absolute left-1/2 top-2 z-30 flex -translate-x-1/2 items-center gap-1.5 rounded-md border border-edge-strong bg-overlay px-2 py-1 shadow-lg">
-          <span className="text-2xs uppercase tracking-wide text-low">{selected.tool}</span>
+          <span className="text-2xs text-low">{selected.tool}</span>
           <ColorSwatches
             value={selected.style.color}
             onChange={(color) =>
@@ -463,7 +463,7 @@ export function DrawingLayer({
           autoFocus
           defaultValue={editing.text ?? ""}
           style={{ position: "absolute", left: editingPos.x, top: editingPos.y - 10 }}
-          className="z-30 w-40 rounded border border-focus bg-overlay px-1 py-0.5 text-xs text-hi outline-none"
+          className="z-30 w-40 rounded border border-focus bg-overlay px-1 py-0.5 text-[14px] text-hi outline-none"
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               const value = (e.target as HTMLInputElement).value.trim();

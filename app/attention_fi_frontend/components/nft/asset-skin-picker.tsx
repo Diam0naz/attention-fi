@@ -204,18 +204,18 @@ export function AssetSkinPicker({
   const lockedCount = SKINS.length - owned.length;
 
   return (
-    <div className="mt-4 border-t border-white/[0.08] pt-3.5">
+    <div className="mt-4 border-t border-line pt-3.5">
       <div className="flex items-baseline justify-between">
-        <div className="text-[12px] font-bold">Card skin</div>
+        <div className="text-[14px] font-semibold">Card skin</div>
         {lockedCount > 0 && (
-          <div className="font-mono text-[10px] text-[#6B6B6B]">{lockedCount} locked</div>
+          <div className="text-[13px] text-dim">{lockedCount} locked</div>
         )}
       </div>
 
       {busy && (
-        <div className="mt-2 flex items-center gap-2 rounded-sm border border-signal/30 bg-signal/[0.06] px-3 py-2">
+        <div className="mt-2 flex items-center gap-2 bg-surface px-3 py-2">
           <Loader2 className="h-3 w-3 shrink-0 animate-spin text-signal" />
-          <span className="font-mono text-[10px] text-[#F5F4F0]">{PHASE_COPY[busy.phase]}</span>
+          <span className="text-[13px] text-ink">{PHASE_COPY[busy.phase]}</span>
         </div>
       )}
 
@@ -232,7 +232,7 @@ export function AssetSkinPicker({
               title={isOwned ? s.blurb : `${s.name} — ${FEE_SOL} SOL to unlock, yours forever`}
               className={cn(
                 "flex items-center gap-1.5 rounded-sm border px-2 py-1.5 transition-colors disabled:opacity-50",
-                isActive ? "border-signal bg-signal/10" : "border-white/10 hover:border-white/25",
+                isActive ? "border-signal bg-signal/10" : "border-line hover:border-line",
                 !isOwned && "opacity-60",
               )}
             >
@@ -245,7 +245,7 @@ export function AssetSkinPicker({
                 }}
               />
               <span
-                className={cn("font-mono text-[10px]", isActive ? "text-signal" : "text-[#6B6B6B]")}
+                className={cn("text-[13px]", isActive ? "text-signal" : "text-dim")}
               >
                 {s.name}
               </span>
@@ -254,7 +254,7 @@ export function AssetSkinPicker({
               ) : isActive ? (
                 <Check className="h-2.5 w-2.5 shrink-0 text-signal" />
               ) : !isOwned ? (
-                <span className="inline-flex shrink-0 items-center gap-0.5 font-mono text-[9px] text-[#4b5563]">
+                <span className="inline-flex shrink-0 items-center gap-0.5 text-[13px] text-dim">
                   <Lock className="h-2.5 w-2.5" />
                   {FEE_SOL}
                 </span>
@@ -272,7 +272,7 @@ export function AssetSkinPicker({
         onApply={(uri) => void choose(CUSTOM_SKIN_ID, uri)}
       />
 
-      {err && <p className="mt-2 font-mono text-[10px] leading-relaxed text-noise">{err}</p>}
+      {err && <p className="mt-2 text-[13px] leading-relaxed text-noise">{err}</p>}
 
       {/* Said before the wallet prompt, not after: the thing worth knowing is
           that the fee buys the skin outright rather than renting it, and that
@@ -285,7 +285,7 @@ export function AssetSkinPicker({
         </Notice>
       )}
 
-      <p className="mt-2 font-mono text-[10px] text-[#4b5563]">
+      <p className="mt-2 text-[13px] text-dim">
         Wearing {skin === CUSTOM_SKIN_ID ? CUSTOM_SKIN.name : active.name} · free to switch
         between skins you&apos;ve unlocked.
       </p>

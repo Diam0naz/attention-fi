@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-const FALLBACK_USD = 164.2;
 const TTL_MS = 60_000;
 
 let cached: { usd: number; at: number } | null = null;
@@ -25,7 +24,8 @@ export async function GET() {
     cached = { usd, at: Date.now() };
     return NextResponse.json({ usd });
   } catch {
-    // Serve the last good value if we have one, else the static fallback.
-    return NextResponse.json({ usd: cached?.usd ?? FALLBACK_USD, stale: true });
+    // The last good value if there is one. Never a made-up rate: the client
+    // shows that it has no price instead.
+    return NextResponse.json({ usd: cached?.usd ?? null, stale: true });
   }
 }

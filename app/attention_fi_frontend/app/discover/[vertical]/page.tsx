@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { verticalFromSlug } from "@/lib/mock-data";
-import { VerticalDiscover } from "@/components/feed/vertical-discover";
+import { MarketView } from "@/components/market/market-view";
 
 export default async function VerticalPage({
   params,
@@ -10,5 +10,5 @@ export default async function VerticalPage({
   const { vertical: slug } = await params;
   const vertical = verticalFromSlug(slug);
   if (!vertical) notFound();
-  return <VerticalDiscover vertical={vertical} />;
+  return <MarketView vertical={vertical} />;
 }

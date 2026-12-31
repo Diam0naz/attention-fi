@@ -25,18 +25,18 @@ export default function RescuePage() {
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-10">
         <Link
           href="/nft"
-          className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#6B6B6B] transition-colors hover:text-[#F5F4F0]"
+          className="inline-flex items-center gap-1.5 text-[14px] text-dim transition-colors hover:text-ink"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> NFTs
         </Link>
 
-        <h1 className="mt-5 text-[19px] font-bold">Cards you still owe</h1>
-        <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-[#9a9a9a]">
+        <h1 className="mt-5 text-[19px] font-semibold">Cards you still owe</h1>
+        <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-soft">
           Selling a collection used to transfer only the collection itself, leaving its cards in
           the seller&apos;s wallet. Sales made now hand the cards over as part of the purchase.
           This clears the ones made before that.
         </p>
-        <p className="mt-2 max-w-xl text-[12px] leading-relaxed text-[#6B6B6B]">
+        <p className="mt-2 max-w-xl text-[14px] leading-relaxed text-dim">
           Connect the wallet that sold the collection — the cards can only be released by whoever
           holds them, so no admin key or buyer action can substitute.
         </p>

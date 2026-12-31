@@ -22,6 +22,9 @@ import { fmtPrice } from "@/lib/terminal-app/lib/format";
 import { useIndicators } from "@/lib/terminal-app/stores/indicators";
 import { useSettings } from "@/lib/terminal-app/stores/settings";
 
+/** Axis labels are white text, which green would drown out. */
+const LABEL_BG = "#303030";
+
 function ts(t: number): UTCTimestamp {
   return t as UTCTimestamp;
 }
@@ -61,14 +64,14 @@ export function SubPane({
         background: { type: ColorType.Solid, color: "transparent" },
         textColor: t.text,
         fontFamily: t.fontNum,
-        fontSize: 10,
+        fontSize: 12,
         attributionLogo: false,
       },
       grid: { vertLines: { color: t.grid }, horzLines: { color: t.grid } },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: t.crosshair, width: 1, style: LineStyle.LargeDashed, labelBackgroundColor: t.accent },
-        horzLine: { color: t.crosshair, width: 1, style: LineStyle.LargeDashed, labelBackgroundColor: t.accent },
+        vertLine: { color: t.crosshair, width: 1, style: LineStyle.LargeDashed, labelBackgroundColor: LABEL_BG },
+        horzLine: { color: t.crosshair, width: 1, style: LineStyle.LargeDashed, labelBackgroundColor: LABEL_BG },
       },
       timeScale: {
         borderColor: t.border,

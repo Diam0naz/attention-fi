@@ -147,7 +147,7 @@ const CANDLES: { h: number; up: boolean }[] = [
 /** A just-launched token that isn't in the curated feed yet (e.g. via /launch). */
 function freshToken(handle: string): Token {
   return {
-    rank: MOCK_TOKENS.length + 1,
+    rank: ALL_TOKENS.length + 1,
     handle,
     name: handle.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
     vertical: "Narrative",
@@ -166,7 +166,7 @@ function freshToken(handle: string): Token {
  */
 export function getTokenDetail(handle: string): TokenDetail {
   const token =
-    MOCK_TOKENS.find((t) => t.handle.toLowerCase() === handle.toLowerCase()) ?? freshToken(handle);
+    ALL_TOKENS.find((t) => t.handle.toLowerCase() === handle.toLowerCase()) ?? freshToken(handle);
   return {
     ...token,
     symbol: token.handle.slice(0, 4).toUpperCase(),

@@ -9,6 +9,12 @@ import { useEffect, useState } from "react";
 // via solUsd(), while components stay reactive via useSolUsd().
 
 let rate = 164.2;
+let fetched = false;
+
+/** False while the rate is still the built-in default rather than a real quote. */
+export function solUsdIsLive(): boolean {
+  return fetched;
+}
 
 /** Current SOL/USD (last fetched value, or the static default). */
 export function solUsd(): number {
@@ -21,7 +27,10 @@ export async function refreshSolUsd(): Promise<number> {
     const res = await fetch("/api/sol-price");
     if (res.ok) {
       const json = (await res.json()) as { usd?: number };
-      if (typeof json.usd === "number" && json.usd > 0) rate = json.usd;
+      if (typeof json.usd === "number" && json.usd > 0) {
+        rate = json.usd;
+        fetched = true;
+      }
     }
   } catch {
     // keep last known rate

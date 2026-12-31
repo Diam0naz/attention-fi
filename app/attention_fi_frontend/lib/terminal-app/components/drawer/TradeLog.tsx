@@ -36,9 +36,9 @@ export function TradeLog() {
           <span className="num w-16 shrink-0 text-2xs text-low">{fmtClock(entry.time)}</span>
           <span
             className={cn(
-              "w-12 shrink-0 rounded px-1 text-center text-2xs uppercase",
+              "w-12 shrink-0 rounded px-1 text-center text-2xs",
               entry.kind === "fill" && "bg-up-muted text-up",
-              entry.kind === "order" && "bg-tacc-muted text-tacc",
+              entry.kind === "order" && "bg-hi text-canvas",
               entry.kind === "cancel" && "bg-down-muted text-down",
               entry.kind === "alert" && "bg-warn-muted text-warn",
             )}

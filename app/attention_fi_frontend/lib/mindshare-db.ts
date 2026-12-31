@@ -134,3 +134,39 @@ export async function getLatestAll(): Promise<LatestMindshare[]> {
     ageSec: Number(r.age),
   }));
 }
+
+export interface MindshareBucket {
+  handle: string;
+  /** Start of the bucket, epoch seconds. */
+  time: number;
+  mindshare: number;
+}
+
+/**
+ * Every handle's MEASURED readings since `fromEpoch`, averaged into buckets.
+ *
+ * Simulated rows are left out on purpose. The table holds both, and a handle
+ * that only recently gained a real source would otherwise show a line that
+ * starts as a simulation and turns into a measurement with nothing marking
+ * where.
+ */
+export async function getMeasuredBuckets(
+  fromEpoch: number,
+  bucketSec: number,
+): Promise<MindshareBucket[]> {
+  await ensureSchema();
+  const rows = (await sql`
+    select handle,
+      floor(extract(epoch from taken_at) / ${bucketSec}::int) * ${bucketSec}::int as time,
+      avg(mindshare) as mindshare
+    from mindshare_snapshots
+    where taken_at >= to_timestamp(${fromEpoch})
+      and source is not null and source <> 'engine'
+    group by 1, 2
+    order by 2`) as { handle: string; time: string; mindshare: number }[];
+  return rows.map((r) => ({
+    handle: r.handle,
+    time: Number(r.time),
+    mindshare: Number(r.mindshare),
+  }));
+}

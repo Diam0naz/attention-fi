@@ -100,11 +100,11 @@ export function GenesisRuns({ address }: { address: string }) {
 
       <StartRun address={address} onTx={setTx} onDone={refresh} />
 
-      <h2 className="mt-8 text-[13px] font-bold">Your runs</h2>
+      <h2 className="mt-8 text-[15px] font-semibold">Your runs</h2>
       {groups === null ? (
-        <p className="mt-2 font-mono text-[11px] text-[#6B6B6B]">Reading runs…</p>
+        <p className="mt-2 text-[14px] text-dim">Reading runs…</p>
       ) : mine.length === 0 ? (
-        <p className="mt-2 rounded-sm border border-dashed border-white/12 p-4 text-center font-mono text-[11px] text-[#6B6B6B]">
+        <p className="mt-2 rounded-sm border border-dashed border-line p-4 text-center text-[14px] text-dim">
           You haven&apos;t opened one.
         </p>
       ) : (
@@ -124,15 +124,15 @@ export function GenesisRuns({ address }: { address: string }) {
         </div>
       )}
 
-      <h2 className="mt-8 text-[13px] font-bold">Open runs</h2>
-      <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-[#6B6B6B]">
+      <h2 className="mt-8 text-[15px] font-semibold">Open runs</h2>
+      <p className="mt-1 max-w-2xl text-[14px] leading-relaxed text-dim">
         Each unit is a permanent claim on a slice of that token&apos;s creator fees. Buying one
         pays the creator directly; the protocol fee is charged on top.
       </p>
       {groups === null ? (
-        <p className="mt-2 font-mono text-[11px] text-[#6B6B6B]">Reading runs…</p>
+        <p className="mt-2 text-[14px] text-dim">Reading runs…</p>
       ) : others.length === 0 ? (
-        <p className="mt-2 rounded-sm border border-dashed border-white/12 p-4 text-center font-mono text-[11px] text-[#6B6B6B]">
+        <p className="mt-2 rounded-sm border border-dashed border-line p-4 text-center text-[14px] text-dim">
           Nothing open right now.
         </p>
       ) : (
@@ -278,7 +278,7 @@ function StartRun({
     return (
       <button
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1.5 rounded-sm border border-signal/40 bg-signal/10 px-4 py-2 font-mono text-[11px] font-bold text-signal"
+        className="inline-flex items-center gap-1.5 bg-surface px-4 py-2 text-[14px] font-semibold text-signal"
       >
         <Rocket className="h-3.5 w-3.5" /> OPEN A RUN
       </button>
@@ -286,14 +286,14 @@ function StartRun({
   }
 
   return (
-    <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-4">
+    <div className="bg-surface p-4">
       <div className="flex items-center justify-between">
-        <div className="text-[13px] font-bold">Open a genesis run</div>
-        <button onClick={() => setOpen(false)} className="text-[#6B6B6B] hover:text-[#F5F4F0]">
+        <div className="text-[15px] font-semibold">Open a genesis run</div>
+        <button onClick={() => setOpen(false)} className="text-dim hover:text-ink">
           <X className="h-3.5 w-3.5" />
         </button>
       </div>
-      <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-[#6B6B6B]">
+      <p className="mt-1 max-w-2xl text-[14px] leading-relaxed text-dim">
         Sells a fixed number of fee-share NFTs for one of your tokens. The collection&apos;s
         authority is held by the run while it&apos;s open, so the number of units can&apos;t grow
         after someone has bought one — that guarantee is the reason a buyer can price a share at
@@ -302,13 +302,13 @@ function StartRun({
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <label className="flex flex-col gap-1">
-          <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#6B6B6B]">
+          <span className="text-[13px] text-dim">
             Token
           </span>
           <select
             value={handle}
             onChange={(e) => setHandle(e.target.value)}
-            className="rounded-sm border border-white/10 bg-[#12181f] px-2 py-2 font-mono text-[11px] outline-none focus:border-signal/50"
+            className="rounded-sm bg-raised px-2 py-2 text-[14px] outline-none focus:border-signal/50"
           >
             <option value="">Select…</option>
             {mine.map((h) => (
@@ -337,7 +337,7 @@ function StartRun({
       />
 
       {mine.length === 0 && (
-        <Notice tone="caution" title="NO LAUNCHED TOKENS ON THIS WALLET" className="mt-2">
+        <Notice tone="caution" title="No launched tokens on this wallet" className="mt-2">
           A run sells a slice of a token&apos;s creator fees, so only its creator can open one.
         </Notice>
       )}
@@ -345,13 +345,13 @@ function StartRun({
       <button
         onClick={() => void start()}
         disabled={busy || !handle || unitCount < 1 || oversubscribed}
-        className="mt-3 inline-flex items-center gap-1.5 rounded-sm bg-signal px-4 py-2 font-mono text-[11px] font-bold text-[#0A0A0A] disabled:cursor-not-allowed disabled:opacity-40"
+        className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-signal px-4 py-2 text-[14px] font-semibold text-matte disabled:cursor-not-allowed disabled:opacity-40"
       >
         {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-        {busy ? step || "WORKING…" : "OPEN RUN"}
+        {busy ? step || "Working…" : "Open run"}
       </button>
       {busy && (
-        <p className="mt-1.5 font-mono text-[10px] text-[#6B6B6B]">
+        <p className="mt-1.5 text-[13px] text-dim">
           Several transactions — you&apos;ll be asked to sign each.
         </p>
       )}
@@ -607,24 +607,24 @@ function RunCard({
   }
 
   return (
-    <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-3.5">
+    <div className="bg-surface p-3.5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1">
-          <div className="text-[13px] font-bold">{label}</div>
-          <div className="mt-0.5 font-mono text-[10px] text-[#6B6B6B]">
+          <div className="text-[15px] font-semibold">{label}</div>
+          <div className="mt-0.5 text-[13px] text-dim">
             {(group.shareBps / 100).toFixed(2)}% of creator fees per unit · {sol(group.price)} SOL
             each · max {group.perWalletCap} a wallet
           </div>
         </div>
-        <div className="text-right font-mono text-[10px] text-[#6B6B6B]">
-          <div className="text-[13px] font-bold text-signal">
+        <div className="text-right text-[13px] text-dim">
+          <div className="text-[15px] font-semibold text-signal">
             {group.soldUnits}/{group.totalUnits}
           </div>
           sold
         </div>
       </div>
 
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-raised">
         <div
           className="h-full rounded-full bg-signal"
           style={{ width: `${Math.min(100, (group.soldUnits / group.totalUnits) * 100)}%` }}
@@ -648,17 +648,17 @@ function RunCard({
                 there is nothing left inside to strand. */}
             {remaining === 0 && (
               <Action busy={busy === "close"} onClick={() => void close()} danger>
-                CLOSE RUN
+                Close run
               </Action>
             )}
             {remaining > 0 && (
-              <span className="font-mono text-[10px] text-[#6B6B6B]">
+              <span className="text-[13px] text-dim">
                 Reclaim the {remaining} unsold before closing.
               </span>
             )}
             {group.soldUnits > 0 && (
-              <div className="mt-1 flex w-full flex-wrap items-center gap-2 border-t border-white/[0.06] pt-2.5">
-                <span className="font-mono text-[10px] text-[#6B6B6B]">
+              <div className="mt-1 flex w-full flex-wrap items-center gap-2 border-t border-line pt-2.5">
+                <span className="text-[13px] text-dim">
                   Pay holders directly
                 </span>
                 <input
@@ -666,12 +666,12 @@ function RunCard({
                   value={topUpSol}
                   onChange={(e) => setTopUpSol(e.target.value.replace(/[^0-9.]/g, ""))}
                   placeholder="0.0"
-                  className="w-24 rounded-sm border border-white/[0.08] bg-[#0A0A0A] px-2 py-1 font-mono text-[11px] outline-none focus:border-signal/50"
+                  className="w-24 rounded-sm border border-line bg-matte px-2 py-1 text-[14px] outline-none focus:border-signal/50"
                 />
                 <Action busy={busy === "topup"} onClick={() => void topUp()} disabled={!topUpSol}>
-                  TOP UP POOL
+                  Top up pool
                 </Action>
-                <span className="font-mono text-[10px] text-[#4b5563]">
+                <span className="text-[13px] text-dim">
                   Splits across {group.soldUnits} sold unit{group.soldUnits === 1 ? "" : "s"}.
                   Trading fees already arrive automatically.
                 </span>
@@ -687,9 +687,9 @@ function RunCard({
                 remaining === 0 || allowance === 0 || units === null || !treasury || nftFeeBps === null
               }
             >
-              BUY A UNIT · {sol(group.price)} SOL
+              Buy a unit for {sol(group.price)} SOL
             </Action>
-            <span className="font-mono text-[10px] text-[#6B6B6B]">
+            <span className="text-[13px] text-dim">
               {remaining === 0
                 ? "Sold out"
                 : allowance === 0
@@ -721,17 +721,17 @@ function Num({
 }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#6B6B6B]">
+      <span className="text-[13px] text-dim">
         {label}
       </span>
-      <div className="flex items-center gap-1.5 rounded-sm border border-white/10 bg-[#12181f] px-2 focus-within:border-signal/50">
+      <div className="flex items-center gap-1.5 rounded-sm bg-raised px-2 focus-within:border-signal/50">
         <input
           value={value}
           onChange={(e) => onChange(e.target.value)}
           inputMode="decimal"
-          className="min-w-0 flex-1 bg-transparent py-2 font-mono text-[11px] outline-none"
+          className="min-w-0 flex-1 bg-transparent py-2 text-[14px] outline-none"
         />
-        {suffix && <span className="shrink-0 font-mono text-[10px] text-[#6B6B6B]">{suffix}</span>}
+        {suffix && <span className="shrink-0 text-[13px] text-dim">{suffix}</span>}
       </div>
     </label>
   );
@@ -757,7 +757,7 @@ function Action({
       onClick={onClick}
       disabled={busy || disabled}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-sm border px-3 py-1.5 font-mono text-[10px] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+        "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40",
         danger
           ? "border-noise/40 text-noise hover:bg-noise/10"
           : "border-signal/40 bg-signal/10 text-signal",

@@ -120,7 +120,7 @@ export function ConvictionPanel({ mint, symbol }: { mint: string; symbol: string
 
   if (!detail) {
     return (
-      <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-4 font-mono text-[11px] text-[#6B6B6B]">
+      <div className="bg-surface p-4 text-[14px] text-dim">
         Loading conviction curve…
       </div>
     );
@@ -163,25 +163,25 @@ export function ConvictionPanel({ mint, symbol }: { mint: string; symbol: string
     (side === "buy" || (position !== null && amt <= position.amountTokens));
 
   return (
-    <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-4">
+    <div className="bg-surface p-4">
       <div className="mb-2 flex items-center justify-between">
-        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#6B6B6B]">
+        <span className="text-[13px] text-dim">
           Conviction curve
         </span>
         <RefreshButton onRefresh={async () => setDetail(await load())} label="" />
       </div>
-      <div className="grid grid-cols-2 gap-1 rounded-sm bg-white/[0.04] p-1">
+      <div className="grid grid-cols-2 gap-1 rounded-sm bg-raised p-1">
         {(["buy", "sell"] as const).map((s) => (
           <button
             key={s}
             onClick={() => setSide(s)}
             className={cn(
-              "rounded-sm py-2 font-mono text-[11px] font-bold uppercase tracking-wide transition-colors",
+              "rounded-sm py-2 text-[14px] font-semibold transition-colors",
               side === s
                 ? s === "buy"
-                  ? "bg-signal text-[#0A0A0A]"
-                  : "bg-noise text-[#0A0A0A]"
-                : "text-[#6B6B6B] hover:text-[#F5F4F0]",
+                  ? "bg-signal text-matte"
+                  : "bg-noise text-matte"
+                : "text-dim hover:text-ink",
             )}
           >
             {s}
@@ -190,18 +190,18 @@ export function ConvictionPanel({ mint, symbol }: { mint: string; symbol: string
       </div>
 
       {/* the holder's own lock — the thing that decides what a sell costs */}
-      <div className="mt-3 flex items-center gap-2 rounded-sm border border-white/[0.08] bg-[#0A0A0A] px-3 py-2.5">
+      <div className="mt-3 flex items-center gap-2 rounded-sm border border-line bg-matte px-3 py-2.5">
         {isLocked ? (
           <Lock className="h-3.5 w-3.5 shrink-0 text-[#FFB020]" />
         ) : (
           <Unlock className="h-3.5 w-3.5 shrink-0 text-signal" />
         )}
-        <div className="min-w-0 font-mono text-[10px] leading-relaxed">
+        <div className="min-w-0 text-[13px] leading-relaxed">
           {position ? (
             isLocked ? (
               <>
                 <span className="text-[#FFB020]">Locked for {duration(secondsToUnlock)}</span>
-                <span className="text-[#6B6B6B]">
+                <span className="text-dim">
                   {" "}
                   · {position.amountTokens.toLocaleString(undefined, { maximumFractionDigits: 2 })}{" "}
                   {symbol}
@@ -210,7 +210,7 @@ export function ConvictionPanel({ mint, symbol }: { mint: string; symbol: string
             ) : (
               <>
                 <span className="text-signal">Unlocked</span>
-                <span className="text-[#6B6B6B]">
+                <span className="text-dim">
                   {" "}
                   · {position.amountTokens.toLocaleString(undefined, { maximumFractionDigits: 2 })}{" "}
                   {symbol} · sell with no penalty
@@ -218,7 +218,7 @@ export function ConvictionPanel({ mint, symbol }: { mint: string; symbol: string
               </>
             )
           ) : (
-            <span className="text-[#6B6B6B]">
+            <span className="text-dim">
               No position · buying locks for {duration(detail.lockPeriodSeconds)}
             </span>
           )}
@@ -226,12 +226,12 @@ export function ConvictionPanel({ mint, symbol }: { mint: string; symbol: string
       </div>
 
       <div className="mt-4 flex items-baseline justify-between">
-        <label className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#6B6B6B]">
+        <label className="text-[13px] text-dim">
           {side === "buy" ? "Amount (SOL)" : `Amount (${symbol})`}
         </label>
-        <span className="font-mono text-[10px] text-[#6B6B6B]">
+        <span className="text-[13px] text-dim">
           Balance{" "}
-          <span className="text-[#F5F4F0]">
+          <span className="text-ink">
             {sideBalance === null
               ? "—"
               : `${sideBalance.toLocaleString(undefined, { maximumFractionDigits: 4 })} ${sideUnit}`}
@@ -243,7 +243,7 @@ export function ConvictionPanel({ mint, symbol }: { mint: string; symbol: string
         value={amount}
         onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
         placeholder="0"
-        className="mt-1 w-full rounded-sm border border-white/[0.08] bg-[#0A0A0A] px-3 py-2 font-mono text-[13px] outline-none focus:border-signal/50"
+        className="mt-1 w-full rounded-sm border border-line bg-matte px-3 py-2 text-[15px] outline-none focus:border-signal/50"
       />
       <div className="mt-2 grid grid-cols-4 gap-1.5">
         {PERCENTS.map((pct) => (
@@ -252,29 +252,29 @@ export function ConvictionPanel({ mint, symbol }: { mint: string; symbol: string
             type="button"
             onClick={() => setPercent(pct)}
             disabled={maxForSide <= 0}
-            className="rounded-sm border border-white/10 py-1.5 font-mono text-[10px] text-[#6B6B6B] transition-colors hover:border-signal/40 hover:text-signal disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-sm border border-line py-1.5 text-[13px] text-dim transition-colors hover:border-signal/40 hover:text-signal disabled:cursor-not-allowed disabled:opacity-40"
           >
             {pct === 100 ? "MAX" : `${pct}%`}
           </button>
         ))}
       </div>
       {side === "sell" && sellCeiling > 0 && (heldTokens ?? 0) > sellCeiling && (
-        <p className="mt-1.5 font-mono text-[10px] text-[#4b5563]">
+        <p className="mt-1.5 text-[13px] text-dim">
           Only the {sellCeiling.toLocaleString(undefined, { maximumFractionDigits: 2 })}{" "}
           {symbol} in your conviction position can be sold here.
         </p>
       )}
       {overBalance && (
-        <p className="mt-1.5 font-mono text-[10px] text-noise">
+        <p className="mt-1.5 text-[13px] text-noise">
           More than your available {sideUnit}.
         </p>
       )}
 
       {side === "buy" ? (
         <>
-          <div className="mt-2.5 flex justify-between font-mono text-[10px] text-[#6B6B6B]">
+          <div className="mt-2.5 flex justify-between text-[13px] text-dim">
             <span>You receive</span>
-            <span className="text-[#F5F4F0]">
+            <span className="text-ink">
               {buyPreview > 0
                 ? `≈ ${buyPreview.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${symbol}`
                 : "—"}
@@ -284,7 +284,7 @@ export function ConvictionPanel({ mint, symbol }: { mint: string; symbol: string
               tokens — easy to assume otherwise, and expensive to discover. */}
           <div className="mt-2.5 flex gap-2 rounded-sm border border-[#FFB020]/25 bg-[#FFB020]/[0.06] px-3 py-2">
             <AlertTriangle className="mt-px h-3 w-3 shrink-0 text-[#FFB020]" />
-            <p className="font-mono text-[10px] leading-relaxed text-[#6B6B6B]">
+            <p className="text-[13px] leading-relaxed text-dim">
               {position
                 ? `Buying resets the lock on your entire position — all ${position.amountTokens.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${symbol} relock for ${duration(detail.lockPeriodSeconds)}.`
                 : `Locks for ${duration(detail.lockPeriodSeconds)}. Selling before then forfeits ${penaltyPct}% of proceeds.`}
@@ -293,26 +293,26 @@ export function ConvictionPanel({ mint, symbol }: { mint: string; symbol: string
         </>
       ) : (
         <>
-          <div className="mt-2.5 flex justify-between font-mono text-[10px] text-[#6B6B6B]">
+          <div className="mt-2.5 flex justify-between text-[13px] text-dim">
             <span>Gross</span>
-            <span className="text-[#F5F4F0]">{sellQuote.grossSol.toFixed(6)} SOL</span>
+            <span className="text-ink">{sellQuote.grossSol.toFixed(6)} SOL</span>
           </div>
-          <div className="mt-1 flex justify-between font-mono text-[10px] text-[#6B6B6B]">
+          <div className="mt-1 flex justify-between text-[13px] text-dim">
             <span>Protocol fee</span>
             <span>−{sellQuote.feeSol.toFixed(6)}</span>
           </div>
           {sellQuote.locked && (
-            <div className="mt-1 flex justify-between font-mono text-[10px] text-[#FFB020]">
+            <div className="mt-1 flex justify-between text-[13px] text-[#FFB020]">
               <span>Early-exit penalty ({penaltyPct}%)</span>
               <span>−{sellQuote.penaltySol.toFixed(6)}</span>
             </div>
           )}
-          <div className="mt-1.5 flex justify-between border-t border-white/[0.06] pt-1.5 font-mono text-[11px]">
-            <span className="text-[#6B6B6B]">You receive</span>
-            <span className="font-bold text-[#F5F4F0]">{sellQuote.netSol.toFixed(6)} SOL</span>
+          <div className="mt-1.5 flex justify-between border-t border-line pt-1.5 text-[14px]">
+            <span className="text-dim">You receive</span>
+            <span className="font-semibold text-ink">{sellQuote.netSol.toFixed(6)} SOL</span>
           </div>
           {position && valid && amt > position.amountTokens && (
-            <p className="mt-2 font-mono text-[10px] text-noise">
+            <p className="mt-2 text-[13px] text-noise">
               You only hold{" "}
               {position.amountTokens.toLocaleString(undefined, { maximumFractionDigits: 2 })}{" "}
               {symbol}.
@@ -325,19 +325,19 @@ export function ConvictionPanel({ mint, symbol }: { mint: string; symbol: string
         onClick={submit}
         disabled={!canSubmit}
         className={cn(
-          "mt-4 w-full rounded-sm py-3 font-mono text-[13px] font-bold tracking-wide text-[#0A0A0A]",
+          "mt-4 w-full rounded-sm py-3 text-[15px] font-semibold text-matte",
           side === "buy" ? "bg-signal" : "bg-noise",
           !canSubmit && "cursor-not-allowed opacity-40",
         )}
       >
         {detail.complete
-          ? "CURVE COMPLETE"
+          ? "Curve complete"
           : connected
             ? `${side.toUpperCase()} $${symbol}`
-            : "CONNECT TO TRADE"}
+            : "Connect to trade"}
       </button>
 
-      <p className="mt-2 text-center font-mono text-[10px] leading-relaxed text-[#4b5563]">
+      <p className="mt-2 text-center text-[13px] leading-relaxed text-dim">
         Conviction curve · {duration(detail.lockPeriodSeconds)} lock · {penaltyPct}% early exit
       </p>
 

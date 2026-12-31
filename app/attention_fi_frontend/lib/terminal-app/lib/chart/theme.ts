@@ -33,7 +33,7 @@ export function readChartTheme(): ChartTheme {
     upMuted: cssVar(styles, "--tk-up-muted"),
     downMuted: cssVar(styles, "--tk-down-muted"),
     accent: cssVar(styles, "--tk-accent"),
-    fontUi: cssVar(styles, "--font-inter-tight") || "Inter Tight, sans-serif",
-    fontNum: cssVar(styles, "--font-jetbrains-mono") || "JetBrains Mono, monospace",
+    fontUi: cssVar(styles, "--font-archivo") || "Arial, sans-serif",
+    fontNum: cssVar(styles, "--font-archivo") || "Arial, sans-serif",
   };
 }

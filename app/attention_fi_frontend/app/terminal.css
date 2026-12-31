@@ -8,35 +8,33 @@
 /* ------------------------------------------------------------------ */
 
 :root {
-  /* AttentionFi brand mapping: canvas matches the app shell (#0A0A0A),
-     up/down derive from --signal (#00ff85) / --noise (#ff3b5c) desaturated
-     for sustained viewing, accent from --pulse (#5b8fff). Full-saturation
-     signal/noise are reserved for the alert tokens. */
+  /* Same rule as the rest of the app: green is the accent (attention and the
+     active control), rising candles are white, falling ones red. */
   --tk-bg-canvas: #0a0a0a;
-  --tk-bg-panel: #111111;
-  --tk-bg-elevated: #181818;
-  --tk-bg-overlay: #1e1e1e;
+  --tk-bg-panel: #0a0a0a;
+  --tk-bg-elevated: #212121;
+  --tk-bg-overlay: #212121;
   --tk-bg-hover: rgba(255, 255, 255, 0.05);
   --tk-bg-active: rgba(255, 255, 255, 0.085);
-  --tk-bg-input: #0d0d0d;
+  --tk-bg-input: #151515;
 
   --tk-border: rgba(255, 255, 255, 0.07);
   --tk-border-strong: rgba(255, 255, 255, 0.14);
-  --tk-border-focus: #5b8fff;
+  --tk-border-focus: #00ff85;
 
-  --tk-text-hi: #f5f4f0;
-  --tk-text-mid: #9d9d98;
-  --tk-text-low: #6b6b6b;
+  --tk-text-hi: #f5f5f2;
+  --tk-text-mid: #b5b5b0;
+  --tk-text-low: #8f8f8b;
 
-  --tk-up: #16c784;
-  --tk-down: #ea3d5e;
-  --tk-up-muted: rgba(0, 255, 133, 0.1);
-  --tk-down-muted: rgba(255, 59, 92, 0.12);
+  --tk-up: #f5f5f2;
+  --tk-down: #ff5470;
+  --tk-up-muted: rgba(245, 245, 242, 0.12);
+  --tk-down-muted: rgba(255, 84, 112, 0.16);
   --tk-up-alert: #00ff85;
   --tk-down-alert: #ff3b5c;
 
-  --tk-accent: #5b8fff;
-  --tk-accent-muted: rgba(91, 143, 255, 0.16);
+  --tk-accent: #00ff85;
+  --tk-accent-muted: rgba(0, 255, 133, 0.14);
   --tk-warn: #e2b93b;
   --tk-warn-muted: rgba(226, 185, 59, 0.14);
 
@@ -118,17 +116,16 @@
   --color-warn: var(--tk-warn);
   --color-warn-muted: var(--tk-warn-muted);
 
-  /* inherit the app's brand faces (Space Grotesk / Space Mono stacks) */
-  --font-ui: var(--font-sans, "Space Grotesk", system-ui, sans-serif);
+  /* one family everywhere; figures line up through tabular numerals */
+  --font-ui: var(--font-sans, system-ui, sans-serif);
   --font-num: var(
     --font-geist-mono,
-    "Space Mono",
     ui-monospace,
     monospace
   );
 
-  --text-2xs: 0.6875rem;
-  --text-2xs--line-height: 1rem;
+  --text-2xs: 0.8125rem;
+  --text-2xs--line-height: 1.15rem;
 
   --ease-terminal: cubic-bezier(0.32, 0.72, 0, 1);
 }
@@ -139,7 +136,7 @@
   background: var(--tk-bg-canvas);
   color: var(--tk-text-hi);
   font-family: var(--font-ui);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   user-select: none;
@@ -152,7 +149,7 @@
 }
 
 .tt-root :focus-visible {
-  outline: 1px solid var(--tk-border-focus);
+  outline: 2px solid var(--tk-border-focus);
   outline-offset: -1px;
 }
 
@@ -285,14 +282,11 @@
     box-shadow 180ms var(--ease-terminal);
 }
 .led-live {
-  background: var(--tk-up);
-  box-shadow: 0 0 5px var(--tk-up);
+  background: var(--tk-accent);
 }
 .led-connecting {
   background: var(--tk-warn);
-  box-shadow: 0 0 5px var(--tk-warn);
 }
 .led-down {
   background: var(--tk-down);
-  box-shadow: 0 0 5px var(--tk-down);
 }

@@ -32,73 +32,68 @@ export function WalletConnectModal({
   // would clip the overlay to their own box.
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] grid place-items-center overflow-y-auto bg-black/75 p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[420px] overflow-hidden rounded-lg border border-white/10 bg-[#0d141c] shadow-2xl"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="connect-title"
+        className="w-full max-w-[430px] bg-surface p-6.5"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center border-b border-white/[0.08] px-5 py-4">
-          <span className="font-mono text-[13px] font-bold">Connect wallet</span>
+        <div className="flex items-start justify-between gap-4">
+          <h2 id="connect-title" className="text-[28px] font-semibold">Connect a wallet</h2>
           <button
             aria-label="Close"
             onClick={onClose}
-            className="ml-auto rounded-md p-1 text-[#6B6B6B] transition-colors hover:bg-white/10 hover:text-[#F5F4F0]"
+            className="-mt-1 -mr-2 rounded-full p-2 text-dim transition-colors hover:bg-raised hover:text-ink"
           >
-            <X className="h-4 w-4" />
+            <X className="size-5" />
           </button>
         </div>
+        <p className="mt-1.5 text-dim">You need one to trade, launch or see your portfolio.</p>
 
-        <div className="flex flex-col gap-2 p-4">
+        <ul className="mt-5">
           {WALLETS.map((w) => {
             const isDetected = detected.has(w.id);
             return (
-              <button
-                key={w.id}
-                onClick={() => pick(w.id)}
-                disabled={busy !== null}
-                className="group flex items-center gap-3 rounded-md border border-white/[0.08] bg-[#12181f] px-3.5 py-3 text-left text-[13px] font-semibold text-[#F5F4F0] transition-all hover:border-signal/40 hover:bg-[#151d26] active:scale-[0.99] disabled:opacity-50"
-              >
-                {/* Prefer the logo the installed wallet publishes about
-                    itself; fall back to our own mark, then to an initial. */}
-                {icons[w.id] ? (
-                  <span className="h-8 w-8 shrink-0 overflow-hidden rounded-md">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={icons[w.id]} alt="" className="h-full w-full object-cover" />
-                  </span>
-                ) : hasMark(w.id) ? (
-                  <span className="h-8 w-8 shrink-0 overflow-hidden rounded-md">
-                    <WalletMark id={w.id} />
-                  </span>
-                ) : (
-                  <span
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md font-mono text-[13px] font-bold shadow-inner"
-                    style={{ background: w.brand, color: w.fg }}
-                    aria-hidden
-                  >
-                    {w.name.charAt(0)}
-                  </span>
-                )}
-                {w.name}
-                <span className="ml-auto">
-                  {busy === w.id ? (
-                    <span className="font-mono text-[9px] tracking-[0.1em] text-[#6B6B6B]">CONNECTING…</span>
-                  ) : isDetected ? (
-                    <span className="rounded-full border border-signal/30 bg-signal/[0.08] px-2 py-0.5 font-mono text-[8px] font-bold tracking-[0.1em] text-signal">
-                      DETECTED
+              <li key={w.id} className="border-t border-line">
+                <button
+                  onClick={() => pick(w.id)}
+                  disabled={busy !== null}
+                  className="flex min-h-15 w-full items-center gap-3.5 text-left text-[18px] font-semibold transition-colors hover:text-signal disabled:opacity-60"
+                >
+                  {/* Prefer the logo the installed wallet publishes about
+                      itself; fall back to our own mark, then to an initial. */}
+                  {icons[w.id] ? (
+                    <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={icons[w.id]} alt="" className="size-full object-contain" />
+                    </span>
+                  ) : hasMark(w.id) ? (
+                    <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full">
+                      <WalletMark id={w.id} />
                     </span>
                   ) : (
-                    <span className="font-mono text-[8px] tracking-[0.1em] text-[#4b5563]">INSTALL</span>
+                    <span
+                      className="grid size-8 shrink-0 place-items-center rounded-full text-[14px]"
+                      style={{ background: w.brand, color: w.fg }}
+                      aria-hidden
+                    >
+                      {w.name.charAt(0)}
+                    </span>
                   )}
-                </span>
-              </button>
+                  {w.name}
+                  <span className="ml-auto text-[14px] font-normal text-dim">
+                    {busy === w.id ? "Connecting…" : isDetected ? "Installed" : "Get it"}
+                  </span>
+                </button>
+              </li>
             );
           })}
-          <p className="mt-1.5 text-center font-mono text-[10px] text-[#6B6B6B]">
-            By connecting you accept the Terms of Use
-          </p>
-        </div>
+        </ul>
+        <p className="mt-4 text-[14px] text-dim">By connecting you accept the Terms of Use.</p>
       </div>
     </div>,
     document.body,

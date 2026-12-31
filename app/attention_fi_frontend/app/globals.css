@@ -11,7 +11,14 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-heading);
-  /* AttentionFi brand accents (from components/attentionfi-strategy.html) */
+  /* AttentionFi brand accents */
+  --color-matte: var(--matte);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-dim: var(--dim);
   --color-signal: var(--signal);
   --color-noise: var(--noise);
   --color-pulse: var(--pulse);
@@ -54,80 +61,59 @@
 }
 
 :root {
-  /* Zero-network font stacks — use the real brand faces if installed locally,
-     otherwise fall back cleanly. No build-time fetch (keeps `next dev` offline-safe). */
-  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-geist-mono: "Space Mono", ui-monospace, "SFMono-Regular", "Roboto Mono", monospace;
-  /* AttentionFi brand accents — constant across light/dark */
-  --signal: #00ff85;
-  --noise: #ff3b5c;
-  --pulse: #5b8fff;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.147 0.004 49.3);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.147 0.004 49.3);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.147 0.004 49.3);
-  --primary: oklch(0.214 0.009 43.1);
-  --primary-foreground: oklch(0.986 0.002 67.8);
-  --secondary: oklch(0.96 0.002 17.2);
-  --secondary-foreground: oklch(0.214 0.009 43.1);
-  --muted: oklch(0.96 0.002 17.2);
-  --muted-foreground: oklch(0.547 0.021 43.1);
-  --accent: oklch(0.96 0.002 17.2);
-  --accent-foreground: oklch(0.214 0.009 43.1);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0.005 34.3);
-  --input: oklch(0.922 0.005 34.3);
-  --ring: oklch(0.714 0.014 41.2);
-  --chart-1: oklch(0.868 0.007 39.5);
-  --chart-2: oklch(0.547 0.021 43.1);
-  --chart-3: oklch(0.438 0.017 39.3);
-  --chart-4: oklch(0.367 0.016 35.7);
-  --chart-5: oklch(0.268 0.011 36.5);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.986 0.002 67.8);
-  --sidebar-foreground: oklch(0.147 0.004 49.3);
-  --sidebar-primary: oklch(0.214 0.009 43.1);
-  --sidebar-primary-foreground: oklch(0.986 0.002 67.8);
-  --sidebar-accent: oklch(0.96 0.002 17.2);
-  --sidebar-accent-foreground: oklch(0.214 0.009 43.1);
-  --sidebar-border: oklch(0.922 0.005 34.3);
-  --sidebar-ring: oklch(0.714 0.014 41.2);
-}
+  /* One family in two axes: width carries emphasis, weight carries hierarchy.
+     The files are self-hosted in app/fonts, so a build never needs the network. */
+  --font-sans: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
+  --font-geist-mono: var(--font-sans);
+  --font-heading: var(--font-sans);
 
-.dark {
-  --background: oklch(0.147 0.004 49.3);
-  --foreground: oklch(0.986 0.002 67.8);
-  --card: oklch(0.214 0.009 43.1);
-  --card-foreground: oklch(0.986 0.002 67.8);
-  --popover: oklch(0.214 0.009 43.1);
-  --popover-foreground: oklch(0.986 0.002 67.8);
-  --primary: oklch(0.922 0.005 34.3);
-  --primary-foreground: oklch(0.214 0.009 43.1);
-  --secondary: oklch(0.268 0.011 36.5);
-  --secondary-foreground: oklch(0.986 0.002 67.8);
-  --muted: oklch(0.268 0.011 36.5);
-  --muted-foreground: oklch(0.714 0.014 41.2);
-  --accent: oklch(0.268 0.011 36.5);
-  --accent-foreground: oklch(0.986 0.002 67.8);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.547 0.021 43.1);
-  --chart-1: oklch(0.868 0.007 39.5);
-  --chart-2: oklch(0.547 0.021 43.1);
-  --chart-3: oklch(0.438 0.017 39.3);
-  --chart-4: oklch(0.367 0.016 35.7);
-  --chart-5: oklch(0.268 0.011 36.5);
-  --sidebar: oklch(0.214 0.009 43.1);
-  --sidebar-foreground: oklch(0.986 0.002 67.8);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.986 0.002 67.8);
-  --sidebar-accent: oklch(0.268 0.011 36.5);
-  --sidebar-accent-foreground: oklch(0.986 0.002 67.8);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.547 0.021 43.1);
+  /* Brand. Green means attention, or the one main action on a screen. */
+  --signal: #00ff85;
+  --noise: #ff5470;
+  --pulse: #a3a39f;
+
+  /* Surfaces: matte black, then two steps up. No outlines around content. */
+  --matte: #0a0a0a;
+  --surface: #151515;
+  --raised: #212121;
+  --line: #303030;
+  --ink: #f5f5f2;
+  --soft: #cfcfca;
+  --dim: #a3a39f;
+
+  /* shadcn names, pointed at the same values */
+  --background: var(--matte);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: #000000;
+  --popover-foreground: var(--ink);
+  --primary: var(--signal);
+  --primary-foreground: var(--matte);
+  --secondary: var(--raised);
+  --secondary-foreground: var(--ink);
+  --muted: var(--raised);
+  --muted-foreground: var(--dim);
+  --accent: var(--raised);
+  --accent-foreground: var(--ink);
+  --destructive: var(--noise);
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--signal);
+  --chart-1: var(--signal);
+  --chart-2: var(--ink);
+  --chart-3: #8c8c88;
+  --chart-4: #4a4a47;
+  --chart-5: var(--noise);
+  --radius: 0.25rem;
+  --sidebar: var(--matte);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--signal);
+  --sidebar-primary-foreground: var(--matte);
+  --sidebar-accent: var(--raised);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--signal);
 }
 
 @layer base {
@@ -136,6 +122,20 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-variant-numeric: tabular-nums;
+  }
+  h1, h2, h3 {
+    font-stretch: 110%;
+    letter-spacing: -0.018em;
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+  button:not(:disabled), [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 3px;
   }
   html {
     @apply font-sans;
@@ -145,16 +145,6 @@
   }
 }
 
-/* AttentionFi signal-board motion (from the strategy brief). */
-@keyframes af-ticker {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
-.af-ticker-track {
-  display: inline-flex;
-  white-space: nowrap;
-  animation: af-ticker 28s linear infinite;
-}
 @keyframes af-pulse-dot {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.3; }
@@ -189,6 +179,43 @@
   .af-logo-core { animation: none; opacity: 1; }
 }
 
+/* Landing: How it works and Fees (components/landing/play-once.tsx).
+   `ready` holds the first frame, `play` runs it. No attribute, no animation. */
+[data-motion="ready"] :is(.af-owner-account, .af-owner-wallet, .af-tier, .af-curve, .af-pool, .af-fee-part, .af-fee-whole) {
+  animation-play-state: paused !important;
+}
+/* An account and a wallet grow until they share a part. The origins are their
+   outer edges, in the drawing's own units. */
+.af-owner-account { transform-origin: 4px 100px; }
+.af-owner-wallet { transform-origin: 316px 100px; }
+[data-motion] :is(.af-owner-account, .af-owner-wallet) {
+  animation: af-owner-join 1.3s cubic-bezier(0.65, 0, 0.2, 1) 0.2s both;
+}
+@keyframes af-owner-join { from { transform: scale(0.62); } }
+[data-motion] .af-tier { animation: af-grow-x 0.8s cubic-bezier(0.45, 0, 0.55, 1) both; }
+@keyframes af-grow-x { from { transform: scaleX(0); } }
+/* The curve fills at the pace the SOL figure counts, then the pool opens. */
+[data-motion] .af-curve { animation: af-fill-x 1.6s cubic-bezier(0.45, 0, 0.55, 1) 0.4s both; }
+@keyframes af-fill-x { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.af-pool { transform-box: fill-box; transform-origin: bottom; }
+[data-motion] .af-pool { animation: af-grow-y 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) 2s both; }
+@keyframes af-grow-y { from { transform: scaleY(0); } }
+/* One fee arrives whole, then its three parts are uncovered. */
+.af-fee-whole { display: none; }
+[data-motion] .af-fee-whole {
+  display: flex;
+  animation:
+    af-fill-x 0.6s cubic-bezier(0.65, 0, 0.2, 1) 0.1s backwards,
+    af-fee-out 0.9s cubic-bezier(0.65, 0, 0.35, 1) 1.2s forwards;
+}
+[data-motion] .af-fee-part { animation: af-fee-part 1ms linear 0.75s both; }
+@keyframes af-fee-part { from { visibility: hidden; } to { visibility: visible; } }
+@keyframes af-fee-out { from { clip-path: inset(0); } to { clip-path: inset(0 0 0 100%); } }
+@keyframes af-fee-out-down { from { clip-path: inset(0); } to { clip-path: inset(100% 0 0 0); } }
+@media (max-width: 767px) {
+  [data-motion] .af-fee-whole { animation-name: af-fill-x, af-fee-out-down; }
+}
+
 /* NFT lanyard — a card that gently sways from its strap. */
 @keyframes af-sway {
   0%, 100% { transform: rotate(-2.4deg); }
@@ -219,38 +246,6 @@
 @media (prefers-reduced-motion: reduce) {
   .af-sway { animation: none; }
 }
-
-/* react-bits-style effects */
-@keyframes af-gradient {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-}
-@keyframes af-shimmer {
-  0% { background-position: 120% 0; }
-  100% { background-position: -20% 0; }
-}
-@keyframes af-spin { to { transform: rotate(360deg); } }
-@keyframes af-spin-rev { to { transform: rotate(-360deg); } }
-
-.af-gradient-text {
-  background: linear-gradient(90deg, var(--signal), #7cffc4, var(--pulse), var(--signal));
-  background-size: 300% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: af-gradient 6s ease infinite;
-}
-.af-shiny-text {
-  background: linear-gradient(90deg, #6b6b6b 30%, #f5f4f0 50%, #6b6b6b 70%);
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: af-shimmer 4s linear infinite;
-}
-.af-orbit { animation: af-spin 42s linear infinite; transform-box: fill-box; transform-origin: center; }
-.af-orbit-rev { animation: af-spin-rev 64s linear infinite; transform-box: fill-box; transform-origin: center; }
-.af-orbit-fast { animation: af-spin 26s linear infinite; transform-box: fill-box; transform-origin: center; }
 
 /* Skeleton for content still being read from chain. A slow, low-contrast
    pulse — opacity only, so it composites without repainting and stays cheap
@@ -347,7 +342,41 @@ html {
 .af-no-scrollbar::-webkit-scrollbar { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .af-gradient-text, .af-shiny-text, .af-pulse-dot, .af-ticker-track,
-  .af-orbit, .af-orbit-rev, .af-orbit-fast { animation: none; }
-  .af-shiny-text { color: #f5f4f0; }
+  .af-pulse-dot { animation: none; }
+}
+
+/* A trade that just arrived. */
+@keyframes af-arrive {
+  from { background-color: color-mix(in srgb, var(--signal) 30%, transparent); transform: translateY(-6px); }
+  to   { background-color: transparent; transform: none; }
+}
+.af-arrive { animation: af-arrive 900ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .af-arrive { animation: none; }
+}
+
+/* The time slider under the attention field: the handle is the radar mark. */
+.af-scrub {
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  background: none;
+  cursor: ew-resize;
+}
+.af-scrub::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: var(--line); }
+.af-scrub::-moz-range-track { height: 3px; border-radius: 3px; background: var(--line); }
+.af-scrub::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -10.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--signal) 0 4px, var(--matte) 4.6px 8px, var(--signal) 8.6px 10px, var(--matte) 10.6px);
+}
+.af-scrub::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--signal) 0 4px, var(--matte) 4.6px 8px, var(--signal) 8.6px 10px, var(--matte) 10.6px);
 }

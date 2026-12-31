@@ -305,7 +305,7 @@ export function CollectionShelf({
   const isEmpty = members !== null && members.length === 0;
 
   return (
-    <div className="rounded-sm border border-white/[0.08] bg-[#0f1620] p-4">
+    <div className="bg-surface p-4">
       <div className="flex items-start gap-4">
         {/* The pack. Closed it sits as a squared-up deck; opening fans it.
             Both states are pure transforms so the animation stays on the
@@ -323,17 +323,17 @@ export function CollectionShelf({
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <div className="truncate text-[13px] font-bold">{collection.name}</div>
+            <div className="truncate text-[15px] font-semibold">{collection.name}</div>
             <button onClick={() => setOpen((o) => !o)} aria-label="Toggle contents">
               <ChevronDown
                 className={cn(
-                  "h-3.5 w-3.5 text-[#6B6B6B] transition-transform",
+                  "h-3.5 w-3.5 text-dim transition-transform",
                   open && "rotate-180",
                 )}
               />
             </button>
           </div>
-          <div className="mt-0.5 font-mono text-[10px] text-[#6B6B6B]">
+          <div className="mt-0.5 text-[13px] text-dim">
             {collection.size} {collection.size === 1 ? "asset" : "assets"} ·{" "}
             {short(collection.address)}
           </div>
@@ -344,29 +344,29 @@ export function CollectionShelf({
                 onClick={() => void delistCollection()}
                 disabled={busy}
                 title="Take the listing down and get the collection back"
-                className="inline-flex items-center gap-1 rounded-sm border border-noise/40 px-2.5 py-1.5 font-mono text-[10px] font-bold text-noise disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-full border border-noise/40 px-2.5 py-1.5 text-[13px] font-semibold text-noise disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Undo2 className="h-3 w-3" />}
-                DELIST
+                Delist
               </button>
             ) : (
               <button
                 onClick={() => setListOpen((o) => !o)}
                 disabled={busy || loading}
-                className="inline-flex items-center gap-1 rounded-sm border border-white/15 px-2.5 py-1.5 font-mono text-[10px] font-bold text-[#F5F4F0] disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[13px] font-semibold text-ink disabled:cursor-not-allowed disabled:opacity-40 bg-raised hover:bg-line"
               >
                 <Tag className="h-3 w-3" />
-                {listOpen ? "CANCEL" : "SELL SET"}
+                {listOpen ? "Cancel" : "Sell set"}
               </button>
             )}
 
             <button
               onClick={() => setPicking((p) => !p)}
               disabled={movable.length === 0 || busy || loading || listed}
-              className="inline-flex items-center gap-1 rounded-sm border border-signal/40 bg-signal/10 px-2.5 py-1.5 font-mono text-[10px] font-bold text-signal disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center gap-1 bg-surface px-2.5 py-1.5 text-[13px] font-semibold text-signal disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Plus className="h-3 w-3" />
-              {picking ? "CANCEL" : `ADD NFTS${movable.length ? ` (${movable.length})` : ""}`}
+              {picking ? "Cancel" : `ADD NFTS${movable.length ? ` (${movable.length})` : ""}`}
             </button>
 
             {members !== null && members.length > 0 && (
@@ -374,7 +374,7 @@ export function CollectionShelf({
                 onClick={() => void emptyCollection()}
                 disabled={busy || listed}
                 title="Return every asset to your wallet as a standalone NFT"
-                className="inline-flex items-center gap-1 rounded-sm border border-white/15 px-2.5 py-1.5 font-mono text-[10px] font-bold text-[#F5F4F0] disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[13px] font-semibold text-ink disabled:cursor-not-allowed disabled:opacity-40 bg-raised hover:bg-line"
               >
                 {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <PackageOpen className="h-3 w-3" />}
                 EMPTY ({members.length})
@@ -387,10 +387,10 @@ export function CollectionShelf({
               <button
                 onClick={() => setConfirmDelete((c) => !c)}
                 disabled={busy || listed}
-                className="inline-flex items-center gap-1 rounded-sm border border-noise/40 px-2.5 py-1.5 font-mono text-[10px] font-bold text-noise disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-full border border-noise/40 px-2.5 py-1.5 text-[13px] font-semibold text-noise disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Trash2 className="h-3 w-3" />
-                {confirmDelete ? "CANCEL" : "DELETE"}
+                {confirmDelete ? "Cancel" : "Delete"}
               </button>
             )}
           </div>
@@ -398,10 +398,10 @@ export function CollectionShelf({
       </div>
 
       {listed && listing && (
-        <div className="mt-3 border-t border-white/[0.06] pt-3">
+        <div className="mt-3 border-t border-line pt-3">
           <Notice tone="caution" title="This collection is on sale">
             The whole set is listed for{" "}
-            <span className="font-mono text-signal">
+            <span className="text-signal">
               {(Number(listing.startPrice) / 1e9).toFixed(3)} SOL
             </span>
             {listing.duration === 0 ? " with no deadline" : ""}. Its update authority sits in
@@ -413,7 +413,7 @@ export function CollectionShelf({
       )}
 
       {listOpen && !listed && (
-        <div className="mt-4 space-y-4 border-t border-white/[0.06] pt-3.5">
+        <div className="mt-4 space-y-4 border-t border-line pt-3.5">
           <Notice tone="caution" title="Selling a set sells control of it">
             A collection has no owner in Metaplex Core — it has an update authority, and that is
             what changes hands. The buyer gets authority over all {collection.size}{" "}
@@ -436,10 +436,10 @@ export function CollectionShelf({
           <button
             onClick={() => void listCollection()}
             disabled={busy || !listingTerms(mode, price, floor, hours)}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-sm bg-signal px-4 py-2.5 font-mono text-[11px] font-bold text-[#0A0A0A] disabled:opacity-40"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-signal px-4 py-2.5 text-[14px] font-semibold text-matte disabled:opacity-40"
           >
             {busy && <Loader2 className="h-3 w-3 animate-spin" />}
-            {busy ? "LISTING…" : `LIST ${collection.name.toUpperCase()}`}
+            {busy ? "Listing…" : `List ${collection.name}`}
           </button>
         </div>
       )}
@@ -449,11 +449,11 @@ export function CollectionShelf({
           columns left each card near 90px wide and its own labels printed over
           each other — the same squeeze the genesis card had. */}
       {open && members !== null && members.length > 0 && (
-        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/[0.06] pt-3.5 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-3.5 sm:grid-cols-3 lg:grid-cols-4">
           {members.map((m) => (
             <div key={m.asset}>
               <NftCardFace data={toCard(m, { name: collection.name, size: collection.size })} />
-              <div className="mt-1.5 truncate text-center font-mono text-[10px] text-[#6B6B6B]">
+              <div className="mt-1.5 truncate text-center text-[13px] text-dim">
                 {m.name}
               </div>
             </div>
@@ -462,42 +462,42 @@ export function CollectionShelf({
       )}
 
       {open && members !== null && members.length === 0 && (
-        <p className="mt-3 border-t border-white/[0.06] pt-3 font-mono text-[10px] text-[#6B6B6B]">
+        <p className="mt-3 border-t border-line pt-3 text-[13px] text-dim">
           Nothing in here yet.
         </p>
       )}
 
       {confirmDelete && (
-        <div className="mt-4 border-t border-white/[0.06] pt-3.5">
-          <Notice tone="danger" title="DELETING THIS COLLECTION IS PERMANENT">
+        <div className="mt-4 border-t border-line pt-3.5">
+          <Notice tone="danger" title="Deleting this collection is permanent">
             The collection account is closed and its rent returned to you. The address stops
             resolving, so anything that referenced it — an explorer link, a saved page — breaks.
             Assets that were in it are unaffected; they&apos;re already standalone NFTs in your
             wallet. Recreating gives you a new collection at a new address, not this one back.
           </Notice>
-          {err && <p className="mt-2 font-mono text-[10px] text-noise">{err}</p>}
+          {err && <p className="mt-2 text-[13px] text-noise">{err}</p>}
           <button
             onClick={() => void deleteCollection()}
             disabled={busy}
-            className="mt-2.5 inline-flex items-center gap-1.5 rounded-sm bg-noise px-4 py-2 font-mono text-[11px] font-bold text-[#0A0A0A] disabled:cursor-not-allowed disabled:opacity-40"
+            className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-noise px-4 py-2 text-[14px] font-semibold text-matte disabled:cursor-not-allowed disabled:opacity-40"
           >
             {busy && <Loader2 className="h-3 w-3 animate-spin" />}
-            {busy ? "DELETING…" : `DELETE ${collection.name.toUpperCase()}`}
+            {busy ? "Deleting…" : `Delete ${collection.name}`}
           </button>
         </div>
       )}
 
       {open && members === null && (
-        <div className="mt-3 flex items-center gap-2 border-t border-white/[0.06] pt-3">
+        <div className="mt-3 flex items-center gap-2 border-t border-line pt-3">
           <Loader2 className="h-3 w-3 animate-spin text-signal" />
-          <span className="font-mono text-[10px] text-[#6B6B6B]">Reading contents…</span>
+          <span className="text-[13px] text-dim">Reading contents…</span>
         </div>
       )}
 
       {picking && (
-        <div className="mt-4 border-t border-white/[0.06] pt-3.5">
-          <div className="text-[12px] font-bold">Add to {collection.name}</div>
-          <Notice tone="info" title="MOVING IS REVERSIBLE" className="mt-2">
+        <div className="mt-4 border-t border-line pt-3.5">
+          <div className="text-[14px] font-semibold">Add to {collection.name}</div>
+          <Notice tone="info" title="Moving is reversible" className="mt-2">
             An asset belongs to one collection at a time, so adding it here takes it out of
             whichever it was in. You keep authority either way and can move it again.
             Soulbound credentials aren&apos;t listed — their update authority is the program,
@@ -509,8 +509,8 @@ export function CollectionShelf({
               already here — different situations, and only one of them is
               solved by minting. */}
           {movable.length === 0 && (
-            <div className="mt-3 rounded-sm border border-dashed border-white/12 p-6 text-center">
-              <p className="font-mono text-[11px] text-[#6B6B6B]">
+            <div className="mt-3 rounded-sm border border-dashed border-line p-6 text-center">
+              <p className="text-[14px] text-dim">
                 {candidates.length === 0
                   ? "No NFTs in this wallet to add yet."
                   : notMovable === candidates.length
@@ -520,9 +520,9 @@ export function CollectionShelf({
               {candidates.length === 0 && (
                 <Link
                   href="/nft/create"
-                  className="mt-2 inline-block font-mono text-[11px] font-bold text-signal"
+                  className="mt-2 inline-block text-[14px] font-semibold text-signal"
                 >
-                  Mint one →
+                  Mint one
                 </Link>
               )}
             </div>
@@ -544,15 +544,15 @@ export function CollectionShelf({
                   }
                   className={cn(
                     "rounded-md p-1 text-left transition-colors",
-                    isChosen ? "bg-signal/15 ring-1 ring-signal" : "hover:bg-white/[0.04]",
+                    isChosen ? "bg-signal/15 ring-1 ring-signal" : "hover:bg-raised",
                   )}
                 >
                   <NftCardFace data={toCard(m, { name: collection.name, size: collection.size })} />
-                  <div className="mt-1 truncate font-mono text-[9px] text-[#6B6B6B]">
+                  <div className="mt-1 truncate text-[13px] text-dim">
                     {m.name}
                   </div>
                   {m.collection && (
-                    <div className="truncate font-mono text-[8px] text-[#4b5563]">
+                    <div className="truncate text-[13px] text-dim">
                       in {short(m.collection)}
                     </div>
                   )}
@@ -561,17 +561,17 @@ export function CollectionShelf({
             })}
           </div>
 
-          {err && <p className="mt-2 font-mono text-[10px] text-noise">{err}</p>}
+          {err && <p className="mt-2 text-[13px] text-noise">{err}</p>}
 
           {movable.length > 0 && (
           <button
             onClick={() => void addChosen()}
             disabled={busy || chosen.size === 0}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-sm bg-signal px-4 py-2 font-mono text-[11px] font-bold text-[#0A0A0A] disabled:cursor-not-allowed disabled:opacity-40"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-signal px-4 py-2 text-[14px] font-semibold text-matte disabled:cursor-not-allowed disabled:opacity-40"
           >
             {busy && <Loader2 className="h-3 w-3 animate-spin" />}
             {busy
-              ? "MOVING…"
+              ? "Moving…"
               : `ADD ${chosen.size || ""}`.trim() +
                 (chosen.size > BATCH ? ` · ${Math.ceil(chosen.size / BATCH)} txs` : "")}
           </button>
