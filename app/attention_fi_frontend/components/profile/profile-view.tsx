@@ -217,10 +217,12 @@ export function ProfileView() {
                       <BadgeCheck aria-hidden className="size-4 text-ink" />
                       verified as @{verification.handle}
                     </>
-                  ) : (
+                  ) : SCOPE.tokens ? (
                     <Link href="/launch" className="underline decoration-line underline-offset-4 hover:text-ink">
                       Verify your X account
                     </Link>
+                  ) : (
+                    "X account not verified"
                   )}
                 </span>
               </div>
@@ -251,10 +253,14 @@ export function ProfileView() {
           <p className="mt-7 text-dim">Reading balances…</p>
         ) : ranked.length === 0 ? (
           <div className="mt-7">
-            <p className="text-dim">No tokens yet. Buy one and it shows up here.</p>
-            <Link href="/discover" className={cn(buttonVariants({ variant: "go" }), "mt-4")}>
-              Open the market
-            </Link>
+            <p className="text-dim">
+              {SCOPE.tokens ? "No tokens yet. Buy one and it shows up here." : "This wallet holds no tokens launched here."}
+            </p>
+            {SCOPE.tokens && (
+              <Link href="/discover" className={cn(buttonVariants({ variant: "go" }), "mt-4")}>
+                Open the market
+              </Link>
+            )}
           </div>
         ) : (
           <table className="mt-5 w-full">
@@ -330,9 +336,11 @@ export function ProfileView() {
           {created.length === 0 ? (
             <div>
               <p className="text-dim">None yet.</p>
-              <Link href="/launch" className={cn(buttonVariants(), "mt-4")}>
-                Launch a token
-              </Link>
+              {SCOPE.tokens && (
+                <Link href="/launch" className={cn(buttonVariants(), "mt-4")}>
+                  Launch a token
+                </Link>
+              )}
             </div>
           ) : (
             <ul>

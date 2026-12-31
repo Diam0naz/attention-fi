@@ -11,6 +11,7 @@ import { Notice } from "@/components/ui/notice";
 import { TxStatus, type TxState } from "@/components/wallet/tx-status";
 import { useProgram } from "@/lib/solana/use-program";
 import { dayLabel, useDailyActivity } from "@/lib/use-daily-activity";
+import { SCOPE } from "@/lib/scope";
 import { explorerTx } from "@/lib/solana/config";
 import { claimAllCreatorFees, type CreatorFeeClaim } from "@/lib/solana/creator-fees";
 
@@ -143,9 +144,13 @@ export function CreatorFeesPanel({
         <Notice tone="caution" title="Verify your X account to claim" className="md:col-span-2">
           Creator fees go to the verified owner of the account, not to whichever wallet launched the token. Nothing is
           lost by doing it later: the balance keeps growing.{" "}
-          <Link href="/launch" className="font-semibold underline underline-offset-4">
-            Verify now
-          </Link>
+          {SCOPE.tokens ? (
+            <Link href="/launch" className="font-semibold underline underline-offset-4">
+              Verify now
+            </Link>
+          ) : (
+            "Verifying is paused for now, along with new launches."
+          )}
         </Notice>
       )}
 

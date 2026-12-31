@@ -45,11 +45,11 @@ export function AppGate({ children }: { children: ReactNode }) {
           Connect a wallet to see this page.
         </h1>
         <p className="mt-5 max-w-[52ch] text-[18px] text-soft">
-          Trading, launching and your portfolio need one. You can still watch the market from the{" "}
+          It shows what a wallet holds. The{" "}
           <Link href="/" className="underline decoration-line underline-offset-4 hover:decoration-signal">
-            home page
+            scoreboard
           </Link>{" "}
-          without connecting.
+          doesn’t need one.
         </p>
         <Button variant="go" className="mt-7" onClick={() => setModalOpen(true)}>
           Connect wallet

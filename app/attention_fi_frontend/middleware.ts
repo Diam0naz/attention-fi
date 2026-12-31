@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isGatedPath, isHiddenByV0, V0_GATE } from "@/lib/v0-gate";
+import { isGatedPath, V0_GATE } from "@/lib/v0-gate";
 import { BLOCKED_PATH, isBlockedCountry } from "@/lib/geo-block";
 import { isOutOfScopePath } from "@/lib/scope";
 
@@ -50,7 +50,7 @@ export function middleware(request: NextRequest) {
 
   if (!V0_GATE) return NextResponse.next();
 
-  if (isHiddenByV0(request.nextUrl.pathname)) {
+  if (isGatedPath(request.nextUrl.pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = "/";
     url.hash = "";
