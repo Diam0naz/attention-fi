@@ -16,13 +16,13 @@ export const metadata = {
 export default function Unavailable() {
   return (
     <div className="flex min-h-screen flex-col">
-      <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-5 py-16">
-        <h1 className="text-[19px] font-semibold">Not available in your region</h1>
-        <p className="mt-3 text-[15px] leading-relaxed text-soft">
-          AttentionFi&apos;s trading surfaces — buying, selling, launching tokens and the NFT
-          market — aren&apos;t offered in the United Kingdom.
+      <main className="flex w-full max-w-[860px] flex-1 flex-col justify-center px-4 py-16 sm:px-[3vw]">
+        <h1 className="text-[clamp(38px,5.4vw,72px)] font-semibold tracking-[-0.035em]">Not available in your region</h1>
+        <p className="mt-5 max-w-[56ch] text-[18px] text-soft">
+          Buying, selling, launching tokens and the NFT market aren&apos;t offered in the United
+          Kingdom.
         </p>
-        <p className="mt-3 text-[15px] leading-relaxed text-soft">
+        <p className="mt-5 max-w-[56ch] text-[18px] text-soft">
           The live mindshare feed and everything explaining how the protocol works stay open.
           Nothing about your wallet or your holdings is affected: the program is on Solana and
           this restriction applies to this interface, not to the chain.

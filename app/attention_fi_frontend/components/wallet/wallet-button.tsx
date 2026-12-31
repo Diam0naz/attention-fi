@@ -41,7 +41,9 @@ export function WalletButton({
     return (
       <>
         <Button size="sm" onClick={() => setModalOpen(true)} className={className}>
-          Connect<span className="max-sm:hidden"> wallet</span>
+          <span>
+            Connect<span className="max-sm:hidden"> wallet</span>
+          </span>
         </Button>
         <WalletConnectModal open={modalOpen} onClose={() => setModalOpen(false)} />
       </>

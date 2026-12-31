@@ -10,7 +10,7 @@ export function Footer() {
   return (
     <footer className="grid gap-x-20 gap-y-6 px-4 pt-11 pb-15 text-[14px] text-dim sm:px-[3vw] md:grid-cols-[auto_minmax(0,1fr)]">
       <div>
-        <Link href="/" aria-label="AttentionFi home" className="text-ink">
+        <Link href="/" aria-label="AttentionFi home" className="flex text-ink">
           <Logo />
         </Link>
         <p className="mt-3">

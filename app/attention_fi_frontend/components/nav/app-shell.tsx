@@ -87,7 +87,7 @@ function Rail({ pathname, terminal }: { pathname: string; terminal: boolean }) {
           : "lg:sticky lg:top-0 lg:h-screen lg:flex-col lg:items-start lg:self-start lg:py-6.5 lg:pr-0 lg:pl-6.5",
       )}
     >
-      <Link href="/" aria-label="AttentionFi home">
+      <Link href="/" aria-label="AttentionFi home" className="flex">
         <Logo />
       </Link>
 
@@ -131,14 +131,13 @@ function TopBar({ landing }: { landing: boolean }) {
   const { unlocked } = useAppAccess();
   return (
     <header className="flex items-center gap-6 px-4 py-4 sm:px-[3vw]">
-      <Link href="/" aria-label="AttentionFi home">
+      <Link href="/" aria-label="AttentionFi home" className="flex">
         <Logo />
       </Link>
       {landing && (
         <nav aria-label="On this page" className="flex gap-6 text-dim max-md:hidden">
           <Link href="/#thesis" className="transition-colors hover:text-ink">How it works</Link>
           <Link href="/#mechanism" className="transition-colors hover:text-ink">Fees</Link>
-          <Link href="/#verticals" className="transition-colors hover:text-ink">Categories</Link>
         </nav>
       )}
       <div className="ml-auto flex items-center gap-2">

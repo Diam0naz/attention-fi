@@ -87,9 +87,9 @@ function HowItWorks() {
             <circle cx="100" cy="100" r="96" fill="#f5f5f2" />
             <circle cx="220" cy="100" r="96" fill="#00ff85" />
             <path d="M160 25a96 96 0 0 1 0 150a96 96 0 0 1 0-150z" fill="#0a0a0a" />
-            <g fontSize="21" fontWeight="600" fill="#0a0a0a" textAnchor="middle">
-              <text x="54" y="107">X account</text>
-              <text x="264" y="107">Wallet</text>
+            <g fontSize="19" fontWeight="600" fill="#0a0a0a" textAnchor="middle">
+              <text x="66" y="107">X account</text>
+              <text x="254" y="107">Wallet</text>
             </g>
           </svg>
         </Step>
@@ -127,7 +127,7 @@ function HowItWorks() {
 function Step({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
   return (
     <div>
-      <figure className="flex h-[210px] items-end">{children}</figure>
+      <figure className="flex items-end md:h-[210px]">{children}</figure>
       <h3 className="mt-5 mb-2 text-[24px] font-semibold">{title}</h3>
       <p className="max-w-[40ch] text-soft">{body}</p>
     </div>
@@ -167,15 +167,15 @@ function Closing() {
     <section className={`bg-signal py-[clamp(64px,9vw,136px)] text-matte [&_:focus-visible]:outline-matte ${PAD}`}>
       <h2 ref={box} className="text-[clamp(38px,7vw,112px)] leading-[0.94] font-[620] tracking-[-0.045em]">
         {["Take a share", "of the", "conversation."].map((line) => (
-          <VariableProximity
-            key={line}
-            label={line}
-            containerRef={box}
-            radius={260}
-            fromFontVariationSettings="'wght' 620, 'wdth' 92"
-            toFontVariationSettings="'wght' 900, 'wdth' 125"
-            className="block whitespace-nowrap"
-          />
+          <span key={line} className="block whitespace-nowrap">
+            <VariableProximity
+              label={line}
+              containerRef={box}
+              radius={260}
+              fromFontVariationSettings="'wght' 620, 'wdth' 92"
+              toFontVariationSettings="'wght' 900, 'wdth' 125"
+            />
+          </span>
         ))}
       </h2>
       <div className="mt-9">
