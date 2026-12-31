@@ -16,9 +16,11 @@ import { SCOPE } from "@/lib/scope";
 import { cn } from "@/lib/utils";
 
 // NFTs and Campaigns are listed only while in scope (lib/scope.ts); their routes 404 otherwise.
-const LINKS: readonly { label: string; href: string; also?: string }[] = [
+// `wide` keeps a link off the phone's bottom bar: the terminal needs a bigger screen.
+const LINKS: readonly { label: string; href: string; also?: string; wide?: boolean }[] = [
   { label: "Market", href: "/discover", also: "/token" },
-  { label: "Terminal", href: "/terminal" },
+  { label: "Scoreboard", href: "/scoreboard" },
+  { label: "Terminal", href: "/terminal", wide: true },
   { label: "Launch", href: "/launch" },
   ...(SCOPE.marketing ? [{ label: "Campaigns", href: "/campaigns" }] : []),
   ...(SCOPE.nft ? [{ label: "NFTs", href: "/nft" }] : []),
@@ -99,7 +101,7 @@ function Rail({ pathname, terminal }: { pathname: string; terminal: boolean }) {
           {LINKS.map((l) => {
             const active = under(pathname, l.href) || under(pathname, l.also);
             return (
-              <li key={l.href}>
+              <li key={l.href} className={l.wide ? "max-lg:hidden" : undefined}>
                 <Link
                   href={l.href}
                   aria-current={active ? "page" : undefined}
