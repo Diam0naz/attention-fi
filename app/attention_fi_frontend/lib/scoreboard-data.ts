@@ -16,7 +16,7 @@ import { addDays, recordOf, scoreDays, type PriceDay, type ScoredDay, type Track
  * is filled in.
  */
 
-interface Asset {
+export interface Asset {
   symbol: string;
   name: string;
   /** English Wikipedia article. Must be the title itself: views of a redirect aren't counted. */
@@ -68,7 +68,7 @@ async function getJson(url: string): Promise<unknown> {
   }
 }
 
-async function readViews(article: string, from: string, to: string): Promise<Map<string, number>> {
+export async function readViews(article: string, from: string, to: string): Promise<Map<string, number>> {
   const day = (d: string) => `${d.replaceAll("-", "")}00`;
   const json = (await getJson(
     `https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/${encodeURIComponent(article)}/daily/${day(from)}/${day(to)}`,
@@ -81,7 +81,7 @@ async function readViews(article: string, from: string, to: string): Promise<Map
   return out;
 }
 
-async function readPrices(asset: Asset, from: string, to: string): Promise<PriceDay[]> {
+export async function readPrices(asset: Asset, from: string, to: string): Promise<PriceDay[]> {
   const query = new URLSearchParams({ pair: asset.pair, interval: "1440" });
   if (asset.stock) query.set("asset_class", "tokenized_asset");
   const json = (await getJson(`https://api.kraken.com/0/public/OHLC?${query}`)) as {
