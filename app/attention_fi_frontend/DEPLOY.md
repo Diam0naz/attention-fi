@@ -1,4 +1,4 @@
-# Deploying AttentionFi v0 to Vercel
+# Deploying Loudgap v0 to Vercel
 
 The Phase 0 site (feed + gamified waitlist). The waitlist persists to **Postgres**
 in production and falls back to a local file store in dev — so signups are only

@@ -30,7 +30,6 @@ export function Footer({ wide = false }: { wide?: boolean }) {
             @{X_HANDLE} on X
           </a>
         </p>
-        <p className="mt-1">Formerly AttentionFi</p>
       </div>
       <div className="max-w-[86ch]">
         {/* The full text, not a one-liner: a shorter version here used to be

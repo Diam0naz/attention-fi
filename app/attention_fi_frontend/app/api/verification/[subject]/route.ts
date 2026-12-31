@@ -66,10 +66,10 @@ export async function GET(
 
   return NextResponse.json(
     {
-      name: `AttentionFi Verified · @${handle}`,
+      name: `Loudgap Verified · @${handle}`,
       description:
         `On-chain proof that @${handle} is controlled by ${subject}. ` +
-        `Issued by AttentionFi against a Solana Attestation Service attestation.`,
+        `Issued by Loudgap against a Solana Attestation Service attestation.`,
       image,
       external_url: `${origin}/token/${handle}`,
       attributes: [

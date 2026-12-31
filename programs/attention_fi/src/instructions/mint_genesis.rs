@@ -108,7 +108,7 @@ pub fn mint_genesis_handler(ctx: Context<MintGenesis>, share_bps: u16, uri: Stri
         .update_authority(Some(&ctx.accounts.authority.to_account_info()))
         .system_program(&ctx.accounts.system_program.to_account_info())
         .data_state(DataState::AccountState)
-        .name("AttentionFi Genesis".to_string())
+        .name("Loudgap Genesis".to_string())
         .uri(uri)
         .plugins(plugins)
         .invoke()?;

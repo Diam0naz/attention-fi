@@ -93,7 +93,7 @@ async function main() {
       credential,
       schema,
       name: SCHEMA_NAME,
-      description: "Binds a verified X handle to a wallet for AttentionFi.",
+      description: "Binds a verified X handle to a wallet for Loudgap.",
       layout: SCHEMA_LAYOUT,
       fieldNames: SCHEMA_FIELD_NAMES,
     }),

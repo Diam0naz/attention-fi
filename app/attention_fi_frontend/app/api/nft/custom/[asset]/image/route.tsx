@@ -1,5 +1,5 @@
 /**
- * Artwork for a plain AttentionFi NFT, rendered as PNG.
+ * Artwork for a plain Loudgap NFT, rendered as PNG.
  *
  * PNG rather than SVG for the same reason as the other cards: wallets proxy
  * NFT images and refuse `image/svg+xml`. See
@@ -20,7 +20,7 @@ const SIZE = 600;
 /** Wrap a long name onto at most two lines so it stays inside the card. */
 function wrap(name: string): string[] {
   const words = name.split(/\s+/).filter(Boolean);
-  if (words.length === 0) return ["AttentionFi NFT"];
+  if (words.length === 0) return ["Loudgap NFT"];
   const lines: string[] = [];
   let line = "";
   for (const w of words) {
@@ -46,7 +46,7 @@ export async function GET(
   if (!decoded) return new Response("not found", { status: 404 });
 
   const skin = skinById(DEFAULT_SKIN_ID);
-  const lines = wrap(decoded.name || "AttentionFi NFT");
+  const lines = wrap(decoded.name || "Loudgap NFT");
 
   return new ImageResponse(
     (
@@ -112,7 +112,7 @@ export async function GET(
             color: "#6B6B6B",
           }}
         >
-          ATTENTIONFI
+          LOUDGAP
         </div>
       </div>
     ),

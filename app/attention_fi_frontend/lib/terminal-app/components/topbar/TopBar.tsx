@@ -136,7 +136,7 @@ export function TopBar({ onOpenGuide }: { onOpenGuide: () => void }) {
 
       <div className="flex-1" />
 
-      <Tooltip label="Cycle data source: AttentionFi devnet → Binance → offline mock">
+      <Tooltip label="Cycle data source: Loudgap devnet → Binance → offline mock">
         <button
           type="button"
           className="h-7 rounded-full bg-elevated px-2 text-2xs text-mid transition-colors duration-150 hover:bg-hover hover:text-hi"
@@ -208,7 +208,7 @@ function AttentionFigure() {
 }
 
 /** Wallet connect/menu plus balances for both sides of the active pair — the
- *  quote (SOL) and the base token being charted, since every AttentionFi
+ *  quote (SOL) and the base token being charted, since every Loudgap
  *  market trades against SOL on a bonding curve. */
 function WalletCluster() {
   const { connected } = useWallet();

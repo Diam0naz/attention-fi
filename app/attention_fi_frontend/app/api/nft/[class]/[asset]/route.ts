@@ -62,15 +62,15 @@ export async function GET(
     ? { name: null, label: null }
     : await resolveSubject(facts.subjectMint);
   const name = isPerk
-    ? `AttentionFi Perk · Level ${facts.level}`
-    : `AttentionFi Genesis · ${((facts.shareBps ?? 0) / 100).toFixed(2)}%${subjectLabel ? ` of ${subjectLabel}` : ""}`;
+    ? `Loudgap Perk · Level ${facts.level}`
+    : `Loudgap Genesis · ${((facts.shareBps ?? 0) / 100).toFixed(2)}%${subjectLabel ? ` of ${subjectLabel}` : ""}`;
 
   return NextResponse.json(
     {
       name,
       description: isPerk
-        ? `A soulbound AttentionFi perk granting ${((facts.discountBps ?? 0) / 100).toFixed(0)}% off every trade. Bound to ${facts.owner}.`
-        : `A transferable AttentionFi genesis NFT earning ${((facts.shareBps ?? 0) / 100).toFixed(2)}% of ${subjectLabel ?? "its token"}'s fee stream.`,
+        ? `A soulbound Loudgap perk granting ${((facts.discountBps ?? 0) / 100).toFixed(0)}% off every trade. Bound to ${facts.owner}.`
+        : `A transferable Loudgap genesis NFT earning ${((facts.shareBps ?? 0) / 100).toFixed(2)}% of ${subjectLabel ?? "its token"}'s fee stream.`,
       image,
       external_url: `${origin}/nft/${isPerk ? "perk" : "genesis"}`,
       attributes: isPerk

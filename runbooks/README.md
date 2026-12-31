@@ -1,15 +1,15 @@
-# AttentionFi Runbooks
+# Loudgap Runbooks
 
 [![Txtx](https://img.shields.io/badge/Operated%20with-Txtx-green?labelColor=gray)](https://txtx.sh)
 
-On-chain operations for AttentionFi, managed as **Crypto Infrastructure as Code**
+On-chain operations for Loudgap, managed as **Crypto Infrastructure as Code**
 with [txtx](https://txtx.sh) — reproducible, reviewable, and composable deploys
 across localnet / devnet / mainnet.
 
 ## Available runbooks
 
 ### `deployment`
-Deploys the AttentionFi Anchor program and registers **subgraphs** for its
+Deploys the Loudgap Anchor program and registers **subgraphs** for its
 on-chain events (`LaunchEvent`, `TradeEvent`, `GraduateEvent`,
 `PoolCreatedEvent`, `AmmSwapEvent`, `CreatorClaimEvent`) — the indexing layer
 behind the live mindshare feed.

@@ -117,7 +117,7 @@ export const SKIN_MESSAGE_TTL_MS = 10 * 60_000;
  */
 export function skinMessage(subject: string, skin: string, issuedAt: number): string {
   return [
-    `Set my AttentionFi verification skin to "${skin}" for ${subject}.`,
+    `Set my Loudgap verification skin to "${skin}" for ${subject}.`,
     `Issued at: ${new Date(issuedAt).toISOString()}`,
     "This is free and does not authorise a payment.",
   ].join("\n");

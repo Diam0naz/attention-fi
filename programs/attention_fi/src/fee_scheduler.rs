@@ -15,10 +15,10 @@
 //!   `cliff * (1 - reduction_factor / 10_000) ^ passed`;
 //! - the three schedule fields are all zero (fixed fee) or all non-zero.
 //!
-//! A fixed schedule never steps down, so AttentionFi only accepts one at the
+//! A fixed schedule never steps down, so Loudgap only accepts one at the
 //! flat fee: anything higher would be a permanent surcharge.
 //!
-//! AttentionFi adds two limits Meteora doesn't have: a lower cliff cap
+//! Loudgap adds two limits Meteora doesn't have: a lower cliff cap
 //! ([`MAX_CLIFF_FEE_NUMERATOR`], 50%) and a maximum schedule length
 //! ([`MAX_SCHEDULE_DURATION`], 24h), because a launcher can set a schedule on
 //! their own curve and the protocol shouldn't let that become a permanent tax.
@@ -93,7 +93,7 @@ impl FeeScheduleParams {
             .ok_or(AttentionError::MathOverflow.into())
     }
 
-    /// Check the schedule against Meteora's rules plus AttentionFi's caps.
+    /// Check the schedule against Meteora's rules plus Loudgap's caps.
     /// `floor_fee_numerator` is the protocol's flat fee: the cliff must start at
     /// or above it, otherwise the "schedule" would be a discount.
     pub fn validate(&self, floor_fee_numerator: u64) -> Result<()> {

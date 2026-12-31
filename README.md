@@ -1,4 +1,4 @@
-# Loudgap (formerly AttentionFi)
+# Loudgap
 
 **Does attention move before the price?** Loudgap compares how many people look
 an asset up with how far its price has moved, calls the days when attention
@@ -6,9 +6,9 @@ jumped and the price didn't, and keeps every call on the record.
 
 > **Where this is:** the app shows the scoreboard. The token launchpad described
 > below is paused: its program and screens stay in this repo, switched off in
-> [`lib/scope.ts`](app/attention_fi_frontend/lib/scope.ts). The on-chain program,
-> its accounts and the messages people sign keep the AttentionFi name, because
-> renaming them would break what already exists.
+> [`lib/scope.ts`](app/attention_fi_frontend/lib/scope.ts). The project was
+> called AttentionFi before. That name is phased out, and `attention_fi` remains
+> only in folder names, the program's crate and a few stored keys.
 
 ---
 
@@ -16,8 +16,8 @@ jumped and the price didn't, and keeps every call on the record.
 
 **Pump.fun for X — tokenize mindshare, trade attention on-chain.**
 
-AttentionFi turns the scarcest resource on the internet — attention — into a
-tradeable asset. Where Pump.fun launches tokens backed by nothing, AttentionFi
+Loudgap turns the scarcest resource on the internet — attention — into a
+tradeable asset. Where Pump.fun launches tokens backed by nothing, Loudgap
 seeds each token from a **real underlying signal**: a subject's share of
 crypto-Twitter conversation (mindshare), sourced from Kaito-style data. Every
 token is a bonding-curve market whose starting price is anchored to the
@@ -34,7 +34,7 @@ Built on **Solana / Anchor**, with a **Next.js** front end.
 
 ## Why it's different
 
-| | Pump.fun | AttentionFi |
+| | Pump.fun | Loudgap |
 | --- | --- | --- |
 | Underlying asset | A meme / JPEG | X mindshare score |
 | Price seed | Zero / virtual start | **Mindshare-proportional** |

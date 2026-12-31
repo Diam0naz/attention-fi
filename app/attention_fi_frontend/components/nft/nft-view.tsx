@@ -168,7 +168,7 @@ export function NftView() {
             </div>
           ) : (
             <p className="mt-2 text-[14px] text-dim">
-              You don&apos;t hold any AttentionFi NFTs yet — open a role below to mint your first.
+              You don&apos;t hold any Loudgap NFTs yet — open a role below to mint your first.
             </p>
           )}
         </div>

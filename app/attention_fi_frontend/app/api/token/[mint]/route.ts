@@ -2,7 +2,7 @@
  * Metaplex-standard metadata for a launched token.
  *
  * Every launch writes this route's URL into the mint's on-chain `uri`, so a
- * wallet or explorer that has never heard of AttentionFi still resolves a name,
+ * wallet or explorer that has never heard of Loudgap still resolves a name,
  * a ticker and a picture instead of showing a bare address.
  *
  * Resolved at read time rather than pinned to a file, for a reason specific to
@@ -54,8 +54,8 @@ export async function GET(
       name: facts.name,
       symbol: facts.symbol,
       description: subject
-        ? `${facts.symbol} trades the attention of ${subject} on AttentionFi.`
-        : `${facts.symbol} is an AttentionFi attention market.`,
+        ? `${facts.symbol} trades the attention of ${subject} on Loudgap.`
+        : `${facts.symbol} is a Loudgap attention market.`,
       image,
       external_url: subject ? `${origin}/token/${facts.handle}` : origin,
       attributes: [

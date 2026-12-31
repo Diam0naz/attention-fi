@@ -1,9 +1,9 @@
 {
-  "name": "attention-fi-cctp-settlement",
+  "name": "loudgap-cctp-settlement",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Keeper service: bridge AttentionFi USDC from Solana to Circle's Arc L1 via CCTP.",
+  "description": "Keeper service: bridge Loudgap USDC from Solana to Circle's Arc L1 via CCTP.",
   "scripts": {
     "settle": "tsx src/settle.ts",
     "typecheck": "tsc --noEmit"

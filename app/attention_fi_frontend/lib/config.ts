@@ -3,8 +3,9 @@
 
 /**
  * What the product calls itself on screen. One place, so a last change of name
- * is one line. The program, its accounts and the messages people have already
- * signed keep the old name (AttentionFi): changing those breaks what exists.
+ * is one line. The old name, AttentionFi, is phased out. It stays only where a
+ * machine reads it: folder and program names, stored settings, and the seed of
+ * the on-chain credential.
  */
 export const APP_NAME = "Loudgap";
 

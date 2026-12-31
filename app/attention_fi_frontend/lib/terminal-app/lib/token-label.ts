@@ -5,7 +5,7 @@ import { launchedMeta, syncRegistry } from "@/lib/solana/registry";
 import { useSettings, type ProviderKind } from "@/lib/terminal-app/stores/settings";
 
 /**
- * What to call an AttentionFi market on screen.
+ * What to call a Loudgap market on screen.
  *
  * A market has two names and they are not interchangeable. `king_diamonaz` is
  * the *subject* — whose attention is being traded, and the key everything

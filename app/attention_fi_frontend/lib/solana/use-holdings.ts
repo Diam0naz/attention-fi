@@ -73,7 +73,7 @@ const EMPTY: HoldingsState = {
 };
 
 /**
- * What the connected wallet actually holds of AttentionFi tokens, priced off
+ * What the connected wallet actually holds of Loudgap tokens, priced off
  * the live venue.
  *
  * Replaces a mock that generated holdings deterministically from the wallet
